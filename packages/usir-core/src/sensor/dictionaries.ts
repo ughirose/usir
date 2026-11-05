@@ -150,6 +150,12 @@ export const FIGURATIVE_MARKERS: readonly string[] = [
   'のように', 'のような', 'ほど', 'とか',
 ];
 
+// Phase 25.3: simile subset of FIGURATIVE_MARKERS. Per sentence these count at most once;
+// per chunk their total saturates at ceil(M/3). Other figurative markers are uncapped.
+export const SIMILE_MARKERS: readonly string[] = [
+  'まるで', 'ごとき', 'ごとく', 'のように', 'のような',
+];
+
 // =============================================================================
 // 6. RHETORICAL RUPTURE (PUNCTUATION, CONJUNCTIONS, SCRIPT-ACCENT ADVERBS)
 // =============================================================================

@@ -7,6 +7,7 @@ import {
   ABSTRACT_FILLERS,
   APOPHATIC_VOID_OPS,
   FIGURATIVE_MARKERS,
+  SIMILE_MARKERS,
   FORMAL_LOGIC_TERMS,
   PHYSICAL_SENSE_CHARS,
   PHYSICAL_SENSE_INTERVALS,
@@ -440,6 +441,7 @@ export function extractUsir24d(
   const abstract_b = new Array<number>(M);
   const voiced_r = new Array<number>(M);
   const fig_rate = new Array<number>(M);
+  const simile_rate = new Array<number>(M);
   const rhet_rate = new Array<number>(M);
   const void_op_rate = new Array<number>(M);
   const stem_sets: Set<string>[] = [];
@@ -491,9 +493,14 @@ export function extractUsir24d(
     voiced_r[i] = v_cnt / L;
 
     let fig_cnt = 0;
+    let simile_cnt = 0;
     for (const w of FIGURATIVE_MARKERS) {
-      fig_cnt += countSubstr(s, w);
+      const c = countSubstr(s, w);
+      if (SIMILE_MARKERS.includes(w)) simile_cnt += c;
+      else fig_cnt += c;
     }
+    // Phase 25.3: per-sentence cap (at most 1 simile occurrence per sentence)
+    simile_rate[i] = Math.min(1, simile_cnt);
     fig_rate[i] = fig_cnt;
 
     let rhet_cnt = 0;
@@ -509,6 +516,16 @@ export function extractUsir24d(
     void_op_rate[i] = void_cnt;
 
     stem_sets.push(new Set(runs));
+  }
+
+  // Phase 25.3: per-chunk saturation. count_eff = min(sum_s min(1, n_s), ceil(M/3)).
+  // Excess is removed by uniform scaling so the per-sentence profile is kept.
+  {
+    let simile_total = 0;
+    for (let i = 0; i < M; i++) simile_total += simile_rate[i]!;
+    const simile_cap = Math.ceil(M / 3);
+    const scale = simile_total > simile_cap ? simile_cap / simile_total : 1;
+    for (let i = 0; i < M; i++) fig_rate[i] = fig_rate[i]! + simile_rate[i]! * scale;
   }
 
   // rhet_rate = rhet_rate + exclam_rate * 0.85

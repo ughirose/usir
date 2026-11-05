@@ -165,6 +165,11 @@ FIGURATIVE_MARKERS: list[str] = [
     "のように", "のような", "ほど", "とか",
 ]
 
+# Phase 25.3: simile subset of FIGURATIVE_MARKERS. Per sentence these count at most once;
+# per chunk their total saturates at ceil(M/3). Other figurative markers are uncapped.
+SIMILE_MARKERS: list[str] = ["まるで", "ごとき", "ごとく", "のように", "のような"]
+_NON_SIMILE_FIGURATIVE: list[str] = [w for w in FIGURATIVE_MARKERS if w not in SIMILE_MARKERS]
+
 # Rhetorical rupture: punctuation, conjunctions, and discourse markers
 RHETORICAL_RUPTURE: list[str] = [
     "！", "？", "!", "?", "「", "」", "ではないか", "じゃないか", "なのだ",
@@ -510,6 +515,7 @@ def extract_usir_24d(
     abstract_b = np.zeros(M)
     voiced_r = np.zeros(M)
     fig_rate = np.zeros(M)
+    simile_rate = np.zeros(M)
     rhet_rate = np.zeros(M)
     void_op_rate = np.zeros(M)
     stem_sets = []
@@ -538,10 +544,20 @@ def extract_usir_24d(
         v_cnt = sum(1 for ch in s if ch in VOICED_CHARS) + (s.count('っ') + s.count('ッ')) * 1.5
         voiced_r[i] = v_cnt / L
 
-        fig_rate[i] = sum(s.count(w) for w in FIGURATIVE_MARKERS)
+        # Phase 25.3: per-sentence cap (at most 1 simile occurrence per sentence)
+        simile_rate[i] = min(1, sum(s.count(w) for w in SIMILE_MARKERS))
+        fig_rate[i] = sum(s.count(w) for w in _NON_SIMILE_FIGURATIVE)
         rhet_rate[i] = sum(s.count(w) for w in RHETORICAL_RUPTURE) + 0.35 * long_compounds
         void_op_rate[i] = sum(s.count(w) for w in APOPHATIC_VOID_OPS)
         stem_sets.append(set(runs))
+
+    # Phase 25.3: per-chunk saturation. count_eff = min(sum_s min(1, n_s), ceil(M/3)).
+    # Excess is removed by uniform scaling so the per-sentence profile is kept.
+    simile_total = float(np.sum(simile_rate))
+    simile_cap = float(-(-M // 3))
+    if simile_total > simile_cap:
+        simile_rate = simile_rate * (simile_cap / simile_total)
+    fig_rate = fig_rate + simile_rate
 
     rhet_rate = rhet_rate + exclam_rate * 0.85
     sluggish = np.array([
