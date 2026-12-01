@@ -1,0 +1,211 @@
+# 公開テキスト『二百十日』向け 作家登録設定台帳サンプル（characters.yaml 寄生形式）
+# 決定A（DEC-023）に基づき、青空文庫の公開テキストのみを対象とした検証用データ。
+# 確定登録（status: confirmed）のみ閲覧画面へ出力され、candidate / rejected は除外される。
+schemaVersion: "1.0"
+kind: characters
+status: confirmed
+workTitle: 夏目漱石『二百十日』
+generatedAt: "2026-12-01T10:00:00Z"
+sourceFiles:
+  - 000148_000751/text.txt
+
+characters:
+  - id: keisan
+    name: 圭さん
+    role: 旅の連れ（元豆腐屋の息子）
+    summary: 阿蘇登山を主導する行動的な青年。華族や金持ちへの反発と「豆腐屋主義」を語る。
+    aliases:
+      - 圭
+    status: confirmed
+    foreshadowings:
+      - id: fs-keisan-tofuya
+        label: 圭さんの豆腐屋主義
+        keywords:
+          - 豆腐屋
+        state: open
+        plantedScene: 2
+        note: 圭さんの生い立ちと反骨心の核。阿蘇登山の動機（文明の革命）にどう結びつくか。
+      - id: fs-keisan-kazoku
+        label: 華族・金持ちへの反発
+        keywords:
+          - 華族
+        state: resolved
+        plantedScene: 5
+        resolvedScene: 40
+        note: 序盤から繰り返される華族批判。終幕（場面40）の対話で二人の議論が収束する。
+      - id: fs-candidate-noise
+        label: 自動抽出候補ノイズテスト
+        keywords:
+          - 温泉
+        state: open
+        status: candidate
+        note: status=candidate のため閲覧画面には出てはいけない検証用ダミー。
+
+  - id: rokusan
+    name: 碌さん
+    role: 旅の連れ
+    summary: 圭さんに振り回されつつも軽口を叩きながら付き合う相棒。
+    aliases:
+      - 碌
+    status: confirmed
+    foreshadowings:
+      - id: fs-rokusan-nail
+        label: 谷での負傷・生爪
+        keywords:
+          - 生爪
+        state: resolved
+        plantedScene: 31
+        resolvedScene: 36
+        note: 谷に落ちた際の負傷。救助後に宿へ戻り、翌朝の場面へつながる。
+
+  - id: gejo
+    name: 下女
+    role: 阿蘇麓の宿の仲居
+    summary: 素朴な熊本弁で二人の応対をする宿の女性。御山の荒れ具合を忠告する。
+    aliases:
+      - 姉さん
+    status: confirmed
+    foreshadowings:
+      - id: fs-gejo-oyama
+        label: 下女の忠告「御山は荒れておりますたい」
+        keywords:
+          - 御山
+        state: open
+        plantedScene: 15
+        note: 宿の段階で示される登山の危険予兆。中盤以降の天候悪化へ連なる。
+
+  - id: char-candidate-dummy
+    name: 自動抽出人物候補
+    summary: status=candidate の除外確認用ダミー
+    aliases:
+      - 町
+    status: candidate
+
+  - id: char-rejected-dummy
+    name: 却下済み人物候補
+    summary: status=rejected の除外確認用ダミー
+    aliases:
+      - 山
+    status: rejected
+
+entries:
+  - id: loc-aso
+    name: 阿蘇山と噴火口
+    category: location
+    aliases:
+      - 阿蘇
+      - 噴火
+    summary: 二人が目指す活火山。会話の節々で噴煙や地鳴りが言及される。
+    status: confirmed
+    relatedCharacterIds:
+      - keisan
+      - rokusan
+    foreshadowing:
+      state: open
+      plantedScene: 8
+      note: 序盤から終盤まで途切れず現れる旅の目的地。
+
+  - id: motif-kajiya
+    name: 山里の鍛冶屋の槌音
+    category: motif
+    aliases:
+      - 鍛冶屋
+    summary: 冒頭、圭さんが町から戻って語る山中の鍛冶屋の響き。
+    status: confirmed
+    relatedCharacterIds:
+      - keisan
+    foreshadowing:
+      state: open
+      plantedScene: 1
+      note: 冒頭（場面1〜2）で語られた後、終盤まで再言及されないまま置かれている音響モチーフ。
+
+  - id: item-tamago
+    name: 宿の玉子と素朴な膳
+    category: item
+    aliases:
+      - 玉子
+    summary: 宿で出された酒と玉子四個の素朴な夕食。
+    status: confirmed
+    relatedCharacterIds:
+      - rokusan
+      - gejo
+    foreshadowing:
+      state: open
+      plantedScene: 15
+      note: 宿場パート（場面15〜18）の小道具。下山後の再登場有無を確認するための記録。
+
+  - id: item-watch
+    name: 圭さんの懐中時計
+    category: item
+    aliases:
+      - 懐中時計
+    summary: 山中で午後四時五分前を確認する圭さんの持ち物。
+    status: confirmed
+    relatedCharacterIds:
+      - keisan
+    foreshadowing:
+      state: open
+      plantedScene: 28
+      note: 日没が迫る中での時刻確認。迷走〜谷転落パートへの導入。
+
+  - id: motif-yona
+    name: 阿蘇の火山灰「よな」
+    category: motif
+    aliases:
+      - よな
+    summary: 雨に溶けて降りかかる阿蘇特有の細かな火山灰。
+    status: confirmed
+    foreshadowing:
+      state: open
+      plantedScene: 19
+      note: 登山中の悪天候と視界不良を象徴する反復モチーフ。
+
+  - id: item-umbrella
+    name: 蝙蝠傘
+    category: item
+    aliases:
+      - 蝙蝠傘
+    summary: 圭さんが携行する蝙蝠傘。帽子押さえや谷底での合図に使われる。
+    status: confirmed
+    relatedCharacterIds:
+      - keisan
+      - rokusan
+    foreshadowing:
+      state: resolved
+      plantedScene: 23
+      resolvedScene: 36
+      note: 強風での帽子押さえから谷底の碌さん救助・宿への帰還まで役目を終える。
+
+  - id: item-handkerchief
+    name: ハンケチ
+    category: item
+    aliases:
+      - ハンケチ
+    summary: 谷に落ちた碌さんの生爪の手当てに圭さんが投げた布。
+    status: confirmed
+    relatedCharacterIds:
+      - keisan
+      - rokusan
+    foreshadowing:
+      state: shelved
+      plantedScene: 23
+      note: 怪我の手当て以降、返却等の描写は保留として扱う。
+
+  - id: loc-onsen
+    name: 宿の温泉
+    category: location
+    aliases:
+      - 温泉
+      - 湯槽
+    summary: 圭さんと碌さんが逗留する阿蘇麓の温泉宿。
+    status: confirmed
+    foreshadowing: false
+
+  - id: entry-candidate-dummy
+    name: 自動抽出伏線候補テスト
+    category: motif
+    aliases:
+      - 草鞋
+    summary: status=candidate の除外確認用ダミー
+    status: candidate
+    foreshadowing: true

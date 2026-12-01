@@ -1,17 +1,21 @@
 """Viewer production version: one self-contained HTML page per work (no external files, no network).
 
-Tabs: 物語構造 (scene list + scene text) / 設定台帳 (per-character facts registered by the annotations) / 自動診断の指摘.
+Tabs: 物語構造 (scene list + scene text) / 設定台帳 (author-confirmed ledger + parasitic foreshadowing threads & inventory + machine annotations) / 自動診断の指摘.
 Step 3 staged unfreeze (2026-11-28): quote_bracket flags that stay unmatched after re-joining adjacent scenes are shown by default as 確定;
 move_destination_mismatch / place_conflict / off_stage_speaker / pov_contamination are 候補 and awase_* are 観察 (both behind the switch).
-Display only: reads nishiki diagnose JSON and merged annotations as they are; no judging logic here (the re-join check only decides what is displayed).
+Step 4 extension (2026-12-01): Sasae parasitic foreshadowing threads (chronological excerpts) and quiet stale-item inventory list from author-confirmed `characters.yaml` (no auto-warnings, no unconfirmed candidates).
+Display only: reads nishiki diagnose JSON, merged annotations, and author-confirmed ledger as they are; no judging logic here.
 
-usage: python build_viewer.py <work_id> <out.html> [--data-root DIR]   (inputs under <data-root or scripts/viewer/data>/<work_id>/)
+usage: python build_viewer.py <work_id> <out.html> [--data-root DIR] [--ledger PATH] [--stale-scenes N]
 """
 import html
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -28,10 +32,233 @@ RULE_LABEL = {
     "move_destination_mismatch": "場所のつながり（移動先）", "place_conflict": "場所のつながり（同時刻）", "pov_contamination": "視点の混ざり",
     "quote_bracket": "かぎ括弧", "off_stage_speaker": "話者の居場所", "awase_detachment": "語りの温度差", "awase_irony": "語りの温度差",
 }
+SETTING_CATEGORY_LABEL = {
+    "item": "道具・小道具", "location": "場所", "term": "用語・設定", "event": "出来事", "motif": "モチーフ", "other": "その他",
+}
+STATE_LABEL = {"open": "未回収", "resolved": "回収済み", "shelved": "保留"}
+VALID_STATES = {"open", "resolved", "shelved"}
+VALID_CATEGORIES = set(SETTING_CATEGORY_LABEL.keys())
 
 
 def para(t):
-    return "".join(f"<p>{E(x)}</p>" for x in t.split("\n") if x.strip())
+    norm = t.replace("\r\n", "\n").replace("\r", "\n")
+    return "".join(f"<p>{E(x)}</p>" for x in norm.split("\n") if x.strip())
+
+
+def _safe_dom_id(raw: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "_", str(raw))
+
+
+def _normalize_terms(raw_list) -> list[str]:
+    uniq = []
+    for item in raw_list or []:
+        if not isinstance(item, str):
+            continue
+        t = item.strip()
+        if t and t not in uniq:
+            uniq.append(t)
+    uniq.sort(key=len, reverse=True)
+    return uniq
+
+
+def _normalize_scene_num(val) -> int | None:
+    if isinstance(val, int) and not isinstance(val, bool) and val >= 1:
+        return val
+    return None
+
+
+def load_author_ledger(path: Path) -> dict:
+    """Load author-confirmed (`status == 'confirmed'`) characters, setting entries, and parasitic foreshadowings.
+
+    Any `candidate`, `rejected`, or unconfirmed items are strictly ignored so auto-extracted candidates never appear.
+    """
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict):
+        raise ValueError(f"Invalid ledger YAML mapping: {path}")
+
+    characters = []
+    entries = []
+    foreshadowings = []
+    seen_chars = set()
+    seen_entries = set()
+    seen_fs = set()
+
+    for c in doc.get("characters") or []:
+        if not isinstance(c, dict) or c.get("status") != "confirmed":
+            continue
+        cid = str(c.get("id", "")).strip()
+        name = str(c.get("name", "")).strip()
+        if not cid or not name or cid in seen_chars:
+            continue
+        seen_chars.add(cid)
+        aliases = [a for a in _normalize_terms(c.get("aliases")) if a != name]
+        characters.append({
+            "id": cid,
+            "name": name,
+            "aliases": aliases,
+            "summary": str(c.get("summary") or "").strip(),
+            "role": str(c.get("role") or "").strip(),
+        })
+
+        for f in c.get("foreshadowings") or []:
+            if not isinstance(f, dict):
+                continue
+            f_status = f.get("status", "confirmed")
+            if f_status != "confirmed":
+                continue
+            fid = str(f.get("id", "")).strip()
+            label = str(f.get("label", "")).strip()
+            if not fid or not label or fid in seen_fs:
+                continue
+            seen_fs.add(fid)
+            kws = _normalize_terms(f.get("keywords")) or [label]
+            state = f.get("state") if f.get("state") in VALID_STATES else "open"
+            foreshadowings.append({
+                "id": fid,
+                "label": label,
+                "sourceKind": "character",
+                "hostId": cid,
+                "hostName": name,
+                "hostCategory": "character",
+                "keywords": kws,
+                "state": state,
+                "note": str(f.get("note") or "").strip(),
+                "plantedScene": _normalize_scene_num(f.get("plantedScene")),
+                "resolvedScene": _normalize_scene_num(f.get("resolvedScene")),
+            })
+
+    for e in doc.get("entries") or []:
+        if not isinstance(e, dict) or e.get("status") != "confirmed":
+            continue
+        eid = str(e.get("id", "")).strip()
+        name = str(e.get("name", "")).strip()
+        if not eid or not name or eid in seen_entries:
+            continue
+        seen_entries.add(eid)
+        category = e.get("category") if e.get("category") in VALID_CATEGORIES else "other"
+        aliases = [a for a in _normalize_terms(e.get("aliases")) if a != name]
+        fs_raw = e.get("foreshadowing")
+        is_fs = fs_raw is True or isinstance(fs_raw, dict)
+        entries.append({
+            "id": eid,
+            "name": name,
+            "category": category,
+            "aliases": aliases,
+            "summary": str(e.get("summary") or "").strip(),
+            "relatedCharacterIds": [str(r) for r in (e.get("relatedCharacterIds") or []) if isinstance(r, str) and r.strip()],
+            "isForeshadowing": is_fs,
+        })
+        if not is_fs or eid in seen_fs:
+            continue
+        seen_fs.add(eid)
+        cfg = fs_raw if isinstance(fs_raw, dict) else {}
+        explicit_kws = _normalize_terms(cfg.get("keywords"))
+        kws = explicit_kws if explicit_kws else _normalize_terms([name, *aliases])
+        state = cfg.get("state") if cfg.get("state") in VALID_STATES else "open"
+        foreshadowings.append({
+            "id": eid,
+            "label": name,
+            "sourceKind": "entry",
+            "hostId": eid,
+            "hostName": name,
+            "hostCategory": category,
+            "keywords": kws or [name],
+            "state": state,
+            "note": str(cfg.get("note") or "").strip(),
+            "plantedScene": _normalize_scene_num(cfg.get("plantedScene")),
+            "resolvedScene": _normalize_scene_num(cfg.get("resolvedScene")),
+        })
+
+    return {"characters": characters, "entries": entries, "foreshadowings": foreshadowings}
+
+
+def extract_scene_excerpts(scenes: list, text: str, keywords: list[str], context_chars: int = 55, max_per_scene: int = 2) -> list[dict]:
+    """Return chronological (1-based scene order) context snippets where any keyword matches."""
+    kws = _normalize_terms(keywords)
+    if not kws:
+        return []
+    pat = re.compile("|".join(re.escape(k) for k in kws))
+    results = []
+    for i, sc in enumerate(scenes):
+        body = text[sc["span"]["start"]:sc["span"]["end"]].replace("\r\n", "\n").replace("\r", "\n")
+        matches = list(pat.finditer(body))
+        if not matches:
+            continue
+        snippets = []
+        for m in matches[:max_per_scene]:
+            s, e = m.start(), m.end()
+            a, z = max(0, s - context_chars), min(len(body), e + context_chars)
+            before = ("…" if a > 0 else "") + body[a:s].replace("\n", " ")
+            matched = body[s:e].replace("\n", " ")
+            after = body[e:z].replace("\n", " ") + ("…" if z < len(body) else "")
+            snippets.append((before, matched, after))
+        results.append({
+            "scene": i + 1,
+            "match_count": len(matches),
+            "snippets": snippets,
+            "omitted": max(0, len(matches) - len(snippets)),
+        })
+    return results
+
+
+def build_inventory_list(foreshadowings: list[dict], total_scenes: int, stale_scenes: int = 5) -> list[dict]:
+    """Return quiet inventory items for `open` foreshadowings not touched for >= stale_scenes (or never mentioned)."""
+    items = []
+    for idx, fs in enumerate(foreshadowings):
+        if fs.get("state") != "open":
+            continue
+        excerpts = fs.get("excerpts") or []
+        if excerpts:
+            last_scene = excerpts[-1]["scene"]
+        elif fs.get("plantedScene"):
+            last_scene = fs["plantedScene"]
+        else:
+            last_scene = None
+        gap = None if last_scene is None else max(0, total_scenes - last_scene)
+        if last_scene is None or stale_scenes <= 0 or (gap is not None and gap >= stale_scenes):
+            items.append({
+                "id": fs["id"],
+                "label": fs["label"],
+                "hostLabel": _host_label(fs),
+                "last_scene": last_scene,
+                "gap": gap,
+                "note": fs.get("note", ""),
+                "_order": idx,
+            })
+    items.sort(key=lambda it: (0 if it["last_scene"] is None else 1, -(it["gap"] if it["gap"] is not None else 0), it["_order"]))
+    for it in items:
+        it.pop("_order", None)
+    return items
+
+
+def _host_label(fs: dict) -> str:
+    if fs.get("sourceKind") == "character":
+        return f"人物：{fs['hostName']}"
+    cat = SETTING_CATEGORY_LABEL.get(fs.get("hostCategory", "other"), "設定")
+    return f"{cat}：{fs['hostName']}"
+
+
+def _render_snippets_html(excerpts: list[dict], planted_scene: int | None = None, resolved_scene: int | None = None) -> str:
+    if not excerpts:
+        return '<p class="note">対象本文の中に登録語の一致はまだ見つかっていません。</p>'
+    rows = []
+    for ex in excerpts:
+        sno = ex["scene"]
+        badges = []
+        if planted_scene == sno:
+            badges.append('<span class="role-tag">張り</span>')
+        if resolved_scene == sno:
+            badges.append('<span class="role-tag">回収</span>')
+        snip_html = "".join(
+            f'<div class="snip">{E(b)}<mark class="kw">{E(m)}</mark>{E(a)}</div>'
+            for b, m, a in ex["snippets"]
+        )
+        more = f'<div class="ev">（この場面の他 {ex["omitted"]} 箇所は省略）</div>' if ex["omitted"] else ""
+        rows.append(
+            f'<li><div class="th-head"><button type="button" class="scene-link" onclick="jumpScene({sno})">場面{sno}</button>'
+            f'{"".join(badges)}<span class="meta">一致 {ex["match_count"]} 回</span></div>{snip_html}{more}</li>'
+        )
+    return f'<ol class="thread">{"".join(rows)}</ol>'
 
 
 OPEN = {"「": "S", "『": "D"}
@@ -81,17 +308,21 @@ def rejoin_closed(text, scenes, o2c, c2o, span):
 STATS = {}
 
 
-def build(work: str, data_root=None) -> str:
+def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5) -> str:
     if data_root is not None:
         build_items.DATA = Path(data_root)
     d = (Path(data_root) if data_root is not None else HERE / "data") / work
-    text = (d / "text.txt").read_text(encoding="utf-8")
+    # Keep raw UTF-8 offsets (including CRLF if present) aligned with diagnose.json scene spans.
+    text = (d / "text.txt").read_bytes().decode("utf-8")
     diag = json.loads((d / "diagnose.json").read_text(encoding="utf-8"))
     ann = json.loads((d / "annotations.json").read_text(encoding="utf-8"))
     chars = json.loads((d / "characters.json").read_text(encoding="utf-8"))
     nm = build_items.names(chars)
     scenes = diag["scenes"]
     title = TITLES.get(work, work)
+
+    resolved_ledger = Path(ledger_path) if ledger_path is not None else ((d / "characters.yaml") if (d / "characters.yaml").exists() else None)
+    author_ledger = load_author_ledger(resolved_ledger) if resolved_ledger is not None else None
 
     # --- 物語構造
     rows = []
@@ -104,28 +335,155 @@ def build(work: str, data_root=None) -> str:
         ev = " ".join(x["code"] for x in ng.get("event_top3", [])[:2])
         md = " ".join(x["code"] for x in ng.get("mood_top3", [])[:2])
         body = text[sc["span"]["start"]:sc["span"]["end"]]
-        head = body.strip().replace("\n", " ")[:46]
+        head = body.replace("\r\n", "\n").replace("\r", "\n").strip().replace("\n", " ")[:46]
         rows.append(
-            f'<details class="scene"><summary><span class="no">場面{i + 1}</span><span class="head">{E(head)}…</span>'
+            f'<details class="scene" id="scene-{i + 1}"><summary><span class="no">場面{i + 1}</span><span class="head">{E(head)}…</span>'
             f'<span class="meta">{E(present) or "登場人物の登録なし"}</span></summary>'
             f'<div class="sceneinfo"><div>移動の登録：{E("、".join(moves)) if moves else "なし"}</div>'
             f'<div>出来事コード：{E(ev) or "-"}　気分コード：{E(md) or "-"}</div></div><div class="body">{para(body)}</div></details>'
         )
     structure = f'<p class="note">全{len(scenes)}場面。場面名をクリックすると本文を開きます。</p>' + "".join(rows)
 
-    # --- 設定台帳
+    # --- 設定台帳（作家登録台帳＋伏線スレッド＋棚卸しリスト、および機械注釈の分離表示）
     per = defaultdict(list)
     for i, a in enumerate(ann):
         for f in a.get("fact_updates", []):
             per[f["subject"]].append((i, f))
-    ledger = ['<p class="note">注釈として登録された事実だけを並べています（作者が登録した設定ではなく、機械が本文から読み取った記録です）。</p>']
+    machine_items = []
     for c in chars:
         cid = c["id"]
         facts = per.get(cid, [])
         li = "".join(f"<li><span class=\"no\">場面{i + 1}</span>{E(f['predicate'])}：{E(str(f.get('object', '')))}<span class=\"ev\">{E(f.get('evidence', ''))}</span></li>" for i, f in facts)
         alias = "・".join(x for x in c["aliases"][1:]) or cid
-        ledger.append(f'<details class="char"><summary><b>{E(nm.get(cid, cid))}</b><span class="meta">呼称：{E(alias)}／登録 {len(facts)} 件</span></summary><ul>{li or "<li>登録なし</li>"}</ul></details>')
-    ledger_html = "".join(ledger)
+        machine_items.append(f'<details class="char"><summary><b>{E(nm.get(cid, cid))}</b><span class="meta">呼称：{E(alias)}／登録 {len(facts)} 件</span></summary><ul>{li or "<li>登録なし</li>"}</ul></details>')
+    machine_body = '<p class="note">注釈として登録された事実だけを並べています（作者が登録した設定ではなく、機械が本文から読み取った記録です）。</p>' + "".join(machine_items)
+
+    fs_stats = None
+    if author_ledger is not None:
+        fs_list = author_ledger["foreshadowings"]
+        for fs in fs_list:
+            fs["excerpts"] = extract_scene_excerpts(scenes, text, fs["keywords"])
+        inventory = build_inventory_list(fs_list, len(scenes), stale_scenes=stale_scenes)
+
+        cnt_open = sum(1 for f in fs_list if f["state"] == "open")
+        cnt_res = sum(1 for f in fs_list if f["state"] == "resolved")
+        cnt_shv = sum(1 for f in fs_list if f["state"] == "shelved")
+        fs_stats = {"total": len(fs_list), "open": cnt_open, "resolved": cnt_res, "shelved": cnt_shv, "inventory": len(inventory)}
+
+        summary_bar = (
+            f'<p class="note">作家本人が確定登録（<code>status: confirmed</code>）した設定台帳の内容です。自動抽出の候補は載せていません。</p>'
+            f'<div class="summary-bar"><span>確定人物 <b>{len(author_ledger["characters"])}</b> 件</span>'
+            f'<span>確定設定項目 <b>{len(author_ledger["entries"])}</b> 件</span>'
+            f'<span>伏線 <b>{len(fs_list)}</b> 件（未回収 {cnt_open}／回収済み {cnt_res}／保留 {cnt_shv}）</span></div>'
+        )
+
+        # 棚卸しリスト（静かな一覧のみ。自動警告・強調色・アイコンは使わない）
+        if inventory:
+            inv_rows = []
+            for it in inventory:
+                dom_id = f"fs-{_safe_dom_id(it['id'])}"
+                last_txt = f"場面{it['last_scene']}" if it["last_scene"] is not None else "本文未出現"
+                gap_txt = f"{it['gap']} 場面経過" if it["gap"] is not None else "—"
+                inv_rows.append(
+                    f'<tr><td><a href="#{dom_id}" class="inv-link" onclick="openFs(\'{dom_id}\');return false;">{E(it["label"])}</a></td>'
+                    f'<td>{E(it["hostLabel"])}</td><td>{E(last_txt)}</td><td>{E(gap_txt)}</td>'
+                    f'<td>{E(it["note"]) or "—"}</td></tr>'
+                )
+            inv_table = (
+                f'<table class="inv-table"><thead><tr><th>項目</th><th>紐づけ先</th><th>最終言及</th><th>経過</th><th>メモ</th></tr></thead>'
+                f'<tbody>{"".join(inv_rows)}</tbody></table>'
+            )
+        else:
+            inv_table = '<p class="note">該当する項目はありません。</p>'
+
+        inventory_html = (
+            f'<div class="ledger-block" id="inventory-block"><h2>しばらく触れられていない伏線項目（棚卸しリスト）</h2>'
+            f'<p class="note">状態が「未回収」として登録されている項目のうち、最終言及から {stale_scenes} 場面以上経過しているもの（および本文未出現のもの）を静かに並べています。意図的な余韻や保留も含まれるため、警告は出しません。</p>'
+            f'{inv_table}</div>'
+        )
+
+        # 伏線スレッド（時系列抜粋）
+        thread_cards = []
+        for fs in fs_list:
+            dom_id = f"fs-{_safe_dom_id(fs['id'])}"
+            excerpts = fs["excerpts"]
+            st = fs["state"]
+            if excerpts:
+                first_s, last_s = excerpts[0]["scene"], excerpts[-1]["scene"]
+                span_txt = f"言及 {len(excerpts)} 場面（場面{first_s}〜{last_s}）" if first_s != last_s else f"言及 1 場面（場面{first_s}）"
+            else:
+                span_txt = "本文未出現"
+            meta_bits = []
+            if fs["note"]:
+                meta_bits.append(f'<div><b>メモ：</b>{E(fs["note"])}</div>')
+            meta_bits.append(f'<div><b>登録語：</b>{E("、".join(fs["keywords"]))}</div>')
+            scene_notes = []
+            if fs["plantedScene"] is not None:
+                scene_notes.append(f"張り登録：場面{fs['plantedScene']}")
+            if fs["resolvedScene"] is not None:
+                scene_notes.append(f"回収登録：場面{fs['resolvedScene']}")
+            if scene_notes:
+                meta_bits.append(f'<div>{"　／　".join(scene_notes)}</div>')
+
+            thread_body = _render_snippets_html(excerpts, fs["plantedScene"], fs["resolvedScene"])
+            thread_cards.append(
+                f'<details class="fs-thread" id="{dom_id}" data-state="{E(st)}">'
+                f'<summary><span class="state-pill state-{E(st)}">{E(STATE_LABEL[st])}</span>'
+                f'<b>{E(fs["label"])}</b><span class="host-tag">{E(_host_label(fs))}</span>'
+                f'<span class="meta">{E(span_txt)}</span></summary>'
+                f'<div class="sceneinfo">{"".join(meta_bits)}</div>{thread_body}</details>'
+            )
+        filter_bar = (
+            f'<div id="fs-filter" class="filter-bar">'
+            f'<button type="button" class="on" data-state="all" onclick="filterFs(\'all\',this)">すべて ({len(fs_list)})</button>'
+            f'<button type="button" data-state="open" onclick="filterFs(\'open\',this)">未回収 ({cnt_open})</button>'
+            f'<button type="button" data-state="resolved" onclick="filterFs(\'resolved\',this)">回収済み ({cnt_res})</button>'
+            f'<button type="button" data-state="shelved" onclick="filterFs(\'shelved\',this)">保留 ({cnt_shv})</button>'
+            f'</div>'
+        )
+        threads_html = (
+            f'<div class="ledger-block" id="foreshadowing-block"><h2>伏線スレッド（時系列抜粋）</h2>'
+            f'<p class="note">台帳に寄生登録された伏線ごとに、本文中の関連箇所を場面順に並べています。</p>'
+            f'{filter_bar}'
+            f'{"".join(thread_cards) if thread_cards else "<p class=note>確定登録された伏線項目はありません。</p>"}</div>'
+        )
+
+        # 確定設定項目一覧（DEC-050 H8 合流：人物＋非人物設定の時系列抜粋）
+        lore_cards = []
+        for ch in author_ledger["characters"]:
+            terms = [ch["name"], *ch["aliases"]]
+            excerpts = extract_scene_excerpts(scenes, text, terms, context_chars=45, max_per_scene=1)
+            alias_txt = "・".join(ch["aliases"]) or "なし"
+            desc = f'<div class="sceneinfo">{E(ch["summary"])}</div>' if ch["summary"] else ""
+            lore_cards.append(
+                f'<details class="char"><summary><span class="host-tag">人物</span><b>{E(ch["name"])}</b>'
+                f'<span class="meta">別名：{E(alias_txt)}／登場 {len(excerpts)} 場面</span></summary>'
+                f'{desc}{_render_snippets_html(excerpts)}</details>'
+            )
+        for en in author_ledger["entries"]:
+            terms = [en["name"], *en["aliases"]]
+            excerpts = extract_scene_excerpts(scenes, text, terms, context_chars=45, max_per_scene=1)
+            cat_txt = SETTING_CATEGORY_LABEL.get(en["category"], "その他")
+            alias_txt = "・".join(en["aliases"]) or "なし"
+            desc = f'<div class="sceneinfo">{E(en["summary"])}</div>' if en["summary"] else ""
+            lore_cards.append(
+                f'<details class="char"><summary><span class="host-tag">{E(cat_txt)}</span><b>{E(en["name"])}</b>'
+                f'<span class="meta">別名：{E(alias_txt)}／登場 {len(excerpts)} 場面</span></summary>'
+                f'{desc}{_render_snippets_html(excerpts)}</details>'
+            )
+        lore_html = (
+            f'<div class="ledger-block" id="confirmed-lore-block"><h2>作家登録の設定項目（人物・事物・用語）</h2>'
+            f'<p class="note">項目を開くと、登録された名称・別名による本文中の登場履歴を場面順に表示します。</p>'
+            f'{"".join(lore_cards) if lore_cards else "<p class=note>確定登録された項目はありません。</p>"}</div>'
+        )
+
+        machine_ref_html = (
+            f'<details class="machine-ref"><summary><b>機械が本文から読み取った注釈記録（参考・作家登録とは別枠）</b>'
+            f'<span class="meta">登場人物 {len(chars)} 件</span></summary>{machine_body}</details>'
+        )
+        ledger_html = summary_bar + inventory_html + threads_html + lore_html + machine_ref_html
+    else:
+        ledger_html = machine_body
 
     # --- 診断の指摘（既定で非表示）。表示の区分けのみ（判定ロジック・items.json は変更しない）
     items, _pt, _cp = build_items.build()
@@ -190,12 +548,21 @@ def build(work: str, data_root=None) -> str:
     rj = f"前後の場面を再結合すると括弧が閉じていたため、表示していない指摘が {len(rejoined)} 件あります。" if rejoined else ""
     confirmed_html = f'<p class="note">かぎ括弧の対応の不整合のうち、前後の場面を再結合しても閉じないものだけを確定として表示しています。（確定 {n_flags}件）{E(rj)}</p>' + ("".join(cards) if cards else '<p class="note">確定した指摘はありません。</p>')
     cand_html = "".join(cand_parts) + obs_part
-    STATS[work] = {"confirmed": n_flags, "rejoin_hidden": len(rejoined), "candidates": {r: len([i for i in cands if i["rule"] == r]) for r, _l, _n in GROUPS},
-                   "candidate_cards": n_cand, "observation": len(obs)}
+    STATS[work] = {
+        "confirmed": n_flags,
+        "rejoin_hidden": len(rejoined),
+        "candidates": {r: len([i for i in cands if i["rule"] == r]) for r, _l, _n in GROUPS},
+        "candidate_cards": n_cand,
+        "observation": len(obs),
+    }
+    if fs_stats is not None:
+        STATS[work]["foreshadowing"] = fs_stats
 
     css = """
 body{margin:0;background:#f6f4ef;color:#2b2620;font:15px/1.8 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
-.wrap{max-width:900px;margin:0 auto;padding:20px 16px 64px}h1{font:600 1.35rem "Yu Mincho",serif;margin:0 0 4px}.sub{color:#6c6358;font-size:.88rem;margin:0 0 14px}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 64px}h1{font:600 1.35rem "Yu Mincho",serif;margin:0 0 4px}
+h2{font:600 1.05rem "Yu Mincho",serif;margin:20px 0 6px;border-bottom:1px solid #dfd8cb;padding-bottom:4px}
+.sub{color:#6c6358;font-size:.88rem;margin:0 0 14px}
 nav{display:flex;gap:6px;margin:10px 0 14px;flex-wrap:wrap}nav button{border:1px solid #dfd8cb;background:#fff;padding:6px 16px;border-radius:999px;cursor:pointer;font:inherit;font-size:.9rem}
 nav button.on{background:#2b2620;color:#fff;border-color:#2b2620}.sw{margin-left:auto;font-size:.85rem;color:#6c6358;display:flex;align-items:center;gap:6px}
 section{display:none}section.on{display:block}.note{color:#6c6358;font-size:.85rem}
@@ -206,28 +573,56 @@ details{background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;margin:8px
 .tag{background:#f1ede4;border-radius:6px;padding:1px 9px;font-size:.8rem}.claim{margin:8px 0;font-size:.92rem}.ctxl{font-size:.78rem;color:#6c6358;margin-top:8px}
 .quote{background:#fcfaf4;border:1px solid #e6dfd1;border-radius:6px;padding:8px 12px;font-size:.92rem}mark{background:#ffe58f}
 .muted{border:1px dashed #c8bfb0;border-radius:8px;padding:14px;color:#6c6358;font-size:.9rem;background:#fbf9f3}footer{margin-top:28px;color:#8a7e6e;font-size:.78rem}
-@media print{nav,.sw{display:none}section{display:block!important}body{background:#fff}.flag,details{break-inside:avoid}}
+.summary-bar{display:flex;gap:16px;flex-wrap:wrap;background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;padding:8px 14px;font-size:.88rem;margin:8px 0 14px}
+.ledger-block{margin:16px 0 22px}
+.inv-table{width:100%;border-collapse:collapse;background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;overflow:hidden;font-size:.86rem}
+.inv-table th,.inv-table td{border-bottom:1px solid #ece5d8;padding:8px 10px;text-align:left;vertical-align:top}
+.inv-table th{background:#f1ede4;color:#524a40;font-weight:600}
+.inv-link{color:#2b2620;font-weight:600;text-decoration:underline;text-decoration-color:#b8ae9e}
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.filter-bar button{border:1px solid #dfd8cb;background:#fff;padding:4px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:.82rem;color:#524a40}
+.filter-bar button.on{background:#524a40;color:#fff;border-color:#524a40}
+.state-pill{border-radius:6px;padding:1px 8px;font-size:.76rem;font-weight:600}
+.state-open{background:#e8edf2;color:#334155}
+.state-resolved{background:#e6efe8;color:#2f5233}
+.state-shelved{background:#efeae1;color:#6c6358}
+.host-tag{background:#f1ede4;color:#5c5346;border-radius:6px;padding:1px 8px;font-size:.76rem}
+.role-tag{background:#ebe5d8;color:#524a40;border-radius:4px;padding:0 6px;font-size:.74rem;margin-left:6px}
+.thread{margin:8px 0;padding-left:20px}.thread li{margin:8px 0;padding:6px 10px;background:#fcfaf4;border:1px solid #e6dfd1;border-radius:6px}
+.th-head{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.scene-link{border:1px solid #d6cebf;background:#fff;color:#2b2620;border-radius:5px;padding:1px 8px;cursor:pointer;font:inherit;font-size:.8rem;font-weight:600}
+.snip{font-family:"Yu Mincho",serif;font-size:.92rem;margin:3px 0}
+mark.kw{background:#f2e4b5;color:#2b2620;padding:0 2px;border-radius:2px}
+.machine-ref{margin-top:24px;border-style:dashed}
+@media print{nav,.sw,.filter-bar{display:none}section{display:block!important}body{background:#fff}.flag,details{break-inside:avoid}}
 """
     js = """
 function tab(id,b){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));}
 var _o=[];window.addEventListener('beforeprint',function(){_o=[];document.querySelectorAll('details').forEach(function(d){_o.push(d.open);d.open=true;});});window.addEventListener('afterprint',function(){document.querySelectorAll('details').forEach(function(d,i){d.open=_o[i];});});
 function sw(c){document.getElementById('flagsbox').style.display=c.checked?'block':'none';document.getElementById('flagsmuted').style.display=c.checked?'none':'block';}
+function filterFs(state,btn){document.querySelectorAll('#fs-filter button').forEach(b=>b.classList.toggle('on',b===btn));document.querySelectorAll('#foreshadowing-block details.fs-thread').forEach(d=>{d.style.display=(state==='all'||d.dataset.state===state)?'block':'none';});}
+function openFs(id){var b=document.querySelector('nav button[data-tab="s2"]');if(b)tab('s2',b);var allBtn=document.querySelector('#fs-filter button[data-state="all"]');if(allBtn)filterFs('all',allBtn);var el=document.getElementById(id);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});}}
+function jumpScene(n){var b=document.querySelector('nav button[data-tab="s1"]');if(b)tab('s1',b);var el=document.getElementById('scene-'+n);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});}}
 """
+    footer_src = "nishiki diagnose の出力・場面注釈・作家登録の設定台帳" if author_ledger is not None else "nishiki diagnose の出力と場面注釈"
     return f"""<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>読み返しビューア — {E(title)}</title><style>{css}</style></head><body><div class="wrap">
 <h1>{E(title)}</h1><p class="sub">対象：公開テキスト（青空文庫）／全{len(scenes)}場面／診断 {E(diag['schema'])}</p>
-<nav><button class="on" onclick="tab('s1',this)">物語構造</button><button onclick="tab('s2',this)">設定台帳</button><button onclick="tab('s3',this)">自動診断の指摘</button>
+<nav><button class="on" data-tab="s1" onclick="tab('s1',this)">物語構造</button><button data-tab="s2" onclick="tab('s2',this)">設定台帳</button><button data-tab="s3" onclick="tab('s3',this)">自動診断の指摘</button>
 <label class="sw"><input type="checkbox" onchange="sw(this)"> 候補・観察も表示する（既定は非表示）</label></nav>
 <section id="s1" class="on">{structure}</section>
 <section id="s2">{ledger_html}</section>
 <section id="s3">{confirmed_html}<div id="flagsmuted" class="muted">候補・観察（{n_hidden}件）は非表示にしています。右上のスイッチで表示できます。</div><div id="flagsbox" style="display:none">{cand_html}</div></section>
-<footer>1枚で完結するHTMLです（外部ファイル・通信なし）。生成元：nishiki diagnose の出力と場面注釈。</footer></div><script>{js}</script></body></html>"""
+<footer>1枚で完結するHTMLです（外部ファイル・通信なし）。生成元：{E(footer_src)}。</footer></div><script>{js}</script></body></html>"""
 
 
 if __name__ == "__main__":
-    out = Path(sys.argv[2])
-    root = sys.argv[sys.argv.index("--data-root") + 1] if "--data-root" in sys.argv else None
+    argv = sys.argv[1:]
+    out = Path(argv[1])
+    root = argv[argv.index("--data-root") + 1] if "--data-root" in argv else None
+    ledger = argv[argv.index("--ledger") + 1] if "--ledger" in argv else None
+    stale = int(argv[argv.index("--stale-scenes") + 1]) if "--stale-scenes" in argv else 5
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build(sys.argv[1], root), encoding="utf-8")
-    print(json.dumps(STATS[sys.argv[1]], ensure_ascii=False))
+    out.write_text(build(argv[0], root, ledger_path=ledger, stale_scenes=stale), encoding="utf-8")
+    print(json.dumps(STATS[argv[0]], ensure_ascii=False))
     print("wrote", out, out.stat().st_size, "bytes")
