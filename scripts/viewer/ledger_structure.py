@@ -1,0 +1,174 @@
+"""Read-only structural list CLI for author-confirmed characters.yaml ledgers.
+
+Loads `status: confirmed` items via `dryrun_impact.load_dryrun_ledger` and outputs
+three mechanical, non-judgmental lists without modifying the ledger or generating
+diagnostic labels:
+  1. Unconnected items (neither source nor target of `dependsOn`)
+  2. Items not appearing in scene premises (no own `scenePremises` and not targeted by `dependsOn`)
+  3. Items with an open final state interval (`stateIntervals[-1]["toScene"] is None`)
+
+usage:
+  python scripts/viewer/ledger_structure.py --ledger <characters.yaml>
+  python scripts/viewer/ledger_structure.py --ledger <characters.yaml> --format json
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+from dryrun_impact import KIND_LABEL, load_dryrun_ledger  # noqa: E402
+
+
+def _item_summary(node: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": node["id"],
+        "name": node["label"],
+        "kind": node["kind"],
+        "category": node["category"],
+        "kindLabel": KIND_LABEL.get(node["category"], node["category"]),
+    }
+
+
+def analyze_ledger_structure(ledger: dict[str, Any]) -> dict[str, Any]:
+    """Compute the three neutral structural lists from a normalized confirmed-only ledger."""
+    nodes = ledger["nodes"]
+    outgoing_ids = {nid for nid, node in nodes.items() if node["dependsOn"]}
+    incoming_ids = {dep["targetId"] for node in nodes.values() for dep in node["dependsOn"]}
+
+    unconnected_items: list[dict[str, Any]] = []
+    not_in_scene_premises: list[dict[str, Any]] = []
+    open_state_intervals: list[dict[str, Any]] = []
+
+    for nid, node in nodes.items():
+        if nid not in outgoing_ids and nid not in incoming_ids:
+            unconnected_items.append(_item_summary(node))
+        if not node["scenePremises"] and nid not in incoming_ids:
+            not_in_scene_premises.append(_item_summary(node))
+        intervals = node["stateIntervals"]
+        if intervals and intervals[-1]["toScene"] is None:
+            last = intervals[-1]
+            open_state_intervals.append({
+                **_item_summary(node),
+                "state": last["state"],
+                "fromScene": last["fromScene"],
+            })
+
+    return {
+        "workTitle": str(ledger.get("workTitle") or "").strip(),
+        "confirmedItemCount": len(nodes),
+        "lists": {
+            "unconnectedItems": {
+                "count": len(unconnected_items),
+                "items": unconnected_items,
+            },
+            "itemsNotInScenePremises": {
+                "count": len(not_in_scene_premises),
+                "items": not_in_scene_premises,
+            },
+            "openStateIntervalItems": {
+                "count": len(open_state_intervals),
+                "items": open_state_intervals,
+            },
+        },
+    }
+
+
+def load_and_analyze_ledger(path: Path) -> dict[str, Any]:
+    """Load a characters.yaml ledger and return its structural lists."""
+    ledger = load_dryrun_ledger(path)
+    return analyze_ledger_structure(ledger)
+
+
+def format_structure_text(result: dict[str, Any]) -> str:
+    """Format the three structural lists as neutral Markdown/text."""
+    title = result["workTitle"]
+    heading = f"# 台帳の構造一覧: {title}" if title else "# 台帳の構造一覧"
+    lists = result["lists"]
+    l1 = lists["unconnectedItems"]
+    l2 = lists["itemsNotInScenePremises"]
+    l3 = lists["openStateIntervalItems"]
+
+    lines: list[str] = [
+        heading,
+        "",
+        f"- **確定登録項目数**: {result['confirmedItemCount']} 件",
+        f"- **つながりのない項目**: {l1['count']} 件",
+        f"- **場面前提に現れない項目**: {l2['count']} 件",
+        f"- **状態区間が開いたままの項目**: {l3['count']} 件",
+        "",
+        f"## 1. つながりのない項目の一覧（{l1['count']}件）",
+    ]
+    if not l1["items"]:
+        lines.append("該当項目はありません。")
+    else:
+        for item in l1["items"]:
+            lines.append(f"- **{item['name']}** (`{item['id']}`, 種別: {item['kindLabel']})")
+
+    lines.extend(["", f"## 2. 場面前提に現れない項目の一覧（{l2['count']}件）"])
+    if not l2["items"]:
+        lines.append("該当項目はありません。")
+    else:
+        for item in l2["items"]:
+            lines.append(f"- **{item['name']}** (`{item['id']}`, 種別: {item['kindLabel']})")
+
+    lines.extend(["", f"## 3. 状態区間が開いたままの項目の一覧（{l3['count']}件）"])
+    if not l3["items"]:
+        lines.append("該当項目はありません。")
+    else:
+        for item in l3["items"]:
+            lines.append(
+                f"- **{item['name']}** (`{item['id']}`, 種別: {item['kindLabel']})"
+                f" — 状態: `{item['state']}` / 開始場面: 場面{item['fromScene']}"
+            )
+
+    return "\n".join(lines) + "\n"
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(
+        description="Read-only structural lists for author-confirmed characters.yaml ledgers."
+    )
+    ap.add_argument("--ledger", required=True, help="Path to characters.yaml ledger")
+    ap.add_argument(
+        "--format",
+        choices=("text", "markdown", "json"),
+        default="text",
+        help="Output format (default: text)",
+    )
+    ap.add_argument("-o", "--output", default=None, help="Write output to file instead of stdout")
+    return ap.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    ledger_path = Path(args.ledger)
+    if not ledger_path.is_file():
+        print(f"ledger file not found: {ledger_path}", file=sys.stderr)
+        return 2
+
+    try:
+        result = load_and_analyze_ledger(ledger_path)
+    except Exception as exc:
+        print(f"failed to load ledger: {exc}", file=sys.stderr)
+        return 2
+
+    if args.format == "json":
+        out_txt = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+    else:
+        out_txt = format_structure_text(result)
+
+    if args.output:
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(out_txt, encoding="utf-8")
+    else:
+        print(out_txt, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
