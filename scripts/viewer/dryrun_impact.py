@@ -20,6 +20,10 @@ from typing import Any
 import yaml
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+from text_align import align_text_to_scene_spans  # noqa: E402
+
 DEFAULT_DATA_ROOT = HERE / "data"
 
 VALID_RELATIONS = {"premise", "causal", "containment", "related"}
@@ -311,20 +315,6 @@ def load_dryrun_ledger(path: Path) -> dict[str, Any]:
         node["dependsOn"] = kept_deps
 
     return {"nodes": nodes, "warnings": warnings, "workTitle": str(doc.get("workTitle") or "").strip()}
-
-
-def align_text_to_scene_spans(raw_text: str, scenes: list[dict[str, Any]]) -> str:
-    """Align raw text line endings with diagnose.json scene spans when needed.
-
-    In git on Windows/Linux, `text.txt` may be stored with LF while `diagnose.json`
-    spans for a work (e.g. `000148_000751`) were indexed against CRLF bytes.
-    """
-    max_end = max((sc["span"]["end"] for sc in scenes), default=0)
-    if max_end > len(raw_text) and "\r\n" not in raw_text:
-        crlf_text = raw_text.replace("\n", "\r\n")
-        if max_end <= len(crlf_text):
-            return crlf_text
-    return raw_text
 
 
 def load_work_scenes(work: str, data_root: Path | None = None) -> tuple[str, list[dict[str, Any]]]:

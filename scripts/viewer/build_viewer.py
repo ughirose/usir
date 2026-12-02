@@ -20,6 +20,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_items  # noqa: E402
+from text_align import align_text_to_scene_spans  # noqa: E402
 
 E = html.escape
 TITLES = {
@@ -312,13 +313,14 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5) ->
     if data_root is not None:
         build_items.DATA = Path(data_root)
     d = (Path(data_root) if data_root is not None else HERE / "data") / work
-    # Keep raw UTF-8 offsets (including CRLF if present) aligned with diagnose.json scene spans.
-    text = (d / "text.txt").read_bytes().decode("utf-8")
+    # Align raw UTF-8 line endings with diagnose.json scene spans (handles both LF and CRLF mismatches).
+    raw_text = (d / "text.txt").read_bytes().decode("utf-8")
     diag = json.loads((d / "diagnose.json").read_text(encoding="utf-8"))
     ann = json.loads((d / "annotations.json").read_text(encoding="utf-8"))
     chars = json.loads((d / "characters.json").read_text(encoding="utf-8"))
     nm = build_items.names(chars)
     scenes = diag["scenes"]
+    text = align_text_to_scene_spans(raw_text, scenes)
     title = TITLES.get(work, work)
 
     resolved_ledger = Path(ledger_path) if ledger_path is not None else ((d / "characters.yaml") if (d / "characters.yaml").exists() else None)

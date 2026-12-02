@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "viewer"))
+import build_items  # noqa: E402
 import build_viewer as bv  # noqa: E402
 
 
@@ -159,3 +160,75 @@ def test_step3_stats_unchanged_without_ledger_across_all_9_works():
     assert total_rejoin == 4
     assert total_cands == 25
     assert total_obs == 4
+
+
+def test_nihyakutoka_lf_matches_crlf_and_reference_v4_sample(tmp_path):
+    raw_bytes = (ROOT / "scripts" / "viewer" / "data" / "000148_000751" / "text.txt").read_bytes()
+    assert b"\r\n" not in raw_bytes
+
+    ledger = ROOT / "docs" / "viewer" / "sample_nihyakutoka_ledger.yaml"
+    ref_html = (ROOT / "docs" / "viewer" / "sample_nihyakutoka_v4_foreshadowing.html").read_text(encoding="utf-8")
+
+    rebuilt_lf = bv.build("000148_000751", ledger_path=ledger, stale_scenes=5)
+    assert bv.STATS["000148_000751"]["foreshadowing"] == {
+        "total": 11,
+        "open": 7,
+        "resolved": 3,
+        "shelved": 1,
+        "inventory": 5,
+    }
+
+    scene_pat = re.compile(r'<details class="scene" id="scene-(\d+)">.*?</details>', re.DOTALL)
+    lf_scenes = scene_pat.findall(rebuilt_lf)
+    ref_scenes = scene_pat.findall(ref_html)
+    assert len(lf_scenes) == 40
+    assert lf_scenes == [str(i) for i in range(1, 41)]
+    assert ref_scenes == lf_scenes
+
+    lf_blocks = [m.group(0) for m in scene_pat.finditer(rebuilt_lf)]
+    ref_blocks = [m.group(0) for m in scene_pat.finditer(ref_html)]
+    assert lf_blocks == ref_blocks
+    assert "なるものか、そんな約束はしやしない" in lf_blocks[39]
+    assert rebuilt_lf == ref_html
+
+    crlf_data = tmp_path / "data"
+    shutil.copytree(ROOT / "scripts" / "viewer" / "data", crlf_data)
+    crlf_txt = crlf_data / "000148_000751" / "text.txt"
+    crlf_txt.write_bytes(raw_bytes.decode("utf-8").replace("\n", "\r\n").encode("utf-8"))
+
+    orig_data = build_items.DATA
+    try:
+        rebuilt_crlf = bv.build("000148_000751", data_root=crlf_data, ledger_path=ledger, stale_scenes=5)
+    finally:
+        build_items.DATA = orig_data
+    assert rebuilt_lf == rebuilt_crlf
+
+
+def test_align_text_to_scene_spans_lf_and_crlf_directions(tmp_path):
+    # LF -> CRLF and CRLF -> LF unit edge cases (including trailing empty line)
+    lf_sample = "あ\nい\n\n"  # len=5, rstrip('\n') len=3
+    crlf_sample = "あ\r\nい\r\n\r\n"  # len=8, rstrip('\r\n') len=4
+    scenes_lf = [{"span": {"start": 0, "end": 3}}]
+    scenes_crlf = [{"span": {"start": 0, "end": 4}}]
+    assert bv.align_text_to_scene_spans(crlf_sample, scenes_lf) == lf_sample
+    assert bv.align_text_to_scene_spans(lf_sample, scenes_crlf) == crlf_sample
+    assert bv.align_text_to_scene_spans(crlf_sample, scenes_crlf) == crlf_sample
+    assert bv.align_text_to_scene_spans(lf_sample, scenes_lf) == lf_sample
+
+    # LF-indexed work (000035_000301) checked out with CRLF must match original LF build
+    lf_html = bv.build("000035_000301")
+    crlf_data = tmp_path / "data"
+    shutil.copytree(ROOT / "scripts" / "viewer" / "data", crlf_data)
+    p = crlf_data / "000035_000301" / "text.txt"
+    p.write_bytes(p.read_bytes().decode("utf-8").replace("\n", "\r\n").encode("utf-8"))
+
+    orig_data = build_items.DATA
+    try:
+        crlf_html = bv.build("000035_000301", data_root=crlf_data)
+    finally:
+        build_items.DATA = orig_data
+
+    scene_pat = re.compile(r'<details class="scene" id="scene-\d+">.*?</details>', re.DOTALL)
+    assert [m.group(0) for m in scene_pat.finditer(crlf_html)] == [
+        m.group(0) for m in scene_pat.finditer(lf_html)
+    ]
