@@ -9,10 +9,14 @@ usage: python build_items.py  -> measure/items.json (key), measure/batches/batch
 """
 import json
 import random
+import sys
 from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+from text_align import align_text_to_scene_spans  # noqa: E402
 DATA = HERE / "data"
 OUT = HERE / "measure"
 SEED = 20261127
@@ -63,10 +67,11 @@ def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL):
         if work_filter and w not in work_filter:
             continue
         j = json.loads((wd / "diagnose.json").read_text(encoding="utf-8"))
-        text = (wd / "text.txt").read_text(encoding="utf-8")
+        sc = j["scenes"]
+        raw_text = (wd / "text.txt").read_bytes().decode("utf-8")
+        text = align_text_to_scene_spans(raw_text, sc)
         nm = names(json.loads((wd / "characters.json").read_text(encoding="utf-8")))
         loaded[w] = (j, text)
-        sc = j["scenes"]
         fl = flagged.setdefault(w, set())
         for l in j["lenses"]:
             for k, s in enumerate(l["spans"]):

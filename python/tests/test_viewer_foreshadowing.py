@@ -189,7 +189,16 @@ def test_nihyakutoka_lf_matches_crlf_and_reference_v4_sample(tmp_path):
     ref_blocks = [m.group(0) for m in scene_pat.finditer(ref_html)]
     assert lf_blocks == ref_blocks
     assert "なるものか、そんな約束はしやしない" in lf_blocks[39]
-    assert rebuilt_lf == ref_html
+    # Non-Tab-3 HTML (Tab 1, Tab 2, header, CSS, JS, footer) remains identical to the v4 snapshot,
+    # while Tab 3 (<section id="s3">) now reflects the fixed LF/CRLF alignment from build_items.py.
+    s3_pat = re.compile(r'<section id="s3">.*?</section>', re.DOTALL)
+    assert s3_pat.sub("", rebuilt_lf) == s3_pat.sub("", ref_html)
+    s3_rebuilt = s3_pat.search(rebuilt_lf).group(0)
+    s3_ref = s3_pat.search(ref_html).group(0)
+    assert s3_rebuilt != s3_ref
+    assert '<div class="ctxl">場面6（指摘された場面）</div><div class="quote"><p>二</p><p>「この湯は何に利くんだろう」' in s3_rebuilt
+    assert '<div class="ctxl">場面6（指摘された場面）</div><div class="quote"><p>「味も何もない」' not in s3_rebuilt
+    assert '<div class="ctxl">場面38（指摘された場面）</div><div class="quote"><p>「誰に済まないんだ」</p>' in s3_rebuilt
 
     crlf_data = tmp_path / "data"
     shutil.copytree(ROOT / "scripts" / "viewer" / "data", crlf_data)
@@ -232,3 +241,61 @@ def test_align_text_to_scene_spans_lf_and_crlf_directions(tmp_path):
     assert [m.group(0) for m in scene_pat.finditer(crlf_html)] == [
         m.group(0) for m in scene_pat.finditer(lf_html)
     ]
+
+
+def test_build_items_aligns_lf_and_crlf_excerpts(tmp_path):
+    # 1. LF -> CRLF (000148_000751): LF repository data matches CRLF copy exactly
+    items_lf, pt_lf, cp_lf = build_items.build({"000148_000751"})
+    crlf_data = tmp_path / "data_crlf"
+    shutil.copytree(ROOT / "scripts" / "viewer" / "data", crlf_data)
+    p_nih = crlf_data / "000148_000751" / "text.txt"
+    p_nih.write_bytes(p_nih.read_bytes().decode("utf-8").replace("\n", "\r\n").encode("utf-8"))
+
+    orig_data = build_items.DATA
+    try:
+        build_items.DATA = crlf_data
+        items_crlf, pt_crlf, cp_crlf = build_items.build({"000148_000751"})
+    finally:
+        build_items.DATA = orig_data
+    assert (items_lf, pt_lf, cp_lf) == (items_crlf, pt_crlf, cp_crlf)
+
+    by_ref = {it["ref"]: it for it in items_lf if it["stratum"] == "S1"}
+    assert by_ref["sasae#0"]["context"][1]["text"].startswith("二\r\n\r\n「この湯は何に利くんだろう」")
+    assert by_ref["sasae#6"]["context"][1]["text"].startswith("「誰に済まないんだ」")
+
+    # 2. CRLF -> LF (000035_000301): LF-indexed work checked out as CRLF matches LF in build_items and full HTML
+    items_301_lf, pt_301_lf, cp_301_lf = build_items.build({"000035_000301"})
+    html_301_lf = bv.build("000035_000301")
+    p_301 = crlf_data / "000035_000301" / "text.txt"
+    p_301.write_bytes(p_301.read_bytes().decode("utf-8").replace("\n", "\r\n").encode("utf-8"))
+
+    orig_data = build_items.DATA
+    try:
+        build_items.DATA = crlf_data
+        items_301_crlf, pt_301_crlf, cp_301_crlf = build_items.build({"000035_000301"})
+        html_301_crlf = bv.build("000035_000301", data_root=crlf_data)
+    finally:
+        build_items.DATA = orig_data
+    assert (items_301_lf, pt_301_lf, cp_301_lf) == (items_301_crlf, pt_301_crlf, cp_301_crlf)
+    assert html_301_lf == html_301_crlf
+
+    # 3. EOF marked() span recovery (data_E/000119_001738): sasae#16 and sasae#17 no longer produce empty 【】
+    e_root = ROOT / "scripts" / "viewer" / "data_E"
+    e_crlf = tmp_path / "data_E_crlf"
+    shutil.copytree(e_root, e_crlf)
+    p_119 = e_crlf / "000119_001738" / "text.txt"
+    p_119.write_bytes(p_119.read_bytes().decode("utf-8").replace("\n", "\r\n").encode("utf-8"))
+
+    orig_data = build_items.DATA
+    try:
+        build_items.DATA = e_root
+        items_e_lf, pt_e_lf, cp_e_lf = build_items.build({"000119_001738"}, 20, 8)
+        build_items.DATA = e_crlf
+        items_e_crlf, pt_e_crlf, cp_e_crlf = build_items.build({"000119_001738"}, 20, 8)
+    finally:
+        build_items.DATA = orig_data
+    assert (items_e_lf, pt_e_lf, cp_e_lf) == (items_e_crlf, pt_e_crlf, cp_e_crlf)
+
+    e_by_ref = {it["ref"]: it for it in items_e_lf if it["stratum"] == "S1"}
+    assert "【子路の屍が醢にされたと聞くや、家中の塩漬類をことごとく捨てさせ、爾後、醢は一切食膳に上さなかったということである。】" in e_by_ref["sasae#16"]["context"][0]["text"]
+    assert "【（昭和十八年二月）】" in e_by_ref["sasae#17"]["context"][0]["text"]
