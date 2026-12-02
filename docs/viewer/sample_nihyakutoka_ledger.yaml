@@ -25,6 +25,24 @@ characters:
         state: open
         plantedScene: 2
         note: 圭さんの生い立ちと反骨心の核。阿蘇登山の動機（文明の革命）にどう結びつくか。
+        stateIntervals:
+          - state: 主義維持・表明
+            fromScene: 2
+            toScene: 40
+            note: 序盤の豆腐屋主義表明から中盤の文明の革命・終盤の再登山主張まで一貫して保持
+        scenePremises:
+          - label: 文明批判・剛健党としての価値観表明
+            scenes: [16, 17]
+            requiredState: 主義維持・表明
+            note: 豆腐屋主義の別称（剛健党）と身分・金力批判
+          - label: 噴煙を望む「文明の革命」宣言（思想の核心）
+            scenes: [27]
+            requiredState: 主義維持・表明
+            note: 阿蘇登山の動機と反骨精神の核心宣言
+          - label: 翌朝の再登山固執（「僕の主義に済まない」）
+            scenes: [36, 38, 39]
+            requiredState: 主義維持・表明
+            note: 帰宅を退け主義に基づき再登山を主張する対立
       - id: fs-keisan-kazoku
         label: 華族・金持ちへの反発
         keywords:
@@ -33,6 +51,13 @@ characters:
         plantedScene: 5
         resolvedScene: 40
         note: 序盤から繰り返される華族批判。終幕（場面40）の対話で二人の議論が収束する。
+        dependsOn:
+          - targetId: fs-keisan-tofuya
+            relation: related
+            requiredState: 主義維持・表明
+            fromScene: 5
+            toScene: 40
+            note: 豆腐屋主義の反骨心と表裏をなす華族・金持ち批判（終幕40場面で収束）
       - id: fs-candidate-noise
         label: 自動抽出候補ノイズテスト
         keywords:
@@ -57,6 +82,23 @@ characters:
         plantedScene: 31
         resolvedScene: 36
         note: 谷に落ちた際の負傷。救助後に宿へ戻り、翌朝の場面へつながる。
+        dependsOn:
+          - targetId: item-watch
+            relation: causal
+            requiredState: 正常（携行中）
+            fromScene: 30
+            toScene: 36
+            note: 時刻確認に基づく単独物見・谷転落に起因する生爪負傷
+          - targetId: loc-aso
+            relation: containment
+            requiredState: 登山実行・遭難
+            fromScene: 30
+            toScene: 36
+            note: 阿蘇登山中の谷転落による負傷と翌朝の言及
+        scenePremises:
+          - label: 下山翌朝の負傷・足の痛みの回顧
+            scenes: [36]
+            note: 谷での負傷（場面31）後の翌朝の状況
 
   - id: gejo
     name: 下女
@@ -73,6 +115,23 @@ characters:
         state: open
         plantedScene: 15
         note: 宿の段階で示される登山の危険予兆。中盤以降の天候悪化へ連なる。
+        stateIntervals:
+          - state: 事実に即した誠実な忠告
+            fromScene: 19
+            toScene: 40
+            note: 実際に山は荒れており、下女の誠実な人柄評価の根拠にもなる
+        dependsOn:
+          - targetId: loc-aso
+            relation: premise
+            requiredState: 登山計画・準備
+            fromScene: 15
+            toScene: 20
+            note: 阿蘇登山計画に対する宿での危険忠告
+        scenePremises:
+          - label: 下女の人柄評価（単純で誠実な女）
+            scenes: [16, 17, 18, 40]
+            requiredState: 事実に即した誠実な忠告
+            note: 忠告の真偽・意図を変えた場合に人物評価へ波及する場面群
 
   - id: char-candidate-dummy
     name: 自動抽出人物候補
@@ -104,6 +163,34 @@ entries:
       state: open
       plantedScene: 8
       note: 序盤から終盤まで途切れず現れる旅の目的地。
+    stateIntervals:
+      - state: 登山計画・準備
+        fromScene: 8
+        toScene: 20
+        note: 阿蘇登山の計画・準備・宿での忠告
+      - state: 登山実行・遭難
+        fromScene: 21
+        toScene: 35
+        note: 阿蘇山中での歩行・迷走・谷転落・救出
+      - state: 下山後・再登山議論
+        fromScene: 36
+        toScene: 40
+        note: 翌朝の疲労回顧と再登山の押し問答
+    scenePremises:
+      - label: 登山計画・旅程・御山可否の前提対話
+        scenes: [8, 9, 12, 15, 19, 20]
+        requiredState: 登山計画・準備
+        note: 昼食饂飩・五里の山路・御山への登山可否に関するやり取り
+      - label: 阿蘇山中での登山・道迷い・遭難・救出パート全体
+        fromScene: 21
+        toScene: 35
+        requiredState: 登山実行・遭難
+        note: 山中に入って以降は固有名『阿蘇』が出ない場面も含め全場面が登山前提
+      - label: 下山翌朝の疲労回顧と再登山議論
+        fromScene: 36
+        toScene: 40
+        requiredState: 下山後・再登山議論
+        note: 足の豆・谷からの帰還回顧・再登山をめぐる押し問答
 
   - id: motif-kajiya
     name: 山里の鍛冶屋の槌音
@@ -147,6 +234,28 @@ entries:
       state: open
       plantedScene: 28
       note: 日没が迫る中での時刻確認。迷走〜谷転落パートへの導入。
+    stateIntervals:
+      - state: 正常（携行中）
+        fromScene: 1
+        toScene: null
+        note: 登山中も時刻確認に使える状態
+    dependsOn:
+      - targetId: loc-aso
+        relation: containment
+        requiredState: 登山実行・遭難
+        fromScene: 21
+        toScene: 35
+        note: 阿蘇登山中の時刻確認に使用
+    scenePremises:
+      - label: 山中での時刻確認と日没前の楽観判断
+        scenes: [28, 29]
+        requiredState: 正常（携行中）
+        note: 28場面で四時五分前、29場面で時計を見て四時八分と確認し単独物見を決断
+      - label: 単独物見からの谷転落・負傷・救出・夕刻経過
+        fromScene: 30
+        toScene: 35
+        requiredState: 正常（携行中）
+        note: 29場面の時刻確認を起点とする行動決定の因果連鎖（33場面の時刻描写含む）
 
   - id: motif-yona
     name: 阿蘇の火山灰「よな」
@@ -159,6 +268,19 @@ entries:
       state: open
       plantedScene: 19
       note: 登山中の悪天候と視界不良を象徴する反復モチーフ。
+    dependsOn:
+      - targetId: loc-aso
+        relation: containment
+        requiredState: 登山実行・遭難
+        fromScene: 19
+        toScene: 35
+        note: 阿蘇登山中の悪天候と降灰描写
+      - targetId: fs-gejo-oyama
+        relation: related
+        requiredState: 事実に即した誠実な忠告
+        fromScene: 19
+        toScene: 35
+        note: 下女の忠告『御山は荒れておりますたい』の物理的裏付け（降灰）
 
   - id: item-umbrella
     name: 蝙蝠傘
@@ -175,6 +297,13 @@ entries:
       plantedScene: 23
       resolvedScene: 36
       note: 強風での帽子押さえから谷底の碌さん救助・宿への帰還まで役目を終える。
+    dependsOn:
+      - targetId: loc-aso
+        relation: containment
+        requiredState: 登山実行・遭難
+        fromScene: 23
+        toScene: 36
+        note: 阿蘇登山中の強風・谷底救助・帰還で使用
 
   - id: item-handkerchief
     name: ハンケチ
@@ -190,6 +319,18 @@ entries:
       state: shelved
       plantedScene: 23
       note: 怪我の手当て以降、返却等の描写は保留として扱う。
+    dependsOn:
+      - targetId: loc-aso
+        relation: containment
+        requiredState: 登山実行・遭難
+        fromScene: 23
+        toScene: 32
+        note: 阿蘇登山中・谷底での手当てに使用
+      - targetId: fs-rokusan-nail
+        relation: related
+        fromScene: 31
+        toScene: 32
+        note: 谷での生爪負傷の手当てに投下
 
   - id: loc-onsen
     name: 宿の温泉
