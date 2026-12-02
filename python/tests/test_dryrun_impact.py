@@ -404,3 +404,144 @@ def test_cli_subprocess_end_to_end(tmp_path):
         encoding="utf-8",
     )
     assert p_missing.returncode == 2
+
+
+def test_log_option_appends_jsonl_and_omitted_keeps_identical_output(tmp_path):
+    script = ROOT / "scripts" / "viewer" / "dryrun_impact.py"
+    ledger = ROOT / "docs" / "viewer" / "sample_nihyakutoka_ledger.yaml"
+    log_path = tmp_path / "logs" / "trials.jsonl"
+
+    base_args = [
+        sys.executable,
+        str(script),
+        "--ledger",
+        str(ledger),
+        "--work",
+        "000148_000751",
+        "--item",
+        "item-watch",
+        "--from-scene",
+        "20",
+        "--to-scene",
+        "36",
+        "--change",
+        "第20場面で懐中時計が破損",
+    ]
+
+    p_nolog_text = subprocess.run(base_args, capture_output=True, text=True, encoding="utf-8")
+    assert p_nolog_text.returncode == 0, p_nolog_text.stderr
+    assert not log_path.exists()
+
+    p_log_text = subprocess.run(
+        [*base_args, "--log", str(log_path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert p_log_text.returncode == 0, p_log_text.stderr
+    assert p_log_text.stdout == p_nolog_text.stdout
+
+    p_nolog_json = subprocess.run(
+        [*base_args, "--format", "json"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert p_nolog_json.returncode == 0, p_nolog_json.stderr
+
+    first_raw = log_path.read_text(encoding="utf-8")
+    first_lines = first_raw.splitlines()
+    assert len(first_lines) == 1
+
+    # Second run (json format + different item) must append without modifying line 1
+    second_args = [
+        sys.executable,
+        str(script),
+        "--ledger",
+        str(ledger),
+        "--work",
+        "000148_000751",
+        "--item",
+        "fs-keisan-tofuya",
+        "--from-scene",
+        "16",
+        "--change",
+        "第16場面で豆腐屋主義を放棄",
+        "--format",
+        "json",
+        "--log",
+        str(log_path),
+    ]
+    p_log_2 = subprocess.run(second_args, capture_output=True, text=True, encoding="utf-8")
+    assert p_log_2.returncode == 0, p_log_2.stderr
+
+    # Verify omitted vs logged json stdout parity as well
+    p_nolog_2 = subprocess.run(second_args[:-2], capture_output=True, text=True, encoding="utf-8")
+    assert p_log_2.stdout == p_nolog_2.stdout
+    assert p_nolog_json.stdout != ""
+
+    all_lines = log_path.read_text(encoding="utf-8").splitlines()
+    assert len(all_lines) == 2
+    assert all_lines[0] == first_lines[0]
+
+    rec1 = json.loads(all_lines[0])
+    rec2 = json.loads(all_lines[1])
+    assert rec1["trialId"] != rec2["trialId"]
+    assert rec1["executedAt"].endswith("Z")
+    assert rec1["targetItemId"] == "item-watch"
+    assert rec1["fromScene"] == 20
+    assert rec1["toScene"] == 36
+    assert rec1["totalScenes"] == 40
+    assert rec1["changeNote"] == "第20場面で懐中時計が破損"
+    assert rec1["impactedSceneCount"] == 9
+    assert rec1["impactedScenes"] == [28, 29, 30, 31, 32, 33, 34, 35, 36]
+
+    assert rec2["targetItemId"] == "fs-keisan-tofuya"
+    assert rec2["fromScene"] == 16
+    assert rec2["toScene"] == 40
+    assert rec2["impactedSceneCount"] == 10
+    assert rec2["impactedScenes"] == [16, 17, 21, 26, 27, 36, 37, 38, 39, 40]
+
+    for bad in FORBIDDEN_JUDGMENT_TOKENS:
+        assert bad not in all_lines[0]
+        assert bad not in all_lines[1]
+
+    # --list-items and error runs must not append to the log
+    p_list = subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            "--ledger",
+            str(ledger),
+            "--work",
+            "000148_000751",
+            "--list-items",
+            "--log",
+            str(log_path),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert p_list.returncode == 0
+    p_err = subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            "--ledger",
+            str(ledger),
+            "--work",
+            "000148_000751",
+            "--item",
+            "nonexistent-id",
+            "--from-scene",
+            "1",
+            "--log",
+            str(log_path),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert p_err.returncode == 2
+    assert log_path.read_text(encoding="utf-8").splitlines() == all_lines

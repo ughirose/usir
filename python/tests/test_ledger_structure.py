@@ -468,3 +468,170 @@ def test_cli_subprocess_end_to_end(tmp_path):
         encoding="utf-8",
     )
     assert p_missing.returncode == 2
+
+
+def test_scenes_without_premises_boundaries(tmp_path):
+    scenes_dir = tmp_path / "scenes"
+    scenes_dir.mkdir()
+    for idx in range(1, 7):
+        (scenes_dir / f"{idx:03d}.txt").write_text(f"場面{idx}の本文冒頭。", encoding="utf-8")
+
+    ledger_path = tmp_path / "characters.yaml"
+    ledger_path.write_text(
+        """
+schemaVersion: "1.0"
+kind: characters
+status: confirmed
+characters:
+  - id: c-ok
+    name: 確定人物
+    status: confirmed
+    foreshadowings:
+      - id: fs-range
+        label: 範囲前提
+        status: confirmed
+        scenePremises:
+          - label: 中盤の範囲前提
+            fromScene: 3
+            toScene: 4
+      - id: fs-cand
+        label: 候補伏線
+        status: candidate
+        scenePremises:
+          - label: 候補の前提は除外
+            scenes: [1, 2]
+entries:
+  - id: item-explicit
+    name: 明示前提
+    category: item
+    status: confirmed
+    scenePremises:
+      - label: 場面2の前提
+        scenes: [2]
+  - id: item-interval-only
+    name: 区間と依存のみ
+    category: location
+    status: confirmed
+    stateIntervals:
+      - state: 滞在中
+        fromScene: 1
+        toScene: 6
+    dependsOn:
+      - targetId: item-explicit
+        relation: premise
+        scenes: [5]
+  - id: item-cand
+    name: 候補項目
+    category: event
+    status: candidate
+    scenePremises:
+      - label: 候補項目の前提も除外
+        scenes: [6]
+""",
+        encoding="utf-8",
+    )
+
+    res = ls.load_and_analyze_ledger(ledger_path, scenes_dir=scenes_dir)
+    assert res["totalScenes"] == 6
+    l4 = res["lists"]["scenesWithoutPremises"]
+    assert l4["count"] == 3
+    assert l4["totalScenes"] == 6
+    assert l4["coveredSceneCount"] == 3
+    assert l4["scenes"] == [1, 5, 6]
+    assert [it["scene"] for it in l4["items"]] == [1, 5, 6]
+    assert l4["items"][0]["leadExcerpt"] == "場面1の本文冒頭。"
+    assert l4["items"][0]["file"] == "001.txt"
+
+    rendered = ls.format_structure_text(res)
+    assert "前提登録が 0 件の場面の一覧（3場面 / 全6場面）" in rendered
+    assert "**場面1** — 場面1の本文冒頭。" in rendered
+    _assert_no_judgment_vocab(rendered)
+    _assert_no_judgment_vocab(json.dumps(res, ensure_ascii=False))
+
+    # Full coverage case (toScene omitted -> covers through end)
+    full_ledger = tmp_path / "full.yaml"
+    full_ledger.write_text(
+        """
+schemaVersion: "1.0"
+kind: characters
+status: confirmed
+entries:
+  - id: item-all
+    name: 全場面前提
+    category: setting
+    status: confirmed
+    scenePremises:
+      - label: 全場面
+        fromScene: 1
+""",
+        encoding="utf-8",
+    )
+    res_full = ls.load_and_analyze_ledger(full_ledger, scenes_dir=scenes_dir)
+    assert res_full["lists"]["scenesWithoutPremises"]["count"] == 0
+    assert res_full["lists"]["scenesWithoutPremises"]["scenes"] == []
+    rendered_full = ls.format_structure_text(res_full)
+    assert "該当場面はありません。" in rendered_full
+    _assert_no_judgment_vocab(rendered_full)
+
+
+def test_nihyakutoka_scenes_without_premises_and_no_work_backward_compat():
+    script = ROOT / "scripts" / "viewer" / "ledger_structure.py"
+    ledger = ROOT / "docs" / "viewer" / "sample_nihyakutoka_ledger.yaml"
+    before_hash = hashlib.sha256(ledger.read_bytes()).hexdigest()
+
+    # Without --work: existing 3-list JSON/text must stay free of 4th list
+    p_nowork_json = subprocess.run(
+        [sys.executable, str(script), "--ledger", str(ledger), "--format", "json"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert p_nowork_json.returncode == 0, p_nowork_json.stderr
+    payload_nowork = json.loads(p_nowork_json.stdout)
+    assert "totalScenes" not in payload_nowork
+    assert "scenesWithoutPremises" not in payload_nowork["lists"]
+
+    p_nowork_txt = subprocess.run(
+        [sys.executable, str(script), "--ledger", str(ledger)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert p_nowork_txt.returncode == 0, p_nowork_txt.stderr
+    assert "前提登録が 0 件の場面" not in p_nowork_txt.stdout
+
+    # With --work 000148_000751: 40 total scenes, 11 scenes without premises
+    p_work_json = subprocess.run(
+        [sys.executable, str(script), "--ledger", str(ledger), "--work", "000148_000751", "--format", "json"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert p_work_json.returncode == 0, p_work_json.stderr
+    _assert_no_judgment_vocab(p_work_json.stdout)
+    payload_work = json.loads(p_work_json.stdout)
+    assert payload_work["totalScenes"] == 40
+    l4 = payload_work["lists"]["scenesWithoutPremises"]
+    assert l4["count"] == 11
+    assert l4["coveredSceneCount"] == 29
+    assert l4["scenes"] == [1, 2, 3, 4, 5, 6, 7, 10, 11, 13, 14]
+    assert all(it["leadExcerpt"] for it in l4["items"])
+
+    p_work_txt = subprocess.run(
+        [sys.executable, str(script), "--ledger", str(ledger), "--work", "000148_000751"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert p_work_txt.returncode == 0, p_work_txt.stderr
+    _assert_no_judgment_vocab(p_work_txt.stdout)
+    assert "対象作品の全場面数**: 40 場面" in p_work_txt.stdout
+    assert "前提登録が 0 件の場面**: 11 場面" in p_work_txt.stdout
+    assert "## 4. 前提登録が 0 件の場面の一覧（11場面 / 全40場面）" in p_work_txt.stdout
+    # Existing 3 lists remain intact
+    assert "つながりのない項目の一覧（6件）" in p_work_txt.stdout
+    assert "場面前提に現れない項目の一覧（10件）" in p_work_txt.stdout
+    assert "状態区間が開いたままの項目の一覧（1件）" in p_work_txt.stdout
+
+    after_hash = hashlib.sha256(ledger.read_bytes()).hexdigest()
+    assert before_hash == after_hash

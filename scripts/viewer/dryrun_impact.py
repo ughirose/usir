@@ -12,8 +12,10 @@ usage:
 import argparse
 import json
 import re
+import secrets
 import sys
 from collections import defaultdict, deque
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -707,6 +709,52 @@ def format_items_list(ledger: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def generate_trial_id(now: datetime | None = None) -> str:
+    """Generate a sortable, collision-resistant execution ID for a dry-run trial."""
+    dt = now if now is not None else datetime.now(timezone.utc)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    else:
+        dt = dt.astimezone(timezone.utc)
+    return f"{dt.strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(3)}"
+
+
+def build_trial_log_record(
+    result: dict[str, Any],
+    *,
+    ledger: str,
+    work: str | None = None,
+    scenes_dir: str | None = None,
+    trial_id: str | None = None,
+    executed_at: str | None = None,
+) -> dict[str, Any]:
+    """Build one neutral JSONL execution log entry from a simulation result."""
+    now = datetime.now(timezone.utc)
+    return {
+        "schemaVersion": "1.0",
+        "trialId": trial_id or generate_trial_id(now),
+        "executedAt": executed_at or now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "ledger": ledger,
+        "work": work,
+        "scenesDir": scenes_dir,
+        "targetItemId": result["target"]["id"],
+        "targetItemLabel": result["target"]["label"],
+        "fromScene": result["window"]["fromScene"],
+        "toScene": result["window"]["toScene"],
+        "totalScenes": result["window"]["totalScenes"],
+        "changeNote": result["changeNote"],
+        "impactedSceneCount": result["impactedSceneCount"],
+        "impactedScenes": [sc["scene"] for sc in result["impactedScenes"]],
+    }
+
+
+def append_trial_log(log_path: Path, record: dict[str, Any]) -> None:
+    """Append one JSONL record to `log_path` without modifying prior lines."""
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         description="Dry-Run impact simulator for author-confirmed characters.yaml (Stage 1)."
@@ -725,6 +773,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--context-chars", type=int, default=55, help="Context characters around matched keyword")
     ap.add_argument("--format", choices=("text", "json"), default="text", help="Output format")
     ap.add_argument("-o", "--output", default=None, help="Write output to file instead of stdout")
+    ap.add_argument("--log", default=None, help="Append one JSONL execution record to PATH")
     ap.add_argument("--list-items", action="store_true", help="List confirmed item IDs and exit")
     return ap.parse_args(argv)
 
@@ -796,6 +845,20 @@ def main(argv: list[str] | None = None) -> int:
         out_path.write_text(out_txt, encoding="utf-8")
     else:
         print(out_txt, end="")
+
+    if args.log:
+        try:
+            record = build_trial_log_record(
+                result,
+                ledger=str(ledger_path),
+                work=args.work,
+                scenes_dir=args.scenes_dir,
+            )
+            append_trial_log(Path(args.log), record)
+        except Exception as exc:
+            print(f"Error writing execution log: {exc}", file=sys.stderr)
+            return 2
+
     return 0
 
 
