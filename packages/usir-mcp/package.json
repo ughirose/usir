@@ -1,6 +1,7 @@
 {
   "name": "@nishiki/usir-mcp",
   "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
   "description": "Universal Style Genome (USIR / Nishiki) Standalone MCP Server & CLI Style Audit Gate",
   "type": "module",
   "main": "./dist/index.js",

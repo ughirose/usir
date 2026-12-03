@@ -1,6 +1,7 @@
 {
   "name": "@nishiki/usir-bridges",
   "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
   "description": "Universal Style Genome (USIR / Nishiki) Ecosystem Adapters for Plotailor, WorldCraft, and Narrative-Nano",
   "type": "module",
   "main": "./dist/index.js",

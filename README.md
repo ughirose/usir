@@ -32,3 +32,7 @@ pnpm test          # TypeScript テスト（vitest）
 pnpm run test:py   # Python テスト（cd python && uv run pytest）
 pnpm run test:all  # TS + Python 全テスト
 ```
+
+## ライセンス
+
+本リポジトリは [MIT License](LICENSE-MIT) または [Apache License, Version 2.0](LICENSE-APACHE)（`MIT OR Apache-2.0`）のいずれかを選択できるデュアルライセンスの下で公開されています。
