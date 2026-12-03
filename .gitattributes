@@ -1,0 +1,17 @@
+# Frozen USIR v5 evaluation artifacts whose canonical SHA-256 digests were
+# recorded from CRLF working-tree files on Windows while stored as LF blobs
+# in Git (core.autocrlf=input). Checking them out with CRLF restores exact
+# byte-level SHA-256 parity without altering the frozen blob contents.
+data/usir_v5_eval/usir_v5_stage_b8_scale_separation_and_gate3a.json text eol=crlf
+data/usir_v5_eval/usir_v5_b10_gate3a_scene_scale_and_level3.json text eol=crlf
+data/usir_v5_eval/usir_v5_b11_gate3a_calibrated_and_f14_parity.json text eol=crlf
+data/usir_v5_eval/real_revision_pairs_v1.jsonl text eol=crlf
+docs/handoff/v10/real_revision_pairs_v1_f17_harvest_summary.json text eol=crlf
+
+# Frozen USIR v5 evaluation artifacts whose canonical SHA-256 digests were
+# recorded with LF line endings. Pin to LF regardless of core.autocrlf.
+data/usir_v5_eval/usir_v5_b9_register_centering_and_level3.json text eol=lf
+docs/handoff/v10/paragraph_noise_floor_f15_all_novel.json text eol=lf
+docs/handoff/v10/paragraph_noise_floor_all_novel.json text eol=lf
+docs/handoff/v10/sparsity_audit_106works_canonical.json text eol=lf
+docs/handoff/v10/sparsity_audit_106works_canonical_v2.json text eol=lf

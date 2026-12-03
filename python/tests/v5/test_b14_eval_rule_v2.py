@@ -91,11 +91,20 @@ def test_b14_summary_artifact_contents():
     assert s["set1_mixed_recompute"]["n_mixed"] == 1590
 
 
+def _lookup_recorded_sha(shas: dict[str, str], p: Path) -> str:
+    if str(p) in shas:
+        return shas[str(p)]
+    rel = p.relative_to(ROOT).as_posix()
+    matches = [v for k, v in shas.items() if k.replace("\\", "/").endswith("/" + rel)]
+    assert len(matches) == 1, f"Expected unique SHA entry for {rel}, found {len(matches)}"
+    return matches[0]
+
+
 def test_frozen_artifacts_untouched_by_b14():
     s = json.loads(SUMMARY.read_text(encoding="utf-8"))
     shas = s["invariants"]["frozen_artifact_sha256_unchanged"]
     for p in (FROZEN_F17_SUMMARY, FROZEN_SPARSITY, NF):
-        assert shas[str(p)] == _sha(p)
+        assert _lookup_recorded_sha(shas, p) == _sha(p)
     old = json.loads(FROZEN_F17_SUMMARY.read_text(encoding="utf-8"))
     assert old["stage"] == "B-13"
     assert old["distributions_f17"]["mixed_window_pairs"]["n_evaluated_distribution"]["11"] == 84
