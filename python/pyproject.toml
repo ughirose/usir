@@ -3,6 +3,7 @@ name = "usir-py"
 version = "0.1.0"
 description = "Universal Style Genome (USIR / Nishiki) Python Reference & Benchmark Suite"
 readme = "README.md"
+license = "MIT OR Apache-2.0"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.26.0",
