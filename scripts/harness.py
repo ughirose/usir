@@ -36,7 +36,7 @@ def run_typescript_tests():
 
 def main():
     parser = argparse.ArgumentParser(description="USIR Test & Safety-Net Harness")
-    parser.add_argument("action", choices=["test", "test:py", "test:ts", "status"], default="test", nargs="?")
+    parser.add_argument("action", choices=["test", "test:py", "test:ts"], default="test", nargs="?")
     args = parser.parse_args()
 
     success = True
