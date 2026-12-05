@@ -186,6 +186,7 @@ def extract_scene_excerpts(scenes: list, text: str, keywords: list[str], context
         if not matches:
             continue
         snippets = []
+        windows = []
         for m in matches[:max_per_scene]:
             s, e = m.start(), m.end()
             a, z = max(0, s - context_chars), min(len(body), e + context_chars)
@@ -193,13 +194,47 @@ def extract_scene_excerpts(scenes: list, text: str, keywords: list[str], context
             matched = body[s:e].replace("\n", " ")
             after = body[e:z].replace("\n", " ") + ("…" if z < len(body) else "")
             snippets.append((before, matched, after))
+            windows.append([a, z])
+        display, shown = _merge_snippet_windows(body, windows, matches)
         results.append({
             "scene": i + 1,
             "match_count": len(matches),
             "snippets": snippets,
             "omitted": max(0, len(matches) - len(snippets)),
+            # Display only: overlapping windows are merged into one excerpt, and every match inside it is highlighted.
+            "display": display,
+            "display_omitted": max(0, len(matches) - shown),
         })
     return results
+
+
+def _merge_snippet_windows(body: str, windows: list, matches: list) -> tuple[list, int]:
+    """Merge overlapping/touching excerpt windows; return ([[(text, is_kw), ...], ...], number of matches shown)."""
+    merged = []
+    for a, z in sorted(windows):
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], z)
+        else:
+            merged.append([a, z])
+    display, shown = [], 0
+    for a, z in merged:
+        segs, cur = [], a
+        if a > 0:
+            segs.append(("…", False))
+        for m in matches:
+            if m.start() < a or m.end() > z:
+                continue
+            shown += 1
+            if m.start() > cur:
+                segs.append((body[cur:m.start()].replace("\n", " "), False))
+            segs.append((body[m.start():m.end()].replace("\n", " "), True))
+            cur = m.end()
+        if z > cur:
+            segs.append((body[cur:z].replace("\n", " "), False))
+        if z < len(body):
+            segs.append(("…", False))
+        display.append(segs)
+    return display, shown
 
 
 def build_inventory_list(foreshadowings: list[dict], total_scenes: int, stale_scenes: int = 5) -> list[dict]:
@@ -250,11 +285,19 @@ def _render_snippets_html(excerpts: list[dict], planted_scene: int | None = None
             badges.append('<span class="role-tag">張り</span>')
         if resolved_scene == sno:
             badges.append('<span class="role-tag">回収</span>')
-        snip_html = "".join(
-            f'<div class="snip">{E(b)}<mark class="kw">{E(m)}</mark>{E(a)}</div>'
-            for b, m, a in ex["snippets"]
-        )
-        more = f'<div class="ev">（この場面の他 {ex["omitted"]} 箇所は省略）</div>' if ex["omitted"] else ""
+        if ex.get("display"):
+            snip_html = "".join(
+                '<div class="snip">' + "".join(f'<mark class="kw">{E(t)}</mark>' if kw else E(t) for t, kw in segs) + "</div>"
+                for segs in ex["display"]
+            )
+            omitted = ex.get("display_omitted", ex["omitted"])
+        else:
+            snip_html = "".join(
+                f'<div class="snip">{E(b)}<mark class="kw">{E(m)}</mark>{E(a)}</div>'
+                for b, m, a in ex["snippets"]
+            )
+            omitted = ex["omitted"]
+        more = f'<div class="ev">（この場面の他 {omitted} 箇所は省略）</div>' if omitted else ""
         rows.append(
             f'<li><div class="th-head"><button type="button" class="scene-link" onclick="jumpScene({sno})">場面{sno}</button>'
             f'{"".join(badges)}<span class="meta">一致 {ex["match_count"]} 回</span></div>{snip_html}{more}</li>'
@@ -561,47 +604,61 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5) ->
         STATS[work]["foreshadowing"] = fs_stats
 
     css = """
-body{margin:0;background:#f6f4ef;color:#2b2620;font:15px/1.8 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+:root{color-scheme:light;--bg:#f6f4ef;--fg:#2b2620;--muted:#6c6358;--card:#fffdf8;--line:#dfd8cb;--line2:#e6dfd1;--row:#ece5d8;--quote:#fcfaf4;
+--tag:#f1ede4;--tag-fg:#5c5346;--role:#ebe5d8;--strong:#524a40;--ctl-bg:#fff;--ctl-line:#8c8273;--on-bg:#2b2620;--on-fg:#fff;--fon-bg:#524a40;--fon-fg:#fff;
+--mark:#ffe58f;--kw:#f2e4b5;--accent:#c9a61a;--box:#fbf9f3;--dash:#c8bfb0;--uline:#b8ae9e;
+--open-bg:#e8edf2;--open-fg:#334155;--res-bg:#e6efe8;--res-fg:#2f5233;--shv-bg:#efeae1;--shv-fg:#6c6358}
+@media screen and (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1c1a17;--fg:#e8e2d6;--muted:#a89f92;--card:#25221e;--line:#3a352e;--line2:#36312a;--row:#36312a;--quote:#211f1b;
+--tag:#332e27;--tag-fg:#cfc6b6;--role:#3a342c;--strong:#d4ccbf;--ctl-bg:#2a2621;--ctl-line:#8a8072;--on-bg:#e8e2d6;--on-fg:#1c1a17;--fon-bg:#cfc6b6;--fon-fg:#1c1a17;
+--mark:#6b5a1a;--kw:#5a4c20;--accent:#b8961a;--box:#211f1b;--dash:#5a5249;--uline:#7d7466;
+--open-bg:#26313d;--open-fg:#b9c8da;--res-bg:#253528;--res-fg:#b5d1b9;--shv-bg:#332e27;--shv-fg:#b8ae9e}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.8 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
 .wrap{max-width:900px;margin:0 auto;padding:20px 16px 64px}h1{font:600 1.35rem "Yu Mincho",serif;margin:0 0 4px}
-h2{font:600 1.05rem "Yu Mincho",serif;margin:20px 0 6px;border-bottom:1px solid #dfd8cb;padding-bottom:4px}
-.sub{color:#6c6358;font-size:.88rem;margin:0 0 14px}
-nav{display:flex;gap:6px;margin:10px 0 14px;flex-wrap:wrap}nav button{border:1px solid #dfd8cb;background:#fff;padding:6px 16px;border-radius:999px;cursor:pointer;font:inherit;font-size:.9rem}
-nav button.on{background:#2b2620;color:#fff;border-color:#2b2620}.sw{margin-left:auto;font-size:.85rem;color:#6c6358;display:flex;align-items:center;gap:6px}
-section{display:none}section.on{display:block}.note{color:#6c6358;font-size:.85rem}
-details{background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;margin:8px 0;padding:8px 14px}summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.no{font-weight:700;color:#6c6358;font-size:.85rem}.head{font-family:"Yu Mincho",serif}.meta{color:#6c6358;font-size:.8rem;margin-left:auto}.sceneinfo{font-size:.82rem;color:#6c6358;margin:8px 0}
-.body p,.quote p{margin:0 0 6px;font-family:"Yu Mincho",serif}.ev{margin-left:8px;color:#6c6358;font-size:.75rem}ul{margin:8px 0;padding-left:18px}
-.flag{background:#fffdf8;border:1px solid #dfd8cb;border-left:5px solid #c9a61a;border-radius:8px;padding:12px 16px;margin:12px 0}.fh{display:flex;gap:10px;align-items:center}
-.tag{background:#f1ede4;border-radius:6px;padding:1px 9px;font-size:.8rem}.claim{margin:8px 0;font-size:.92rem}.ctxl{font-size:.78rem;color:#6c6358;margin-top:8px}
-.quote{background:#fcfaf4;border:1px solid #e6dfd1;border-radius:6px;padding:8px 12px;font-size:.92rem}mark{background:#ffe58f}
-.muted{border:1px dashed #c8bfb0;border-radius:8px;padding:14px;color:#6c6358;font-size:.9rem;background:#fbf9f3}footer{margin-top:28px;color:#6c6358;font-size:.78rem}
-.summary-bar{display:flex;gap:16px;flex-wrap:wrap;background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;padding:8px 14px;font-size:.88rem;margin:8px 0 14px}
+h2{font:600 1.05rem "Yu Mincho",serif;margin:20px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.sub{color:var(--muted);font-size:.88rem;margin:0 0 14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;margin:6px 0 10px;padding:8px 0;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav button{border:1px solid var(--ctl-line);background:var(--ctl-bg);color:var(--fg);padding:6px 16px;border-radius:999px;cursor:pointer;font:inherit;font-size:.9rem}
+nav button.on{background:var(--on-bg);color:var(--on-fg);border-color:var(--on-bg)}.sw{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:6px;margin:4px 0 10px;cursor:pointer}
+details,.ledger-block{scroll-margin-top:calc(var(--navh,58px) + 8px)}
+section{display:none}section.on{display:block}.note{color:var(--muted);font-size:.85rem}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px 14px}summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.no{font-weight:700;color:var(--muted);font-size:.85rem}.head{font-family:"Yu Mincho",serif}.meta{color:var(--muted);font-size:.8rem;margin-left:auto}.sceneinfo{font-size:.82rem;color:var(--muted);margin:8px 0}
+.body p,.quote p{margin:0 0 6px;font-family:"Yu Mincho",serif}.ev{margin-left:8px;color:var(--muted);font-size:.75rem}ul{margin:8px 0;padding-left:18px}
+.flag{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:12px 16px;margin:12px 0}.fh{display:flex;gap:10px;align-items:center}
+.tag{background:var(--tag);border-radius:6px;padding:1px 9px;font-size:.8rem}.claim{margin:8px 0;font-size:.92rem}.ctxl{font-size:.78rem;color:var(--muted);margin-top:8px}
+.quote{background:var(--quote);border:1px solid var(--line2);border-radius:6px;padding:8px 12px;font-size:.92rem}mark{background:var(--mark);color:var(--fg)}
+.muted{border:1px dashed var(--dash);border-radius:8px;padding:14px;color:var(--muted);font-size:.9rem;background:var(--box)}footer{margin-top:28px;color:var(--muted);font-size:.78rem}
+.summary-bar{display:flex;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:.88rem;margin:8px 0 14px}
 .ledger-block{margin:16px 0 22px}
-.inv-table{width:100%;border-collapse:collapse;background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;overflow:hidden;font-size:.86rem}
-.inv-table th,.inv-table td{border-bottom:1px solid #ece5d8;padding:8px 10px;text-align:left;vertical-align:top}
-.inv-table th{background:#f1ede4;color:#524a40;font-weight:600}
-.inv-link{color:#2b2620;font-weight:600;text-decoration:underline;text-decoration-color:#b8ae9e}
+.inv-table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.86rem}
+.inv-table th,.inv-table td{border-bottom:1px solid var(--row);padding:8px 10px;text-align:left;vertical-align:top}
+.inv-table th{background:var(--tag);color:var(--strong);font-weight:600}
+.inv-link{color:var(--fg);font-weight:600;text-decoration:underline;text-decoration-color:var(--uline)}
 .filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
-.filter-bar button{border:1px solid #dfd8cb;background:#fff;padding:4px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:.82rem;color:#524a40}
-.filter-bar button.on{background:#524a40;color:#fff;border-color:#524a40}
+.filter-bar button{border:1px solid var(--ctl-line);background:var(--ctl-bg);padding:4px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:.82rem;color:var(--strong)}
+.filter-bar button.on{background:var(--fon-bg);color:var(--fon-fg);border-color:var(--fon-bg)}
 .state-pill{border-radius:6px;padding:1px 8px;font-size:.76rem;font-weight:600}
-.state-open{background:#e8edf2;color:#334155}
-.state-resolved{background:#e6efe8;color:#2f5233}
-.state-shelved{background:#efeae1;color:#6c6358}
-.host-tag{background:#f1ede4;color:#5c5346;border-radius:6px;padding:1px 8px;font-size:.76rem}
-.role-tag{background:#ebe5d8;color:#524a40;border-radius:4px;padding:0 6px;font-size:.74rem;margin-left:6px}
-.thread{margin:8px 0;padding-left:20px}.thread li{margin:8px 0;padding:6px 10px;background:#fcfaf4;border:1px solid #e6dfd1;border-radius:6px}
+.state-open{background:var(--open-bg);color:var(--open-fg)}
+.state-resolved{background:var(--res-bg);color:var(--res-fg)}
+.state-shelved{background:var(--shv-bg);color:var(--shv-fg)}
+.host-tag{background:var(--tag);color:var(--tag-fg);border-radius:6px;padding:1px 8px;font-size:.76rem}
+.role-tag{background:var(--role);color:var(--strong);border-radius:4px;padding:0 6px;font-size:.74rem;margin-left:6px}
+.thread{margin:8px 0;padding-left:20px}.thread li{margin:8px 0;padding:6px 10px;background:var(--quote);border:1px solid var(--line2);border-radius:6px}
 .th-head{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.scene-link{border:1px solid #d6cebf;background:#fff;color:#2b2620;border-radius:5px;padding:1px 8px;cursor:pointer;font:inherit;font-size:.8rem;font-weight:600}
+.scene-link{border:1px solid var(--ctl-line);background:var(--ctl-bg);color:var(--fg);border-radius:5px;padding:1px 8px;cursor:pointer;font:inherit;font-size:.8rem;font-weight:600}
 .snip{font-family:"Yu Mincho",serif;font-size:.92rem;margin:3px 0}
-mark.kw{background:#f2e4b5;color:#2b2620;padding:0 2px;border-radius:2px}
+mark.kw{background:var(--kw);color:var(--fg);padding:0 2px;border-radius:2px}
 .machine-ref{margin-top:24px;border-style:dashed}
-@media (max-width:600px){.inv-table thead{display:none}.inv-table,.inv-table tbody,.inv-table tr,.inv-table td{display:block}.inv-table tr{border-bottom:1px solid #dfd8cb;padding:6px 0}.inv-table td{border:0;padding:2px 12px}
-.inv-table td:nth-child(2)::before{content:"紐づけ先："}.inv-table td:nth-child(3)::before{content:"最終言及："}.inv-table td:nth-child(4)::before{content:"経過："}.inv-table td:nth-child(5)::before{content:"メモ："}}
+@media (max-width:600px){.inv-table thead{display:none}.inv-table,.inv-table tbody,.inv-table tr,.inv-table td{display:block}.inv-table tr{border-bottom:1px solid var(--line);padding:6px 0}.inv-table td{border:0;padding:2px 12px}
+.inv-table td:nth-child(2)::before{content:"紐づけ先："}.inv-table td:nth-child(3)::before{content:"最終言及："}.inv-table td:nth-child(4)::before{content:"経過："}.inv-table td:nth-child(5)::before{content:"メモ："}
+.filter-bar{gap:4px}.filter-bar button{padding:4px 9px}nav button{padding:6px 13px}}
 @media print{nav,.sw,.filter-bar{display:none}section{display:block!important}body{background:#fff}.flag,details{break-inside:avoid}}
 """
     js = """
-function tab(id,b){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));}
+function navh(){var n=document.querySelector('nav');if(n)document.documentElement.style.setProperty('--navh',n.offsetHeight+'px');}
+navh();window.addEventListener('resize',navh);
+function tab(id,b){var cur=document.querySelector('section.on');var changed=!cur||cur.id!==id;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+if(changed){var s=document.querySelector('.sub');var y=s?s.offsetTop+s.offsetHeight:0;if(window.scrollY>y)window.scrollTo(0,y);}}
 var _o=[];window.addEventListener('beforeprint',function(){_o=[];document.querySelectorAll('details').forEach(function(d){_o.push(d.open);d.open=true;});});window.addEventListener('afterprint',function(){document.querySelectorAll('details').forEach(function(d,i){d.open=_o[i];});});
 function sw(c){document.getElementById('flagsbox').style.display=c.checked?'block':'none';document.getElementById('flagsmuted').style.display=c.checked?'none':'block';}
 function filterFs(state,btn){document.querySelectorAll('#fs-filter button').forEach(b=>b.classList.toggle('on',b===btn));document.querySelectorAll('#foreshadowing-block details.fs-thread').forEach(d=>{d.style.display=(state==='all'||d.dataset.state===state)?'block':'none';});}
@@ -612,11 +669,10 @@ function jumpScene(n){var b=document.querySelector('nav button[data-tab="s1"]');
     return f"""<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>読み返しビューア — {E(title)}</title><style>{css}</style></head><body><div class="wrap">
 <h1>{E(title)}</h1><p class="sub">対象：公開テキスト（青空文庫）／全{len(scenes)}場面／診断 {E(diag['schema'])}</p>
-<nav><button class="on" data-tab="s1" onclick="tab('s1',this)">物語構造</button><button data-tab="s2" onclick="tab('s2',this)">設定台帳</button><button data-tab="s3" onclick="tab('s3',this)">自動診断の指摘</button>
-<label class="sw"><input type="checkbox" onchange="sw(this)"> 候補・観察も表示する（既定は非表示）</label></nav>
+<nav><button class="on" data-tab="s1" onclick="tab('s1',this)">物語構造</button><button data-tab="s2" onclick="tab('s2',this)">設定台帳</button><button data-tab="s3" onclick="tab('s3',this)">自動診断の指摘</button></nav>
 <section id="s1" class="on">{structure}</section>
 <section id="s2">{ledger_html}</section>
-<section id="s3">{confirmed_html}<div id="flagsmuted" class="muted">候補・観察（{n_hidden}件）は非表示にしています。右上のスイッチで表示できます。</div><div id="flagsbox" style="display:none">{cand_html}</div></section>
+<section id="s3"><label class="sw"><input type="checkbox" onchange="sw(this)"> 候補・観察も表示する（既定は非表示）</label>{confirmed_html}<div id="flagsmuted" class="muted">候補・観察（{n_hidden}件）は非表示にしています。このタブ先頭の「候補・観察も表示する」をオンにすると表示できます。</div><div id="flagsbox" style="display:none">{cand_html}</div></section>
 <footer>1枚で完結するHTMLです（外部ファイル・通信なし）。生成元：{E(footer_src)}。</footer></div><script>{js}</script></body></html>"""
 
 
