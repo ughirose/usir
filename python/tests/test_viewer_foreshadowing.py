@@ -87,6 +87,28 @@ def test_extract_scene_excerpts_chronological_and_capped():
     assert bv.extract_scene_excerpts(scenes, text, ["存在しない語"]) == []
 
 
+def test_overlapping_excerpts_are_merged_for_display():
+    text = "場面一の豆腐屋の話。\r\n次。\r\n場面二は風景だけ。\r\n場面三の豆腐屋と豆腐屋と豆腐屋。"
+    scenes = [
+        {"span": {"start": 0, "end": 16}},
+        {"span": {"start": 16, "end": 27}},
+        {"span": {"start": 27, "end": len(text)}},
+    ]
+    res = bv.extract_scene_excerpts(scenes, text, ["豆腐屋"], context_chars=6, max_per_scene=2)
+    # Scene 3: the two windows overlap -> one displayed excerpt, all three matches highlighted, nothing omitted.
+    disp = res[1]["display"]
+    assert len(disp) == 1
+    assert [t for t, kw in disp[0] if kw] == ["豆腐屋", "豆腐屋", "豆腐屋"]
+    assert res[1]["display_omitted"] == 0
+    html_out = bv._render_snippets_html(res)
+    assert html_out.count('<div class="snip">') == 2
+    assert "省略" not in html_out
+    # Windows that do not overlap stay separate.
+    far = "豆腐屋" + "あ" * 40 + "豆腐屋"
+    res2 = bv.extract_scene_excerpts([{"span": {"start": 0, "end": len(far)}}], far, ["豆腐屋"], context_chars=5, max_per_scene=2)
+    assert len(res2[0]["display"]) == 2
+
+
 def test_build_inventory_list_quiet_and_sorted():
     fs = [
         {"id": "a", "label": "最近触れた", "sourceKind": "entry", "hostName": "A", "hostCategory": "item", "state": "open", "plantedScene": 1, "excerpts": [{"scene": 38}], "note": ""},
