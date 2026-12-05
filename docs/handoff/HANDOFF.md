@@ -103,3 +103,10 @@
 - 出力: `scripts/viewer/rejudge_inherit/result_20261205.json`、`residual_20261205.md`。元の準備シート・items.json・answers は無変更。
 - Python 全体（`uv run --with pyyaml pytest tests/`）: 809 passed / 12 failed / 27 skipped。失敗 12 件は新規ファイルを参照しない既存テスト（cp932 出力、git 管理外の data/aozora_cache 不在、argparse の help 文字列、TS パリティ等）。基点での同条件再実行は未実施。`yaml` は worktree の venv に未導入（pyproject に依存記載なし）。
 - 未完了: 残件 93 件の人による判定（`residual_20261205.md` を準備シートと並べて使う）。
+
+## 2026-12-05 継承チェックを main へ取り込み
+- `chore/rejudge-inheritance`（5611167、e7b4236）を origin/main c3e88c5 とマージ（競合なし、マージコミット 0aa5231）して main へ取り込んだ。
+- 基準比較（Windows、`PYTHONUTF8=1 uv run --with pyyaml pytest tests/`、短い `--basetemp`）: main 805 passed / 7 failed / 27 skipped、マージ後 815 passed / 7 failed / 27 skipped。失敗テストの集合は同一で、増加分は新規 10 件（すべて合格）。
+- 残る失敗 7 件: `test_step1_sensor_eval` 3（argparse help 文字列）、`test_phase_d_usir_forge` 2（node 呼び出し失敗）、`tests/v5` 2（`data/aozora_cache` 不在）。上の節の「12 failed」は PYTHONUTF8 なしの値。
+- 注意: `--basetemp` が深いパスだと `sensor_runner*` が FileNotFoundError で失敗する（パス長が原因と推測）。
+- 未完了: 残件 93 件の人手判定（`scripts/viewer/rejudge_inherit/residual_20261205.md`）。
