@@ -1,0 +1,4331 @@
+{
+ "summary": {
+  "date": "20261205",
+  "total": 93,
+  "by_set_category": {
+   "measure": {
+    "residual": 55
+   },
+   "measure_E": {
+    "residual": 38
+   }
+  },
+  "reason_counts": {
+   "excerpt_changed": 93,
+   "marked_span_changed": 15
+  },
+  "excerpt_groups": 68,
+  "mechanical_rules": [],
+  "normalization": "CRLF->LF only"
+ },
+ "items": [
+  {
+   "set": "measure",
+   "id": "I028",
+   "key": "measure:I028",
+   "work": "000148_000751",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "scene": 6,
+   "claim": "場面5で圭さんは『温泉』へ向かった／移ったと機械は読んだ。しかし場面6では圭さんは『湯槽のなか』にいる。場所のつながりが食い違っている可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面5（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.808,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面6（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.8,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G01"
+  },
+  {
+   "set": "measure",
+   "id": "I029",
+   "key": "measure:I029",
+   "work": "000148_000751",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "scene": 6,
+   "claim": "場面5で碌さんは『温泉』へ向かった／移ったと機械は読んだ。しかし場面6では碌さんは『湯槽のなか』にいる。場所のつながりが食い違っている可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面5（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.808,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面6（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.8,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G01"
+  },
+  {
+   "set": "measure",
+   "id": "I030",
+   "key": "measure:I030",
+   "work": "000148_000751",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "scene": 18,
+   "claim": "場面15で下女は『台所』へ向かった／移ったと機械は読んだ。しかし場面18では下女は『椽側』にいる。場所のつながりが食い違っている可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面15（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.565,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面18（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.481,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G02"
+  },
+  {
+   "set": "measure",
+   "id": "I031",
+   "key": "measure:I031",
+   "work": "000148_000751",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "scene": 23,
+   "claim": "場面22で碌さんは『圭さんのいる原』へ向かった／移ったと機械は読んだ。しかし場面23では碌さんは『青い草の海』にいる。場所のつながりが食い違っている可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面22（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.369,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面23（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.268,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G03"
+  },
+  {
+   "set": "measure",
+   "id": "I032",
+   "key": "measure:I032",
+   "work": "000148_000751",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "scene": 25,
+   "claim": "場面24で圭さんは『碌さんのもと』へ向かった／移ったと機械は読んだ。しかし場面25では圭さんは『雨と風のなか』にいる。場所のつながりが食い違っている可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面24（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.285,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面25（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.283,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G04"
+  },
+  {
+   "set": "measure",
+   "id": "I033",
+   "key": "measure:I033",
+   "work": "000148_000751",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "scene": 30,
+   "claim": "場面29で圭さんは『草山の方』へ向かった／移ったと機械は読んだ。しかし場面30では圭さんは『谷』にいる。場所のつながりが食い違っている可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面29（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.144,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面30（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.138,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G05"
+  },
+  {
+   "set": "measure",
+   "id": "I034",
+   "key": "measure:I034",
+   "work": "000148_000751",
+   "stratum": "S1",
+   "rule": "place_conflict",
+   "scene": 38,
+   "claim": "場面37で圭さんは『台所の方』にいたが、同じ時刻と読める場面38では『宿』にいる。場所が食い違っている可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面37（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.131,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面38（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.142,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G06"
+  },
+  {
+   "set": "measure",
+   "id": "I035",
+   "key": "measure:I035",
+   "work": "000148_000751",
+   "stratum": "S1",
+   "rule": "place_conflict",
+   "scene": 38,
+   "claim": "場面37で碌さんは『台所の方』にいたが、同じ時刻と読める場面38では『宿』にいる。場所が食い違っている可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面37（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.131,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面38（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.142,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G06"
+  },
+  {
+   "set": "measure",
+   "id": "I036",
+   "key": "measure:I036",
+   "work": "000148_000751",
+   "stratum": "S1",
+   "rule": "place_conflict",
+   "scene": 38,
+   "claim": "場面37で宿の先生は『台所の方』にいたが、同じ時刻と読める場面38では『宿』にいる。場所が食い違っている可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面37（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.131,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面38（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.142,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G06"
+  },
+  {
+   "set": "measure",
+   "id": "I037",
+   "key": "measure:I037",
+   "work": "000148_000751",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 4,
+   "claim": "この場面は、出来事の感情は否定的・高揚と読めるが、語り口の温度は中立・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面4",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.857,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G07"
+  },
+  {
+   "set": "measure",
+   "id": "I038",
+   "key": "measure:I038",
+   "work": "000148_000751",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 5,
+   "claim": "この場面は、出来事の感情は否定的・高揚と読めるが、語り口の温度は中立・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面5",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.808,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G08"
+  },
+  {
+   "set": "measure",
+   "id": "I039",
+   "key": "measure:I039",
+   "work": "000148_000751",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "scene": 12,
+   "claim": "この場面は、出来事の感情は否定的・平常と読めるが、語り口の温度は肯定的・平常と読める。出来事と語り口の調子が逆向きであるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面12",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.636,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G09"
+  },
+  {
+   "set": "measure",
+   "id": "I040",
+   "key": "measure:I040",
+   "work": "000148_000751",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 21,
+   "claim": "この場面は、出来事の感情は否定的・高揚と読めるが、語り口の温度は否定的・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面21",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.423,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G10"
+  },
+  {
+   "set": "measure",
+   "id": "I041",
+   "key": "measure:I041",
+   "work": "000148_000751",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "scene": 26,
+   "claim": "この場面は、出来事の感情は肯定的・高揚と読めるが、語り口の温度は否定的・平常と読める。出来事と語り口の調子が逆向きであるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面26",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.271,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G11"
+  },
+  {
+   "set": "measure",
+   "id": "I042",
+   "key": "measure:I042",
+   "work": "000148_000751",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 26,
+   "claim": "この場面は、出来事の感情は肯定的・高揚と読めるが、語り口の温度は否定的・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面26",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.271,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G11"
+  },
+  {
+   "set": "measure",
+   "id": "I043",
+   "key": "measure:I043",
+   "work": "000148_000751",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "scene": 30,
+   "claim": "この場面は、出来事の感情は否定的・高揚と読めるが、語り口の温度は肯定的・高揚と読める。出来事と語り口の調子が逆向きであるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面30",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.138,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G12"
+  },
+  {
+   "set": "measure",
+   "id": "I044",
+   "key": "measure:I044",
+   "work": "000148_000751",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 34,
+   "claim": "この場面は、出来事の感情は肯定的・非常に高揚と読めるが、語り口の温度は肯定的・高揚と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面34",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.094,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G13"
+  },
+  {
+   "set": "measure",
+   "id": "I059",
+   "key": "measure:I059",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 1,
+   "claim": "場面1で『tonari_b』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面1",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.948,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G14"
+  },
+  {
+   "set": "measure",
+   "id": "I060",
+   "key": "measure:I060",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 14,
+   "claim": "場面14で『碌さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面14",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.586,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G15"
+  },
+  {
+   "set": "measure",
+   "id": "I061",
+   "key": "measure:I061",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 25,
+   "claim": "場面25で『碌さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面25",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.283,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G16"
+  },
+  {
+   "set": "measure",
+   "id": "I062",
+   "key": "measure:I062",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 11,
+   "claim": "場面11で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面11",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.676,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G17"
+  },
+  {
+   "set": "measure",
+   "id": "I063",
+   "key": "measure:I063",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 11,
+   "claim": "場面11で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面11",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.676,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G17"
+  },
+  {
+   "set": "measure",
+   "id": "I064",
+   "key": "measure:I064",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 14,
+   "claim": "場面14で『碌さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面14",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.586,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G15"
+  },
+  {
+   "set": "measure",
+   "id": "I065",
+   "key": "measure:I065",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 33,
+   "claim": "場面33で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面33",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.122,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G18"
+  },
+  {
+   "set": "measure",
+   "id": "I066",
+   "key": "measure:I066",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 14,
+   "claim": "場面14で『碌さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面14",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.586,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G15"
+  },
+  {
+   "set": "measure",
+   "id": "I067",
+   "key": "measure:I067",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 37,
+   "claim": "場面37で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面37",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.131,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G19"
+  },
+  {
+   "set": "measure",
+   "id": "I068",
+   "key": "measure:I068",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 37,
+   "claim": "場面37で『宿の先生』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面37",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.131,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G19"
+  },
+  {
+   "set": "measure",
+   "id": "I069",
+   "key": "measure:I069",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 8,
+   "claim": "場面8で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面8",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.751,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G20"
+  },
+  {
+   "set": "measure",
+   "id": "I070",
+   "key": "measure:I070",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 37,
+   "claim": "場面37で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "unclear",
+    "confidence": 1
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面37",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.131,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G19"
+  },
+  {
+   "set": "measure",
+   "id": "I071",
+   "key": "measure:I071",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 2,
+   "claim": "場面2で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面2",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.929,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G21"
+  },
+  {
+   "set": "measure",
+   "id": "I072",
+   "key": "measure:I072",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 33,
+   "claim": "場面33で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面33",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.122,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G18"
+  },
+  {
+   "set": "measure",
+   "id": "I073",
+   "key": "measure:I073",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 2,
+   "claim": "場面2で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面2",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.929,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G21"
+  },
+  {
+   "set": "measure",
+   "id": "I074",
+   "key": "measure:I074",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 14,
+   "claim": "場面14で『下女』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面14",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.586,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G15"
+  },
+  {
+   "set": "measure",
+   "id": "I075",
+   "key": "measure:I075",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 0,
+   "claim": "場面0で『碌さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面0",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.98,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G22"
+  },
+  {
+   "set": "measure",
+   "id": "I076",
+   "key": "measure:I076",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 37,
+   "claim": "場面37で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面37",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.131,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G19"
+  },
+  {
+   "set": "measure",
+   "id": "I077",
+   "key": "measure:I077",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 37,
+   "claim": "場面37で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面37",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.131,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G19"
+  },
+  {
+   "set": "measure",
+   "id": "I078",
+   "key": "measure:I078",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 33,
+   "claim": "場面33で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面33",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.122,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G18"
+  },
+  {
+   "set": "measure",
+   "id": "I079",
+   "key": "measure:I079",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 8,
+   "claim": "場面8で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面8",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.751,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G20"
+  },
+  {
+   "set": "measure",
+   "id": "I080",
+   "key": "measure:I080",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 0,
+   "claim": "場面0で『碌さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面0",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.98,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G22"
+  },
+  {
+   "set": "measure",
+   "id": "I081",
+   "key": "measure:I081",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 14,
+   "claim": "場面14で『碌さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面14",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.586,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G15"
+  },
+  {
+   "set": "measure",
+   "id": "I082",
+   "key": "measure:I082",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 33,
+   "claim": "場面33で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面33",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.122,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G18"
+  },
+  {
+   "set": "measure",
+   "id": "I083",
+   "key": "measure:I083",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 32,
+   "claim": "場面32で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面32",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.019,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G23"
+  },
+  {
+   "set": "measure",
+   "id": "I084",
+   "key": "measure:I084",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 14,
+   "claim": "場面14で『碌さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面14",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.586,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G15"
+  },
+  {
+   "set": "measure",
+   "id": "I085",
+   "key": "measure:I085",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 2,
+   "claim": "場面2で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面2",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.929,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G21"
+  },
+  {
+   "set": "measure",
+   "id": "I086",
+   "key": "measure:I086",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 33,
+   "claim": "場面33で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面33",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.122,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G18"
+  },
+  {
+   "set": "measure",
+   "id": "I087",
+   "key": "measure:I087",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 33,
+   "claim": "場面33で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面33",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.122,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G18"
+  },
+  {
+   "set": "measure",
+   "id": "I088",
+   "key": "measure:I088",
+   "work": "000148_000751",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "scene": 33,
+   "claim": "場面33で『圭さん』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面33",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.122,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G18"
+  },
+  {
+   "set": "measure",
+   "id": "I092",
+   "key": "measure:I092",
+   "work": "000148_000751",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 22,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面22",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.368,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G24"
+  },
+  {
+   "set": "measure",
+   "id": "I093",
+   "key": "measure:I093",
+   "work": "000148_000751",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 27,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面27",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.203,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G25"
+  },
+  {
+   "set": "measure",
+   "id": "I094",
+   "key": "measure:I094",
+   "work": "000148_000751",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 29,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面29",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.144,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G26"
+  },
+  {
+   "set": "measure",
+   "id": "I096",
+   "key": "measure:I096",
+   "work": "000148_000751",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 35,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面35",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.088,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G27"
+  },
+  {
+   "set": "measure",
+   "id": "I097",
+   "key": "measure:I097",
+   "work": "000148_000751",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 36,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面36",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.161,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G28"
+  },
+  {
+   "set": "measure",
+   "id": "I098",
+   "key": "measure:I098",
+   "work": "000148_000751",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 28,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面28",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.167,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G29"
+  },
+  {
+   "set": "measure",
+   "id": "I099",
+   "key": "measure:I099",
+   "work": "000148_000751",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 13,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面13",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.209,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G30"
+  },
+  {
+   "set": "measure",
+   "id": "I100",
+   "key": "measure:I100",
+   "work": "000148_000751",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 24,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "318a6d4",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "2967b8dd88671329e70eb43972d24b97e85dc71b28364da6303fe181c52a0507"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面24",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.285,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G31"
+  },
+  {
+   "set": "measure_E",
+   "id": "I000",
+   "key": "measure_E:I000",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 9,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面9の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.928,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G32"
+  },
+  {
+   "set": "measure_E",
+   "id": "I001",
+   "key": "measure_E:I001",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 9,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面9の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.929,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G33"
+  },
+  {
+   "set": "measure_E",
+   "id": "I002",
+   "key": "measure_E:I002",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 9,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面9の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.929,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G34"
+  },
+  {
+   "set": "measure_E",
+   "id": "I003",
+   "key": "measure_E:I003",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 9,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面9の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.918,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G35"
+  },
+  {
+   "set": "measure_E",
+   "id": "I004",
+   "key": "measure_E:I004",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 9,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『子貢』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面9の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.916,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G36"
+  },
+  {
+   "set": "measure_E",
+   "id": "I005",
+   "key": "measure_E:I005",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 17,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面17の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.862,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G37"
+  },
+  {
+   "set": "measure_E",
+   "id": "I006",
+   "key": "measure_E:I006",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 17,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面17の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.86,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G38"
+  },
+  {
+   "set": "measure_E",
+   "id": "I007",
+   "key": "measure_E:I007",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 17,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面17の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.857,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G39"
+  },
+  {
+   "set": "measure_E",
+   "id": "I008",
+   "key": "measure_E:I008",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "scene": 23,
+   "claim": "場面21で孔子は『衛を去る』へ向かった／移ったと機械は読んだ。しかし場面23では孔子は『陳蔡の厄』にいる。場所のつながりが食い違っている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面21（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.856,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面23（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.657,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G40"
+  },
+  {
+   "set": "measure_E",
+   "id": "I009",
+   "key": "measure_E:I009",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "scene": 23,
+   "claim": "場面21で子路は『孔子の側』へ向かった／移ったと機械は読んだ。しかし場面23では子路は『陳蔡の厄』にいる。場所のつながりが食い違っている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面21（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.856,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面23（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.657,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G40"
+  },
+  {
+   "set": "measure_E",
+   "id": "I010",
+   "key": "measure_E:I010",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "scene": 25,
+   "claim": "場面24で子路は『老人の家』へ向かった／移ったと機械は読んだ。しかし場面25では子路は『家中』にいる。場所のつながりが食い違っている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面24（直前）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.688,
+      "old_in_new": false,
+      "marked_span": null
+     },
+     {
+      "block": 1,
+      "label": "場面25（指摘された場面）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.821,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G41"
+  },
+  {
+   "set": "measure_E",
+   "id": "I011",
+   "key": "measure_E:I011",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 28,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『霊公』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面28の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.773,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G42"
+  },
+  {
+   "set": "measure_E",
+   "id": "I012",
+   "key": "measure_E:I012",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 28,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『霊公』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面28の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.766,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G43"
+  },
+  {
+   "set": "measure_E",
+   "id": "I013",
+   "key": "measure_E:I013",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 28,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『霊公』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面28の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.78,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G44"
+  },
+  {
+   "set": "measure_E",
+   "id": "I014",
+   "key": "measure_E:I014",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 30,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面30の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.752,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G45"
+  },
+  {
+   "set": "measure_E",
+   "id": "I015",
+   "key": "measure_E:I015",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 30,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面30の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.773,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G46"
+  },
+  {
+   "set": "measure_E",
+   "id": "I016",
+   "key": "measure_E:I016",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 38,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面38の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.628,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G47"
+  },
+  {
+   "set": "measure_E",
+   "id": "I017",
+   "key": "measure_E:I017",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "scene": 38,
+   "claim": "この語りの視点人物は『子路』だが、【】の箇所は『孔子』の内面や知覚として読める。視点が混ざっている可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed",
+    "marked_span_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面38の該当箇所（【】が指摘範囲）",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.523,
+      "old_in_new": false,
+      "marked_span": "changed"
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G48"
+  },
+  {
+   "set": "measure_E",
+   "id": "I018",
+   "key": "measure_E:I018",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "awase_detachment",
+   "scene": 2,
+   "claim": "この場面は、出来事の感情は強く肯定的・高揚と読めるが、語り口の温度は肯定的・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 3
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面2",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.982,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G49"
+  },
+  {
+   "set": "measure_E",
+   "id": "I019",
+   "key": "measure_E:I019",
+   "work": "000119_001738",
+   "stratum": "S1",
+   "rule": "awase_detachment",
+   "scene": 38,
+   "claim": "この場面は、出来事の感情は強く否定的・非常に高揚と読めるが、語り口の温度は否定的・高揚と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面38",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.866,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G50"
+  },
+  {
+   "set": "measure_E",
+   "id": "I020",
+   "key": "measure_E:I020",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 5,
+   "claim": "この場面は、出来事の感情は否定的・非常に高揚と読めるが、語り口の温度は中立・高揚と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面5",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.942,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G51"
+  },
+  {
+   "set": "measure_E",
+   "id": "I021",
+   "key": "measure_E:I021",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 12,
+   "claim": "この場面は、出来事の感情は肯定的・高揚と読めるが、語り口の温度は中立・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面12",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.932,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G52"
+  },
+  {
+   "set": "measure_E",
+   "id": "I022",
+   "key": "measure_E:I022",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 14,
+   "claim": "この場面は、出来事の感情は否定的・高揚と読めるが、語り口の温度は中立・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面14",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.899,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G53"
+  },
+  {
+   "set": "measure_E",
+   "id": "I023",
+   "key": "measure_E:I023",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "scene": 18,
+   "claim": "この場面は、出来事の感情は否定的・平常と読めるが、語り口の温度は肯定的・高揚と読める。出来事と語り口の調子が逆向きであるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面18",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.868,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G54"
+  },
+  {
+   "set": "measure_E",
+   "id": "I024",
+   "key": "measure_E:I024",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 21,
+   "claim": "この場面は、出来事の感情は否定的・高揚と読めるが、語り口の温度は中立・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面21",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.881,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G55"
+  },
+  {
+   "set": "measure_E",
+   "id": "I025",
+   "key": "measure_E:I025",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 29,
+   "claim": "この場面は、出来事の感情は否定的・高揚と読めるが、語り口の温度は否定的・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面29",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.656,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G56"
+  },
+  {
+   "set": "measure_E",
+   "id": "I026",
+   "key": "measure_E:I026",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 32,
+   "claim": "この場面は、出来事の感情は肯定的・高揚と読めるが、語り口の温度は肯定的・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面32",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.825,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G57"
+  },
+  {
+   "set": "measure_E",
+   "id": "I027",
+   "key": "measure_E:I027",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 33,
+   "claim": "この場面は、出来事の感情は肯定的・平常と読めるが、語り口の温度は肯定的・静かと読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面33",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.557,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G58"
+  },
+  {
+   "set": "measure_E",
+   "id": "I028",
+   "key": "measure_E:I028",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 36,
+   "claim": "この場面は、出来事の感情は否定的・高揚と読めるが、語り口の温度は否定的・平常と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面36",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.227,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G59"
+  },
+  {
+   "set": "measure_E",
+   "id": "I029",
+   "key": "measure_E:I029",
+   "work": "000119_001738",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "scene": 37,
+   "claim": "この場面は、出来事の感情は否定的・非常に高揚と読めるが、語り口の温度は否定的・高揚と読める。出来事に比べて語りが距離を置いて冷静すぎるため、読み手に温度差の違和感を与える可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面37",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.779,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G60"
+  },
+  {
+   "set": "measure_E",
+   "id": "I030",
+   "key": "measure_E:I030",
+   "work": "000119_001738",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 1,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面1",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.969,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G61"
+  },
+  {
+   "set": "measure_E",
+   "id": "I031",
+   "key": "measure_E:I031",
+   "work": "000119_001738",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 31,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面31",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.776,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G62"
+  },
+  {
+   "set": "measure_E",
+   "id": "I032",
+   "key": "measure_E:I032",
+   "work": "000119_001738",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 11,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面11",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.931,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G63"
+  },
+  {
+   "set": "measure_E",
+   "id": "I033",
+   "key": "measure_E:I033",
+   "work": "000119_001738",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 13,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面13",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.886,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": null
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G64"
+  },
+  {
+   "set": "measure_E",
+   "id": "I034",
+   "key": "measure_E:I034",
+   "work": "000119_001738",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 6,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面6",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.858,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G65"
+  },
+  {
+   "set": "measure_E",
+   "id": "I035",
+   "key": "measure_E:I035",
+   "work": "000119_001738",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 7,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面7",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.938,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G66"
+  },
+  {
+   "set": "measure_E",
+   "id": "I036",
+   "key": "measure_E:I036",
+   "work": "000119_001738",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 26,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面26",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.438,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": false
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G67"
+  },
+  {
+   "set": "measure_E",
+   "id": "I037",
+   "key": "measure_E:I037",
+   "work": "000119_001738",
+   "stratum": "C",
+   "rule": "control",
+   "scene": 8,
+   "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
+   "old_ref": "f40907c",
+   "fp_old": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "fp_new": {
+    "judge_prompt": "1ccd5a4106ad667e10d6de9e80c2869799f9db5eaa263763cf4bedc3cbb69e09",
+    "diagnose": "98a22a14eff43b7115573b6b3d9103f3d421839c8bf001e168a7d1ac536158e8"
+   },
+   "old_judgment_audit": {
+    "verdict": "not_real",
+    "confidence": 2
+   },
+   "reasons": [
+    "excerpt_changed"
+   ],
+   "facts": {
+    "blocks": [
+     {
+      "block": 0,
+      "label": "場面8",
+      "label_same": true,
+      "text_same": false,
+      "ratio": 0.835,
+      "old_in_new": false,
+      "marked_span": null
+     }
+    ],
+    "old_evidence_in_new_excerpt": true
+   },
+   "verdict": null,
+   "confidence": null,
+   "rule_id": null,
+   "category": "residual",
+   "excerpt_group": "G68"
+  }
+ ]
+}

@@ -93,3 +93,13 @@
 - **次のマイルストーン**:
   1. Gate 3b の盲検評価設計（妻による初稿マークおよび Cohen's $\kappa$ 一致度検証）。
   2. Level 3 専用の局所高解像度差分プローブの設計（微細推敲のノイズ床埋没を克服する差分アンプ）。
+
+---
+
+## 2026-12-05 判定やり直し 93 件の継承チェック（branch `chore/rejudge-inheritance`、基点 0e3e656）
+- 実装: `scripts/viewer/rejudge_inherit.py`（継承可 / 規則で決まる / 残件 の機械的切り分け。AI 判定なし。`MECHANICAL_RULES` は空）。テスト `python/tests/test_viewer_rejudge_inherit.py` 10 件合格。
+- 旧抜粋の基準: 判定者が読んだ batches（measure=318a6d4、measure_E=f40907c）。新抜粋: 現行 items.json。正規化は CRLF→LF のみ。
+- 適用結果: 93 件すべて残件（継承可 0、規則で決まる 0）。理由: excerpt_changed 93、marked_span_changed 15。規則指紋（claim、JUDGE_PROMPT.md、diagnose.json）は全件不変。同一抜粋グループ 68 個（複数項目のグループ 11 個に 36 件）。
+- 出力: `scripts/viewer/rejudge_inherit/result_20261205.json`、`residual_20261205.md`。元の準備シート・items.json・answers は無変更。
+- Python 全体（`uv run --with pyyaml pytest tests/`）: 809 passed / 12 failed / 27 skipped。失敗 12 件は新規ファイルを参照しない既存テスト（cp932 出力、git 管理外の data/aozora_cache 不在、argparse の help 文字列、TS パリティ等）。基点での同条件再実行は未実施。`yaml` は worktree の venv に未導入（pyproject に依存記載なし）。
+- 未完了: 残件 93 件の人による判定（`residual_20261205.md` を準備シートと並べて使う）。
