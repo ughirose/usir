@@ -8,12 +8,12 @@ nav{display:flex;gap:6px;margin:10px 0 14px;flex-wrap:wrap}nav button{border:1px
 nav button.on{background:#2b2620;color:#fff;border-color:#2b2620}.sw{margin-left:auto;font-size:.85rem;color:#6c6358;display:flex;align-items:center;gap:6px}
 section{display:none}section.on{display:block}.note{color:#6c6358;font-size:.85rem}
 details{background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;margin:8px 0;padding:8px 14px}summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.no{font-weight:700;color:#6c6358;font-size:.85rem}.head{font-family:"Yu Mincho",serif}.meta{color:#8a7e6e;font-size:.8rem;margin-left:auto}.sceneinfo{font-size:.82rem;color:#6c6358;margin:8px 0}
-.body p,.quote p{margin:0 0 6px;font-family:"Yu Mincho",serif}.ev{margin-left:8px;color:#a39786;font-size:.75rem}ul{margin:8px 0;padding-left:18px}
+.no{font-weight:700;color:#6c6358;font-size:.85rem}.head{font-family:"Yu Mincho",serif}.meta{color:#6c6358;font-size:.8rem;margin-left:auto}.sceneinfo{font-size:.82rem;color:#6c6358;margin:8px 0}
+.body p,.quote p{margin:0 0 6px;font-family:"Yu Mincho",serif}.ev{margin-left:8px;color:#6c6358;font-size:.75rem}ul{margin:8px 0;padding-left:18px}
 .flag{background:#fffdf8;border:1px solid #dfd8cb;border-left:5px solid #c9a61a;border-radius:8px;padding:12px 16px;margin:12px 0}.fh{display:flex;gap:10px;align-items:center}
 .tag{background:#f1ede4;border-radius:6px;padding:1px 9px;font-size:.8rem}.claim{margin:8px 0;font-size:.92rem}.ctxl{font-size:.78rem;color:#6c6358;margin-top:8px}
 .quote{background:#fcfaf4;border:1px solid #e6dfd1;border-radius:6px;padding:8px 12px;font-size:.92rem}mark{background:#ffe58f}
-.muted{border:1px dashed #c8bfb0;border-radius:8px;padding:14px;color:#6c6358;font-size:.9rem;background:#fbf9f3}footer{margin-top:28px;color:#8a7e6e;font-size:.78rem}
+.muted{border:1px dashed #c8bfb0;border-radius:8px;padding:14px;color:#6c6358;font-size:.9rem;background:#fbf9f3}footer{margin-top:28px;color:#6c6358;font-size:.78rem}
 .summary-bar{display:flex;gap:16px;flex-wrap:wrap;background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;padding:8px 14px;font-size:.88rem;margin:8px 0 14px}
 .ledger-block{margin:16px 0 22px}
 .inv-table{width:100%;border-collapse:collapse;background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;overflow:hidden;font-size:.86rem}
@@ -35,6 +35,8 @@ details{background:#fffdf8;border:1px solid #dfd8cb;border-radius:8px;margin:8px
 .snip{font-family:"Yu Mincho",serif;font-size:.92rem;margin:3px 0}
 mark.kw{background:#f2e4b5;color:#2b2620;padding:0 2px;border-radius:2px}
 .machine-ref{margin-top:24px;border-style:dashed}
+@media (max-width:600px){.inv-table thead{display:none}.inv-table,.inv-table tbody,.inv-table tr,.inv-table td{display:block}.inv-table tr{border-bottom:1px solid #dfd8cb;padding:6px 0}.inv-table td{border:0;padding:2px 12px}
+.inv-table td:nth-child(2)::before{content:"紐づけ先："}.inv-table td:nth-child(3)::before{content:"最終言及："}.inv-table td:nth-child(4)::before{content:"経過："}.inv-table td:nth-child(5)::before{content:"メモ："}}
 @media print{nav,.sw,.filter-bar{display:none}section{display:block!important}body{background:#fff}.flag,details{break-inside:avoid}}
 </style></head><body><div class="wrap">
 <h1>夏目漱石『二百十日』</h1><p class="sub">対象：公開テキスト（青空文庫）／全40場面／診断 nishiki.diagnose/3</p>
@@ -48,6 +50,6 @@ function tab(id,b){document.querySelectorAll('section').forEach(s=>s.classList.t
 var _o=[];window.addEventListener('beforeprint',function(){_o=[];document.querySelectorAll('details').forEach(function(d){_o.push(d.open);d.open=true;});});window.addEventListener('afterprint',function(){document.querySelectorAll('details').forEach(function(d,i){d.open=_o[i];});});
 function sw(c){document.getElementById('flagsbox').style.display=c.checked?'block':'none';document.getElementById('flagsmuted').style.display=c.checked?'none':'block';}
 function filterFs(state,btn){document.querySelectorAll('#fs-filter button').forEach(b=>b.classList.toggle('on',b===btn));document.querySelectorAll('#foreshadowing-block details.fs-thread').forEach(d=>{d.style.display=(state==='all'||d.dataset.state===state)?'block':'none';});}
-function openFs(id){var b=document.querySelector('nav button[data-tab="s2"]');if(b)tab('s2',b);var allBtn=document.querySelector('#fs-filter button[data-state="all"]');if(allBtn)filterFs('all',allBtn);var el=document.getElementById(id);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});}}
-function jumpScene(n){var b=document.querySelector('nav button[data-tab="s1"]');if(b)tab('s1',b);var el=document.getElementById('scene-'+n);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});}}
+function openFs(id){var b=document.querySelector('nav button[data-tab="s2"]');if(b)tab('s2',b);var allBtn=document.querySelector('#fs-filter button[data-state="all"]');if(allBtn)filterFs('all',allBtn);var el=document.getElementById(id);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});}}
+function jumpScene(n){var b=document.querySelector('nav button[data-tab="s1"]');if(b)tab('s1',b);var el=document.getElementById('scene-'+n);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});}}
 </script></body></html>
