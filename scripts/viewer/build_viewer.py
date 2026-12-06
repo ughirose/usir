@@ -329,6 +329,71 @@ def pair_brackets(text):
     return o2c, c2o
 
 
+def _line_start(text, pos):
+    i = pos
+    while i > 0:
+        c = text[i - 1]
+        if c == "\n":
+            return True
+        if not c.isspace():
+            return False
+        i -= 1
+    return False
+
+
+def find_multipara_quote_positions(text, min_chain_paras=3):
+    """Display-layer only (D2). Opener positions of 「 that diagnose reports as unclosed_* but that belong to a multi-paragraph quotation chain
+    (every paragraph starts with 「, only the last closes) of >= min_chain_paras paragraphs. Same push-down rule as zero_anaphora.rs segment():
+    with the stack == [「] a line-start 「 recovers the open one. A step is valid only if the recovered 「 is at line start, its line does not end
+    with 」, and no unmatched ）/) lies between it and the next 「 (typo guards). Chains broken by a closed line are not joined."""
+    stack, steps = [], []  # steps: (recovered_open, next_open)
+    for i, ch in enumerate(text):
+        if stack:
+            if ch in OPEN:
+                if ch == "「" and len(stack) == 1 and stack[0][0] == "S" and _line_start(text, i):
+                    o = stack[0][1]
+                    nl = text.rfind("\n", 0, i)
+                    if nl > o:
+                        steps.append((o, i))
+                        stack = [("S", i)]
+                        continue
+                stack.append((OPEN[ch], i))
+            elif ch in CLOSE:
+                k = CLOSE[ch]
+                idx = next((j for j in range(len(stack) - 1, -1, -1) if stack[j][0] == k), None)
+                if idx is not None:
+                    del stack[idx:]
+        elif ch in OPEN:
+            stack.append((OPEN[ch], i))
+
+    def valid(o, nxt):
+        if o > 0 and not _line_start(text, o):
+            return False
+        eol = text.find("\n", o)
+        if text[o : eol if eol >= 0 else len(text)].rstrip().endswith("」"):
+            return False
+        depth = 0
+        for c in text[o:nxt]:
+            if c in "（(":
+                depth += 1
+            elif c in "）)":
+                if depth == 0:
+                    return False
+                depth -= 1
+        return True
+
+    out, run = set(), []
+    for t in range(len(steps) + 1):
+        ok = t < len(steps) and valid(*steps[t])
+        if run and not (ok and steps[t][0] == run[-1][1]):
+            if len(run) >= min_chain_paras - 1:
+                out.update(r[0] for r in run)
+            run = []
+        if ok:
+            run.append(steps[t])
+    return out
+
+
 def scene_of(scenes, pos):
     for i, sc in enumerate(scenes):
         if sc["span"]["start"] <= pos < sc["span"]["end"] + 1:
@@ -568,13 +633,20 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
 
     # Step 3 sorting (unchanged): 確定 = quote_bracket not closed by re-joining adjacent scenes; 候補 = move/place/off_stage/pov; 観察 = awase_*.
     o2c, c2o = pair_brackets(text)
+    mp_positions = find_multipara_quote_positions(text)
 
     def tier_of(it):
         r = it["rule"]
         if r.startswith("awase_"):
             return "observation"
         if r == "quote_bracket":
-            return "rejoined" if rejoin_closed(text, scenes, o2c, c2o, spans[it["ref"]]) else "confirmed"
+            sp = spans[it["ref"]]
+            if rejoin_closed(text, scenes, o2c, c2o, sp):
+                return "rejoined"
+            # D2: multi-paragraph quotation chain (k>=3, typo guards) -> candidate, not deleted (ref kept)
+            if sp["basis"].get("kind", "").startswith("unclosed") and sp["start"] in mp_positions:
+                return "candidate"
+            return "confirmed"
         return "candidate"  # move_destination_mismatch, place_conflict, off_stage_speaker, pov_contamination
 
     by_tier = {"confirmed": [], "candidate": [], "observation": [], "rejoined": []}
@@ -596,6 +668,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     confirmed, cands, observ = arbitrate("confirmed"), arbitrate("candidate"), arbitrate("observation")
     cards = [card(f"確定{n}", it, "かぎ括弧", '<p class="note">前後の場面を再結合して確認しました（隣り合う場面にまたがる対応は見つからず、括弧は閉じていません）。</p>') for n, it in enumerate(confirmed, 1)]
     GROUPS = [
+        ("quote_bracket", "かぎ括弧（複数段落引用の候補）", "複数段落にわたる引用（段落頭のみ「を付ける形式）の可能性があります。確定指摘としては扱いません。"),
         ("move_destination_mismatch", "場所のつながり（移動先）の候補", "場所の記録は機械が本文から読み取った注釈に由来し、移動の読み違いを含みます。確定指摘としては扱いません。"),
         ("place_conflict", "場所のつながり（同時刻）の候補", "場所の記録は機械が本文から読み取った注釈に由来し、時間表現や場所名の読み違いを含みます。確定指摘としては扱いません。"),
         ("off_stage_speaker", "話者の居場所の候補", "話者や登場の読み取りは機械の推定です。確定指摘としては扱いません。"),
