@@ -352,7 +352,8 @@ def rejoin_closed(text, scenes, o2c, c2o, span):
 STATS = {}
 
 
-def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5) -> str:
+def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, editable: bool = False) -> str:
+    """editable=True adds the 「編集」 tab (viewer_editor) for `viewer_cli.py serve`; the default output is unchanged."""
     if data_root is not None:
         build_items.DATA = Path(data_root)
     d = (Path(data_root) if data_root is not None else HERE / "data") / work
@@ -666,7 +667,7 @@ function openFs(id){var b=document.querySelector('nav button[data-tab="s2"]');if
 function jumpScene(n){var b=document.querySelector('nav button[data-tab="s1"]');if(b)tab('s1',b);var el=document.getElementById('scene-'+n);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});}}
 """
     footer_src = "nishiki diagnose の出力・場面注釈・作家登録の設定台帳" if author_ledger is not None else "nishiki diagnose の出力と場面注釈"
-    return f"""<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    page = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>読み返しビューア — {E(title)}</title><style>{css}</style></head><body><div class="wrap">
 <h1>{E(title)}</h1><p class="sub">対象：公開テキスト（青空文庫）／全{len(scenes)}場面／診断 {E(diag['schema'])}</p>
 <nav><button class="on" data-tab="s1" onclick="tab('s1',this)">物語構造</button><button data-tab="s2" onclick="tab('s2',this)">設定台帳</button><button data-tab="s3" onclick="tab('s3',this)">自動診断の指摘</button></nav>
@@ -674,6 +675,22 @@ function jumpScene(n){var b=document.querySelector('nav button[data-tab="s1"]');
 <section id="s2">{ledger_html}</section>
 <section id="s3"><label class="sw"><input type="checkbox" onchange="sw(this)"> 候補・観察も表示する（既定は非表示）</label>{confirmed_html}<div id="flagsmuted" class="muted">候補・観察（{n_hidden}件）は非表示にしています。このタブ先頭の「候補・観察も表示する」をオンにすると表示できます。</div><div id="flagsbox" style="display:none">{cand_html}</div></section>
 <footer>1枚で完結するHTMLです（外部ファイル・通信なし）。生成元：{E(footer_src)}。</footer></div><script>{js}</script></body></html>"""
+    if editable:
+        if resolved_ledger is None:
+            raise ValueError("editable build needs a ledger file (--ledger or <work>/characters.yaml)")
+        import ledger_edit
+        import viewer_editor
+        doc = ledger_edit.load_ledger_doc(resolved_ledger)
+        n_comments = ledger_edit.count_body_comments(resolved_ledger.read_text(encoding="utf-8"))
+        payload = ledger_edit.ledger_to_edit_json(doc)
+        payload.update({
+            "nScenes": len(scenes),
+            "stateLabel": STATE_LABEL,
+            "categoryLabel": SETTING_CATEGORY_LABEL,
+            "commentNote": (f"台帳ファイルの先頭以外に {n_comments} 行のコメントがあります。保存するとそれらのコメントは失われます（先頭のコメントは残ります）。" if n_comments else ""),
+        })
+        page = viewer_editor.inject_editor(page, payload, resolved_ledger.name)
+    return page
 
 
 if __name__ == "__main__":

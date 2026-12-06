@@ -1,0 +1,189 @@
+"""Viewer entry point: build a static page, or generate + serve + open the editable viewer with one command.
+
+usage:
+  python scripts/viewer/viewer_cli.py build <work_id> <out.html> [--ledger PATH] [--data-root DIR] [--stale-scenes N]
+  python scripts/viewer/viewer_cli.py serve <work_id> [--ledger PATH] [--data-root DIR] [--stale-scenes N] [--port N] [--no-browser]
+
+serve: binds 127.0.0.1 only. GET / regenerates the page from the ledger file each time (editable=True).
+POST /api/ops applies edit operations (ledger_edit.apply_ops), writes the ledger back (previous file kept as
+<name>.bak) and answers JSON {ok, errors, cautions}. Requests whose Host / Origin is not this server are refused.
+The ledger path is fixed at start; the browser cannot choose which file is written.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import build_viewer  # noqa: E402
+import ledger_edit  # noqa: E402
+
+MAX_BODY = 1_000_000
+
+
+def resolve_ledger(work: str, data_root, ledger) -> Path:
+    if ledger:
+        return Path(ledger).resolve()
+    d = (Path(data_root) if data_root else HERE / "data") / work
+    return (d / "characters.yaml").resolve()
+
+
+def n_scenes_of(work: str, data_root) -> int:
+    d = (Path(data_root) if data_root else HERE / "data") / work
+    return len(json.loads((d / "diagnose.json").read_text(encoding="utf-8"))["scenes"])
+
+
+class ViewerServer(HTTPServer):
+    """Single-threaded on purpose: build_viewer.build() mutates module globals."""
+
+    def __init__(self, port, work, ledger: Path, data_root=None, stale_scenes=5):
+        self.work = work
+        self.ledger = ledger
+        self.data_root = data_root
+        self.stale_scenes = stale_scenes
+        self.n_scenes = n_scenes_of(work, data_root)
+        super().__init__(("127.0.0.1", port), Handler)
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.server_address[1]}/"
+
+    def render(self) -> str:
+        return build_viewer.build(self.work, self.data_root, ledger_path=self.ledger,
+                                  stale_scenes=self.stale_scenes, editable=True)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server: ViewerServer
+
+    def log_message(self, fmt, *args):  # quiet; errors are returned to the page
+        pass
+
+    def _send(self, code: int, body: bytes, ctype: str):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, code: int, obj: dict):
+        self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+
+    def _host_ok(self) -> bool:
+        port = self.server.server_address[1]
+        allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if self.headers.get("Host") not in allowed:
+            return False
+        origin = self.headers.get("Origin")
+        return origin is None or origin in {f"http://{a}" for a in allowed}
+
+    def do_GET(self):
+        if not self._host_ok():
+            return self._send(403, b"forbidden", "text/plain; charset=utf-8")
+        path = self.path.split("?", 1)[0]
+        if path != "/":
+            return self._send(404, b"not found", "text/plain; charset=utf-8")
+        try:
+            page = self.server.render()
+        except Exception as e:  # show the reason instead of a blank page
+            return self._send(500, f"build failed: {e}".encode("utf-8"), "text/plain; charset=utf-8")
+        self._send(200, page.encode("utf-8"), "text/html; charset=utf-8")
+
+    def do_POST(self):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        raw = self.rfile.read(length) if 0 < length <= MAX_BODY else b""  # read before any reply
+        if not self._host_ok() or self.headers.get("Origin") is None:
+            return self._json(403, {"ok": False, "errors": ["この要求は受け付けません（送信元が一致しません）"]})
+        if self.path != "/api/ops":
+            return self._json(404, {"ok": False, "errors": ["not found"]})
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
+            return self._json(415, {"ok": False, "errors": ["Content-Type は application/json にしてください"]})
+        if length <= 0 or length > MAX_BODY:
+            self.close_connection = True
+            return self._json(413, {"ok": False, "errors": ["本文の大きさが不正です"]})
+        try:
+            req = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return self._json(400, {"ok": False, "errors": ["JSON を読めません"]})
+        ops = req.get("ops") if isinstance(req, dict) else None
+        status, body = apply_and_save(self.server, ops)
+        self._json(status, body)
+
+
+def apply_and_save(server: ViewerServer, ops) -> tuple[int, dict]:
+    doc = ledger_edit.load_ledger_doc(server.ledger)
+    res = ledger_edit.apply_ops(doc, ops, server.n_scenes)
+    if not res["ok"]:
+        return 400, {"ok": False, "errors": res["errors"], "cautions": res["warnings"]}
+    bak = ledger_edit.save_ledger_doc(server.ledger, doc)
+    try:
+        server.render()  # the saved ledger must still produce a page
+    except Exception as e:
+        shutil.copy2(bak, server.ledger)
+        return 500, {"ok": False, "errors": [f"保存後の再生成に失敗したため元に戻しました: {e}"]}
+    return 200, {"ok": True, "errors": [], "cautions": res["warnings"]}
+
+
+def make_server(work: str, ledger, data_root=None, port: int = 0, stale_scenes: int = 5) -> ViewerServer:
+    path = resolve_ledger(work, data_root, ledger)
+    if not path.exists():
+        raise FileNotFoundError(f"ledger not found: {path}")
+    return ViewerServer(port, work, path, data_root, stale_scenes)
+
+
+def cmd_build(a) -> int:
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(build_viewer.build(a.work, a.data_root, ledger_path=a.ledger, stale_scenes=a.stale_scenes), encoding="utf-8")
+    print(json.dumps(build_viewer.STATS[a.work], ensure_ascii=False))
+    print("wrote", out, out.stat().st_size, "bytes")
+    return 0
+
+
+def cmd_serve(a) -> int:
+    srv = make_server(a.work, a.ledger, a.data_root, a.port, a.stale_scenes)
+    srv.render()  # fail fast before opening the browser
+    print(f"serving {a.work} at {srv.url}  (ledger: {srv.ledger})", flush=True)
+    print("Ctrl+C で終了", flush=True)
+    if not a.no_browser:
+        threading.Timer(0.3, webbrowser.open, args=(srv.url,)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="usir viewer: build / serve (edit)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("work", help="work id, e.g. 000148_000751")
+    common.add_argument("--ledger", default=None, help="author ledger YAML (default: <data-root>/<work>/characters.yaml)")
+    common.add_argument("--data-root", default=None)
+    common.add_argument("--stale-scenes", type=int, default=5)
+    b = sub.add_parser("build", parents=[common], help="write a static page (same output as build_viewer.py)")
+    b.add_argument("out")
+    s = sub.add_parser("serve", parents=[common], help="generate, serve on 127.0.0.1 and open the editable viewer")
+    s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--no-browser", action="store_true")
+    a = ap.parse_args(argv)
+    return cmd_build(a) if a.cmd == "build" else cmd_serve(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

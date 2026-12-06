@@ -1,0 +1,459 @@
+"""Write-back for the author ledger (characters.yaml parasitic format) used by the viewer edit UI.
+
+The browser sends edit operations (upsert / delete for a character, a setting entry, or a character-attached
+foreshadowing thread). They are applied to the whole YAML document, so fields the UI does not edit
+(dependsOn / stateIntervals / scenePremises / unknown keys) and candidate / rejected items stay as they are.
+
+Comments: PyYAML drops comments, so only the leading comment block of the file is kept verbatim.
+`count_body_comments()` reports full-line comments after that block, which a save would drop.
+
+usage (library): doc = load_ledger_doc(path); res = apply_ops(doc, ops, n_scenes); save_ledger_doc(path, doc)
+"""
+from __future__ import annotations
+
+import copy
+import os
+import re
+import shutil
+from pathlib import Path
+
+import yaml
+
+VALID_STATES = ("open", "resolved", "shelved")
+VALID_CATEGORIES = ("location", "motif", "item", "term", "event", "other")
+VALID_STATUS = ("confirmed", "candidate", "rejected")
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+
+CHAR_FIELDS = ("name", "role", "summary", "aliases", "status")
+ENTRY_FIELDS = ("name", "category", "summary", "aliases", "status", "relatedCharacterIds", "foreshadowing")
+FS_FIELDS = ("label", "keywords", "state", "plantedScene", "resolvedScene", "note", "status")
+ENTRY_FS_FIELDS = ("state", "plantedScene", "resolvedScene", "keywords", "note")
+
+
+class LedgerDoc:
+    def __init__(self, data: dict, header: str):
+        self.data = data
+        self.header = header
+
+
+def split_header(text: str) -> tuple[str, str]:
+    lines = text.splitlines(keepends=True)
+    i = 0
+    while i < len(lines) and (lines[i].lstrip().startswith("#") or not lines[i].strip()):
+        i += 1
+    return "".join(lines[:i]), "".join(lines[i:])
+
+
+def count_body_comments(text: str) -> int:
+    _h, body = split_header(text)
+    return sum(1 for ln in body.splitlines() if ln.lstrip().startswith("#"))
+
+
+def load_ledger_doc(path: Path) -> LedgerDoc:
+    text = Path(path).read_text(encoding="utf-8")
+    header, _body = split_header(text)
+    data = yaml.safe_load(text)
+    if not isinstance(data, dict):
+        raise ValueError(f"Invalid ledger YAML mapping: {path}")
+    data.setdefault("characters", [])
+    data.setdefault("entries", [])
+    if data["characters"] is None:
+        data["characters"] = []
+    if data["entries"] is None:
+        data["entries"] = []
+    return LedgerDoc(data, header)
+
+
+class _Dumper(yaml.SafeDumper):
+    """Indent sequences under mappings (`  - id:`), matching the hand-written ledger style."""
+
+    def increase_indent(self, flow=False, indentless=False):
+        return super().increase_indent(flow, False)
+
+
+def _repr_list(dumper, data):
+    # Lists of scene numbers stay inline (`scenes: [16, 17]`) as in the hand-written ledger.
+    flow = bool(data) and all(isinstance(x, int) and not isinstance(x, bool) for x in data)
+    return dumper.represent_sequence("tag:yaml.org,2002:seq", data, flow_style=flow)
+
+
+_Dumper.add_representer(list, _repr_list)
+
+
+def _prefer_double_quotes(dumper_cls):
+    orig = dumper_cls.choose_scalar_style
+
+    def choose(self):
+        style = orig(self)
+        return '"' if style == "'" else style
+
+    dumper_cls.choose_scalar_style = choose
+
+
+_prefer_double_quotes(_Dumper)
+
+
+def _blank_lines(body: str) -> str:
+    """Blank line before block-valued top-level keys and between top-level list items (hand-written layout)."""
+    out = []
+    prev = ""
+    for ln in body.splitlines():
+        top_key = re.match(r"^[A-Za-z_][\w-]*:\s*$", ln) and prev.startswith(" ")
+        top_item = ln.startswith("  - ") and not re.match(r"^[A-Za-z_][\w-]*:\s*$", prev)
+        if out and (top_key or top_item) and out[-1] != "":
+            out.append("")
+        out.append(ln)
+        prev = ln
+    return "\n".join(out) + "\n"
+
+
+def dump_ledger_doc(doc: LedgerDoc) -> str:
+    body = yaml.dump(doc.data, Dumper=_Dumper, sort_keys=False, allow_unicode=True,
+                     default_flow_style=False, width=4096)
+    body = _blank_lines(body)
+    header = doc.header
+    if header and not header.endswith("\n"):
+        header += "\n"
+    return header + body
+
+
+def save_ledger_doc(path: Path, doc: LedgerDoc) -> Path:
+    """Write atomically. The previous file is copied to `<name>.bak` first. Returns the backup path."""
+    path = Path(path)
+    text = dump_ledger_doc(doc)
+    # Refuse to write anything that does not parse back to the same data.
+    if yaml.safe_load(text) != doc.data:
+        raise ValueError("serialized ledger does not round-trip")
+    bak = path.with_name(path.name + ".bak")
+    if path.exists():
+        shutil.copy2(path, bak)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+    return bak
+
+
+# ---------------------------------------------------------------- edit view
+
+def ledger_to_edit_json(doc: LedgerDoc) -> dict:
+    """Subset of the ledger the edit UI shows (all statuses, so candidates can be confirmed or removed)."""
+    d = doc.data
+    chars = []
+    for c in d.get("characters") or []:
+        if not isinstance(c, dict):
+            continue
+        fss = []
+        for f in c.get("foreshadowings") or []:
+            if isinstance(f, dict):
+                fss.append({k: f.get(k) for k in ("id", *FS_FIELDS)})
+        row = {k: c.get(k) for k in ("id", *CHAR_FIELDS)}
+        row["foreshadowings"] = fss
+        chars.append(row)
+    entries = []
+    for e in d.get("entries") or []:
+        if not isinstance(e, dict):
+            continue
+        row = {k: e.get(k) for k in ("id", *ENTRY_FIELDS)}
+        row["hasForeshadowingKey"] = "foreshadowing" in e
+        entries.append(row)
+    return {"characters": chars, "entries": entries}
+
+
+# ---------------------------------------------------------------- operations
+
+def _all_ids(d: dict) -> set[str]:
+    ids = set()
+    for c in d.get("characters") or []:
+        if isinstance(c, dict):
+            ids.add(str(c.get("id")))
+            for f in c.get("foreshadowings") or []:
+                if isinstance(f, dict):
+                    ids.add(str(f.get("id")))
+    for e in d.get("entries") or []:
+        if isinstance(e, dict):
+            ids.add(str(e.get("id")))
+    return ids
+
+
+def _depends_refs(d: dict) -> dict[str, list[str]]:
+    """targetId -> ids of items whose dependsOn points at it."""
+    refs: dict[str, list[str]] = {}
+
+    def scan(owner_id, obj):
+        for dep in (obj.get("dependsOn") or []) if isinstance(obj, dict) else []:
+            if isinstance(dep, dict) and dep.get("targetId"):
+                refs.setdefault(str(dep["targetId"]), []).append(str(owner_id))
+
+    for c in d.get("characters") or []:
+        if isinstance(c, dict):
+            scan(c.get("id"), c)
+            for f in c.get("foreshadowings") or []:
+                if isinstance(f, dict):
+                    scan(f.get("id"), f)
+    for e in d.get("entries") or []:
+        if isinstance(e, dict):
+            scan(e.get("id"), e)
+            if isinstance(e.get("foreshadowing"), dict):
+                scan(e.get("id"), e["foreshadowing"])
+    return refs
+
+
+def _find(lst, item_id):
+    for i, x in enumerate(lst or []):
+        if isinstance(x, dict) and str(x.get("id")) == item_id:
+            return i
+    return -1
+
+
+def _terms(val) -> list[str]:
+    if val is None:
+        return []
+    if isinstance(val, str):
+        val = re.split(r"[,、，\n]", val)
+    out = []
+    for t in val:
+        if isinstance(t, str) and t.strip() and t.strip() not in out:
+            out.append(t.strip())
+    return out
+
+
+def _scene(val, n_scenes, label, errs):
+    if val is None or val == "":
+        return None
+    try:
+        n = int(val)
+    except (TypeError, ValueError):
+        errs.append(f"{label} は整数で入力してください（{val!r}）")
+        return None
+    if isinstance(val, float) and val != n:
+        errs.append(f"{label} は整数で入力してください（{val!r}）")
+        return None
+    if n < 1 or (n_scenes and n > n_scenes):
+        errs.append(f"{label} は 1〜{n_scenes} の範囲で入力してください（{n}）")
+        return None
+    return n
+
+
+def _set_or_drop(target: dict, key: str, value):
+    """Empty values remove optional keys instead of writing empty strings / lists."""
+    if value is None or value == "" or value == []:
+        target.pop(key, None)
+    else:
+        target[key] = value
+
+
+def _apply_text_fields(target, fields, keys, errs, where, required=()):
+    for k in keys:
+        if k not in fields:
+            continue
+        v = fields[k]
+        v = "" if v is None else str(v).strip()
+        if k in required and not v:
+            errs.append(f"{where}: {k} は必須です")
+            continue
+        _set_or_drop(target, k, v)
+
+
+def _apply_status(target, fields, errs, where, default_absent_ok=False):
+    if "status" not in fields:
+        return
+    v = fields["status"]
+    if (v is None or v == "") and default_absent_ok:
+        target.pop("status", None)
+        return
+    if v not in VALID_STATUS:
+        errs.append(f"{where}: status は {'/'.join(VALID_STATUS)} のいずれかです（{v!r}）")
+        return
+    target["status"] = v
+
+
+def _apply_fs_core(target, fields, n_scenes, errs, where):
+    if "keywords" in fields:
+        _set_or_drop(target, "keywords", _terms(fields["keywords"]))
+    if "state" in fields:
+        if fields["state"] not in VALID_STATES:
+            errs.append(f"{where}: state は {'/'.join(VALID_STATES)} のいずれかです（{fields['state']!r}）")
+        else:
+            target["state"] = fields["state"]
+    for k, lab in (("plantedScene", "仕込み場面"), ("resolvedScene", "回収場面")):
+        if k in fields:
+            n = _scene(fields[k], n_scenes, f"{where}: {lab}", errs)
+            if n is None and fields[k] not in (None, ""):
+                continue
+            _set_or_drop(target, k, n)
+    if "note" in fields:
+        _set_or_drop(target, "note", "" if fields["note"] is None else str(fields["note"]).strip())
+    p, r = target.get("plantedScene"), target.get("resolvedScene")
+    if isinstance(p, int) and isinstance(r, int) and r < p:
+        errs.append(f"{where}: 回収場面（{r}）が仕込み場面（{p}）より前です")
+    if target.get("state") == "resolved" and not isinstance(r, int):
+        errs.append(f"{where}: 回収済みにする場合は回収場面を入力してください")
+
+
+def _new_id(fields, ids, errs, where):
+    nid = str(fields.get("id") or "").strip()
+    if not nid:
+        errs.append(f"{where}: id は必須です")
+    elif not ID_RE.match(nid):
+        errs.append(f"{where}: id は半角英数字・-・_ で入力してください（{nid!r}）")
+    elif nid in ids:
+        errs.append(f"{where}: id {nid!r} は既に使われています")
+    return nid
+
+
+def _op_character(d, op, n_scenes, errs, warns):
+    chars = d["characters"]
+    if op["op"] == "delete":
+        i = _find(chars, op.get("id", ""))
+        if i < 0:
+            errs.append(f"人物 {op.get('id')!r} が見つかりません")
+            return
+        c = chars[i]
+        refs = _depends_refs(d)
+        gone = [c.get("id")] + [f.get("id") for f in c.get("foreshadowings") or [] if isinstance(f, dict)]
+        for g in gone:
+            if refs.get(str(g)):
+                warns.append(f"{g} は dependsOn から参照されています（参照元: {', '.join(refs[str(g)])}）")
+        del chars[i]
+        return
+    fields = op.get("fields") or {}
+    if op.get("id"):
+        i = _find(chars, op["id"])
+        if i < 0:
+            errs.append(f"人物 {op['id']!r} が見つかりません")
+            return
+        target, where = chars[i], f"人物 {op['id']}"
+    else:
+        where = "新しい人物"
+        nid = _new_id(fields, _all_ids(d), errs, where)
+        target = {"id": nid, "name": "", "status": "confirmed"}
+    _apply_text_fields(target, fields, ("name", "role", "summary"), errs, where, required=("name",))
+    if "aliases" in fields:
+        _set_or_drop(target, "aliases", _terms(fields["aliases"]))
+    _apply_status(target, fields, errs, where)
+    if not op.get("id") and not errs:
+        chars.append(target)
+
+
+def _op_entry(d, op, n_scenes, errs, warns):
+    entries = d["entries"]
+    if op["op"] == "delete":
+        i = _find(entries, op.get("id", ""))
+        if i < 0:
+            errs.append(f"設定項目 {op.get('id')!r} が見つかりません")
+            return
+        refs = _depends_refs(d).get(str(op["id"]))
+        if refs:
+            warns.append(f"{op['id']} は dependsOn から参照されています（参照元: {', '.join(refs)}）")
+        del entries[i]
+        return
+    fields = op.get("fields") or {}
+    if op.get("id"):
+        i = _find(entries, op["id"])
+        if i < 0:
+            errs.append(f"設定項目 {op['id']!r} が見つかりません")
+            return
+        target, where = entries[i], f"設定項目 {op['id']}"
+    else:
+        where = "新しい設定項目"
+        nid = _new_id(fields, _all_ids(d), errs, where)
+        target = {"id": nid, "name": "", "category": "other", "status": "confirmed"}
+    _apply_text_fields(target, fields, ("name", "summary"), errs, where, required=("name",))
+    if "category" in fields:
+        if fields["category"] not in VALID_CATEGORIES:
+            errs.append(f"{where}: category は {'/'.join(VALID_CATEGORIES)} のいずれかです（{fields['category']!r}）")
+        else:
+            target["category"] = fields["category"]
+    for k in ("aliases", "relatedCharacterIds"):
+        if k in fields:
+            _set_or_drop(target, k, _terms(fields[k]))
+    if "relatedCharacterIds" in fields:
+        known = {str(c.get("id")) for c in d["characters"] if isinstance(c, dict)}
+        for rid in target.get("relatedCharacterIds") or []:
+            if rid not in known:
+                errs.append(f"{where}: relatedCharacterIds の {rid!r} は台帳の人物にありません")
+    _apply_status(target, fields, errs, where)
+    if "foreshadowing" in fields:
+        fs = fields["foreshadowing"]
+        if fs is None:
+            target.pop("foreshadowing", None)
+        elif fs is True or fs is False:
+            target["foreshadowing"] = fs
+        elif isinstance(fs, dict):
+            cur = target.get("foreshadowing")
+            base = copy.deepcopy(cur) if isinstance(cur, dict) else {"state": "open"}
+            _apply_fs_core(base, {k: v for k, v in fs.items() if k in ENTRY_FS_FIELDS}, n_scenes, errs, f"{where} の伏線")
+            target["foreshadowing"] = base
+        else:
+            errs.append(f"{where}: foreshadowing の値が不正です（{fs!r}）")
+    if not op.get("id") and not errs:
+        entries.append(target)
+
+
+def _op_foreshadowing(d, op, n_scenes, errs, warns):
+    host_id = str(op.get("host") or "")
+    hi = _find(d["characters"], host_id)
+    if hi < 0:
+        errs.append(f"伏線の紐づけ先の人物 {host_id!r} が見つかりません")
+        return
+    host = d["characters"][hi]
+    if not isinstance(host.get("foreshadowings"), list):
+        host["foreshadowings"] = []
+    lst = host["foreshadowings"]
+    if op["op"] == "delete":
+        i = _find(lst, op.get("id", ""))
+        if i < 0:
+            errs.append(f"伏線 {op.get('id')!r} が人物 {host_id} にありません")
+            return
+        refs = _depends_refs(d).get(str(op["id"]))
+        if refs:
+            warns.append(f"{op['id']} は dependsOn から参照されています（参照元: {', '.join(refs)}）")
+        del lst[i]
+        if not lst:
+            host.pop("foreshadowings", None)
+        return
+    fields = op.get("fields") or {}
+    if op.get("id"):
+        i = _find(lst, op["id"])
+        if i < 0:
+            errs.append(f"伏線 {op['id']!r} が人物 {host_id} にありません")
+            return
+        target, where = lst[i], f"伏線 {op['id']}"
+    else:
+        where = "新しい伏線"
+        nid = _new_id(fields, _all_ids(d), errs, where)
+        target = {"id": nid, "label": "", "state": "open"}
+    _apply_text_fields(target, fields, ("label",), errs, where, required=("label",))
+    _apply_fs_core(target, fields, n_scenes, errs, where)
+    # Foreshadowings default to confirmed when status is absent; "confirmed" from the UI keeps it absent if it was absent.
+    if "status" in fields:
+        if fields["status"] in (None, "", "confirmed") and "status" not in target:
+            pass
+        else:
+            _apply_status(target, fields, errs, where, default_absent_ok=True)
+    if not op.get("id") and not errs:
+        lst.append(target)
+
+
+_HANDLERS = {"character": _op_character, "entry": _op_entry, "foreshadowing": _op_foreshadowing}
+
+
+def apply_ops(doc: LedgerDoc, ops: list, n_scenes: int | None = None) -> dict:
+    """Apply all ops to a copy; commit to `doc` only if every op is valid. Returns {ok, errors, warnings}."""
+    work = copy.deepcopy(doc.data)
+    errs: list[str] = []
+    warns: list[str] = []
+    if not isinstance(ops, list) or not ops:
+        return {"ok": False, "errors": ["操作がありません"], "warnings": []}
+    for op in ops:
+        if not isinstance(op, dict) or op.get("op") not in ("upsert", "delete") or op.get("kind") not in _HANDLERS:
+            errs.append(f"不正な操作です: {op!r}")
+            continue
+        before = len(errs)
+        _HANDLERS[op["kind"]](work, op, n_scenes, errs, warns)
+        if len(errs) > before:
+            continue
+    if errs:
+        return {"ok": False, "errors": errs, "warnings": warns}
+    doc.data = work
+    return {"ok": True, "errors": [], "warnings": warns}
