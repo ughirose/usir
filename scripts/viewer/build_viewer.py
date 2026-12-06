@@ -19,6 +19,7 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import arbitration  # noqa: E402
 import build_items  # noqa: E402
 from text_align import align_text_to_scene_spans  # noqa: E402
 
@@ -536,33 +537,63 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     flags = [it for it in items if it["work"] == work and it["stratum"] == "S1"]
     spans = {f"{l['id']}#{k}": s for l in diag["lenses"] for k, s in enumerate(l["spans"])}
 
-    def card(n, it, tag, extra=""):
-        ctx = "".join(f'<div class="ctxl">{E(c["label"])}</div><div class="quote">{para(c["text"]).replace("【", "<mark>").replace("】", "</mark>")}</div>' for c in it["context"])
-        return f'<article class="flag"><div class="fh"><span class="no">#{n}</span><span class="tag">{E(tag)}</span><span class="meta">場面{it["scene"] + 1}</span></div><p class="claim">{E(it["claim"])}</p>{extra}{ctx}</article>'
+    def ctx_html(contexts):
+        return "".join(f'<div class="ctxl">{E(c["label"])}</div><div class="quote">{para(c["text"]).replace("【", "<mark>").replace("】", "</mark>")}</div>' for c in contexts)
 
-    # Step 3 sorting. 確定 = quote_bracket not closed by re-joining adjacent scenes; 候補 = move/place/off_stage/pov; 観察 = awase_*.
+    def card(n, it, tag, extra=""):
+        refs = " ".join(m["ref"] for m in it.get("_members", [it]))
+        return f'<article class="flag" data-refs="{E(refs)}"><div class="fh"><span class="no">#{n}</span><span class="tag">{E(tag)}</span><span class="meta">場面{it["scene"] + 1}</span></div><p class="claim">{E(it["claim"])}</p>{extra}{arb_html(it)}{ctx_html(it["context"])}</article>'
+
+    def who(it):
+        s = arbitration.subject_of(it["rule"], spans[it["ref"]].get("basis"))
+        return nm.get(s, s) if s is not None else None
+
+    def arb_html(it):
+        """Arbitration note + the original flags of a bundled card (display only; every ref is kept)."""
+        ms = it.get("_members")
+        if not ms or len(ms) == 1:
+            return ""
+        names = [w for w in (who(m) for m in ms) if w is not None]
+        where = "同じ範囲" if arbitration.same_span([(m, spans[m["ref"]]) for m in ms]) else "同じ場面の隣り合う範囲"
+        tail = f"（対象：{'、'.join(names)}）" if names else ""
+        note = f'<p class="note">{where}に同じ原因の指摘が {len(ms)} 件あったため、1 件にまとめました{E(tail)}。元の指摘は下の一覧から確認できます。</p>'
+        rows, seen_ctx = [], set()
+        for m in ms:
+            sp = spans[m["ref"]]
+            w = who(m)
+            new_ctx = [c for c in m["context"] if c["text"] not in seen_ctx]
+            seen_ctx.update(c["text"] for c in m["context"])
+            rows.append(f'<li style="margin:8px 0"><span class="meta">{E(m["ref"])} ／ 位置 {sp["start"]}–{sp["end"]}{E(" ／ " + w) if w else ""}</span><p class="claim">{E(m["claim"])}</p>{ctx_html(new_ctx) if m is not ms[0] else ""}</li>')
+        return note + f'<details class="members"><summary>元の指摘 {len(ms)} 件</summary><ol style="padding-left:1.4em;margin:6px 0">{"".join(rows)}</ol></details>'
+
+    # Step 3 sorting (unchanged): 確定 = quote_bracket not closed by re-joining adjacent scenes; 候補 = move/place/off_stage/pov; 観察 = awase_*.
     o2c, c2o = pair_brackets(text)
-    confirmed, cands, observ, seen, rejoined = [], [], [], {}, []
-    for it in flags:
+
+    def tier_of(it):
         r = it["rule"]
         if r.startswith("awase_"):
-            observ.append(it)
-        elif r == "quote_bracket":
-            if rejoin_closed(text, scenes, o2c, c2o, spans[it["ref"]]):
-                rejoined.append(it)
-            else:
-                confirmed.append(it)
-        elif r == "place_conflict":  # the same cause reported once per character -> one card
-            b = spans[it["ref"]]["basis"]
-            key = (it["scene"], b.get("previous_scene"), b.get("location"), b.get("previous_location"))
-            if key in seen:
-                seen[key]["_who"].append(nm.get(b["character"], b["character"]))
-                continue
-            it = dict(it, _who=[nm.get(b["character"], b["character"])])
-            seen[key] = it
-            cands.append(it)
-        else:  # move_destination_mismatch, off_stage_speaker, pov_contamination
-            cands.append(it)
+            return "observation"
+        if r == "quote_bracket":
+            return "rejoined" if rejoin_closed(text, scenes, o2c, c2o, spans[it["ref"]]) else "confirmed"
+        return "candidate"  # move_destination_mismatch, place_conflict, off_stage_speaker, pov_contamination
+
+    by_tier = {"confirmed": [], "candidate": [], "observation": [], "rejoined": []}
+    for it in flags:
+        by_tier[tier_of(it)].append(it)
+    rejoined = by_tier["rejoined"]
+
+    # Arbitration (display only): bundle the same cause at the same place within each tier. See arbitration.py.
+    arb_bundles = []
+
+    def arbitrate(tier):
+        out = []
+        for b in arbitration.bundle([(it, spans[it["ref"]]) for it in by_tier[tier]]):
+            members = [it for it, _sp in b]
+            out.append(dict(members[0], _members=members))
+            arb_bundles.append({"tier": tier, "rule": members[0]["rule"], "scene": members[0]["scene"], "refs": [m["ref"] for m in members]})
+        return out
+
+    confirmed, cands, observ = arbitrate("confirmed"), arbitrate("candidate"), arbitrate("observation")
     cards = [card(f"確定{n}", it, "かぎ括弧", '<p class="note">前後の場面を再結合して確認しました（隣り合う場面にまたがる対応は見つからず、括弧は閉じていません）。</p>') for n, it in enumerate(confirmed, 1)]
     GROUPS = [
         ("move_destination_mismatch", "場所のつながり（移動先）の候補", "場所の記録は機械が本文から読み取った注釈に由来し、移動の読み違いを含みます。確定指摘としては扱いません。"),
@@ -581,8 +612,6 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
             extra = ""
             if rule in ("move_destination_mismatch", "place_conflict"):
                 extra = '<p class="note">場所の記録は、機械が本文から読み取った注釈に由来します（本文に根拠の文が無い場合があります）。</p>'
-            if rule == "place_conflict" and len(it["_who"]) > 1:
-                extra += f'<p class="note">同じ原因が人物ごとに重複して出ていたため 1 件にまとめました（対象：{E("、".join(it["_who"]))}）。</p>'
             cs.append(card(f"候補{n}", it, label, extra))
         cand_parts.append(f'<details class="grp"><summary><b>{E(label)} {len(grp)}件</b><span class="meta">確定指摘としては扱いません</span></summary><p class="note">{E(note)}</p>{"".join(cs)}</details>')
     obs = [card(f"観察{n}", it, "語りの温度差の観察") for n, it in enumerate(observ, 1)]
@@ -594,12 +623,23 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     rj = f"前後の場面を再結合すると括弧が閉じていたため、表示していない指摘が {len(rejoined)} 件あります。" if rejoined else ""
     confirmed_html = f'<p class="note">かぎ括弧の対応の不整合のうち、前後の場面を再結合しても閉じないものだけを確定として表示しています。（確定 {n_flags}件）{E(rj)}</p>' + ("".join(cards) if cards else '<p class="note">確定した指摘はありません。</p>')
     cand_html = "".join(cand_parts) + obs_part
+    raw = {t: len(by_tier[t]) for t in ("confirmed", "candidate", "observation")}
+    shown = {"confirmed": n_flags, "candidate": n_cand, "observation": len(obs)}
+    # まず見る指摘: tier priority (確定 → 候補 → 観察) and the arbitration effect, shown at the top of the tab.
+    order = "、".join(f"{lbl} {len([i for i in cands if i['rule'] == r])}件" for r, lbl, _n in GROUPS if any(i["rule"] == r for i in cands))
+    first = f"確定 {n_flags} 件です。まず確定の指摘を見てください。" if n_flags else "確定した指摘はありません（まず見るべき指摘は 0 件です）。"
+    merged = sum(raw.values()) - sum(shown.values())
+    arb_line = f"同じ箇所・同じ原因の重複をまとめた結果、元の指摘 {sum(raw.values())} 件を {sum(shown.values())} 件にしています（まとめた数 {merged} 件）。" if merged else f"同じ箇所・同じ原因の重複はありませんでした（元の指摘 {sum(raw.values())} 件）。"
+    low = [s for s in (f"候補 {n_cand} 件（{order}）" if n_cand else "", f"観察 {len(obs)} 件" if obs else "") if s]
+    rest = f"{'と'.join(low)}は、確かさが低いため既定では畳んでいます。" if low else "候補・観察はありません。"
+    summary_html = f'<div class="muted" id="arb-summary"><b>まず見る指摘</b><br>{E(first)}<br>{E(rest)}<br>{E(arb_line)}</div>'
     STATS[work] = {
         "confirmed": n_flags,
         "rejoin_hidden": len(rejoined),
         "candidates": {r: len([i for i in cands if i["rule"] == r]) for r, _l, _n in GROUPS},
         "candidate_cards": n_cand,
         "observation": len(obs),
+        "arbitration": {"raw": raw, "shown": shown, "bundles": arb_bundles},
     }
     if fs_stats is not None:
         STATS[work]["foreshadowing"] = fs_stats
@@ -673,7 +713,7 @@ function jumpScene(n){var b=document.querySelector('nav button[data-tab="s1"]');
 <nav><button class="on" data-tab="s1" onclick="tab('s1',this)">物語構造</button><button data-tab="s2" onclick="tab('s2',this)">設定台帳</button><button data-tab="s3" onclick="tab('s3',this)">自動診断の指摘</button></nav>
 <section id="s1" class="on">{structure}</section>
 <section id="s2">{ledger_html}</section>
-<section id="s3"><label class="sw"><input type="checkbox" onchange="sw(this)"> 候補・観察も表示する（既定は非表示）</label>{confirmed_html}<div id="flagsmuted" class="muted">候補・観察（{n_hidden}件）は非表示にしています。このタブ先頭の「候補・観察も表示する」をオンにすると表示できます。</div><div id="flagsbox" style="display:none">{cand_html}</div></section>
+<section id="s3"><label class="sw"><input type="checkbox" onchange="sw(this)"> 候補・観察も表示する（既定は非表示）</label>{summary_html}{confirmed_html}<div id="flagsmuted" class="muted">候補・観察（{n_hidden}件）は非表示にしています。このタブ先頭の「候補・観察も表示する」をオンにすると表示できます。</div><div id="flagsbox" style="display:none">{cand_html}</div></section>
 <footer>1枚で完結するHTMLです（外部ファイル・通信なし）。生成元：{E(footer_src)}。</footer></div><script>{js}</script></body></html>"""
     if editable:
         if resolved_ledger is None:

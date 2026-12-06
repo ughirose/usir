@@ -180,7 +180,9 @@ def test_step3_stats_unchanged_without_ledger_across_all_9_works():
         total_obs += st["observation"]
     assert total_confirmed == 0
     assert total_rejoin == 4
-    assert total_cands == 25
+    # 25 cards before the 2026-12-06 arbitration (27 raw candidate flags, place_conflict 3->1);
+    # arbitration also bundles 二百十日 move scene 6 (2->1) and 人間失格 pov scene 2 (2 adjacent -> 1).
+    assert total_cands == 23
     assert total_obs == 4
 
 
