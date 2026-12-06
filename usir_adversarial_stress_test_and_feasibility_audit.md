@@ -6,7 +6,7 @@
 
 ## 1. 結論（エグゼクティブサマリー）：USIRの何が本物で、どこに論理矛盾が残っていたか
 
-Google Drive上の既存全ドキュメント（[『Nishikiプロジェクトの文体と絵画の三極直交パラメータ化構想』](https://docs.google.com/document/d/1CxLy3qApvwl5pAIFgeoANlTN1rTwVXlHjLqFy-GsI5U/edit?usp=drivesdk&ouid=114488864164642438643)、[『Nishiki Universal Style IR (USIR) 実装・検証フェーズ チャットログ』](https://drive.google.com/file/d/1w2TNjUOHQDLoGoZJx6k4WNEv5PvYWbUV/view?usp=drivesdk)、[『Nishiki 最終総括・運用引継ぎ台帳』](https://drive.google.com/file/d/14KLkgvQOXVAiXktaWVxJlG8mskTLPHMt/view?usp=drivesdk)等）および本セッションで作成した2つの監査文書（`usir_academic_peer_review_report.md` と `usir_adversarial_stress_test_and_feasibility_audit.md`）の間の**論理構造の整合性を再監査（メタ監査）**した結果、以下の結論に達した。
+Google Drive上の既存全ドキュメント（[『Nishikiプロジェクトの文体と絵画の三極直交パラメータ化構想』](https://docs.google.com/document/d/1CxLy3qApvwl5pAIFgeoANlTN1rTwVXlHjLqFy-GsI5U/edit?usp=drivesdk)、[『Nishiki Universal Style IR (USIR) 実装・検証フェーズ チャットログ』](https://drive.google.com/file/d/1w2TNjUOHQDLoGoZJx6k4WNEv5PvYWbUV/view?usp=drivesdk)、[『Nishiki 最終総括・運用引継ぎ台帳』](https://drive.google.com/file/d/14KLkgvQOXVAiXktaWVxJlG8mskTLPHMt/view?usp=drivesdk)等）および本セッションで作成した2つの監査文書（`usir_academic_peer_review_report.md` と `usir_adversarial_stress_test_and_feasibility_audit.md`）の間の**論理構造の整合性を再監査（メタ監査）**した結果、以下の結論に達した。
 
 1. **旧実装 `verify_auc_benchmark.py` の自己欺瞞の排除（第5節〜第10節）**:
    先行実装ログ（[`gemini-chat-20261028-0201.md`](https://drive.google.com/file/d/1w2TNjUOHQDLoGoZJx6k4WNEv5PvYWbUV/view?usp=drivesdk) Turn 6）の `ROC-AUC = 1.0000` は、①ハードコード辞書、②耽美小説パスティーシュ vs ビジネス敬語定型文の異ジャンル比較、③20件からのブートストラップ水増し後のランダムCV分割、④全データ一括共分散計算、⑤5文テンプレート内の同一語配置によって作られた無効な数値である。
@@ -27,7 +27,7 @@ Google Drive上の既存全ドキュメント（[『Nishikiプロジェクトの
 | ドキュメント名・種別 | 規定しているコアアーキテクチャ・主張 | 確立された有効資産（Keep） | ドキュメント間の不整合・潜在破綻（Conflict / Debt） |
 | :--- | :--- | :--- | :--- |
 | **Doc A：Nishiki 静的型システム仕様群**<br>（[`15_Nishiki_全層制覇完了`](https://drive.google.com/file/d/14KLkgvQOXVAiXktaWVxJlG8mskTLPHMt/view?usp=drivesdk) / [`16_次世代開発構想`](https://drive.google.com/file/d/1Xz9qNchNO4Yd_MOZ4ubmhUfLKLt2SCdQ/view?usp=drivesdk)） | ・Toulmin論理モデルに基づく決定論的Linter（`nishiki audit/link/dialogue-audit/optimize`）<br>・Rust / Wasm 226テスト完全PASS<br>・推論木深さ制限、文末単調性（Deadzone）検知 | ・正規表現・パーサコンビネータによる高速AST解析<br>・WorldCraft / Personal-ERP のCIで実稼働する決定論的検査基盤 | **高次元物理理論との乖離**：実稼働している `nishiki` 本体は質実剛健なルールベース型検査器であり、熱力学や24次元シンプレクティック多様体はまだ本体クレートに統合されていない。 |
-| **Doc B：文体・絵画の三極直交パラメータ化構想**<br>（[`Nishikiプロジェクトの文体と絵画の三極直交パラメータ化構想`](https://docs.google.com/document/d/1CxLy3qApvwl5pAIFgeoANlTN1rTwVXlHjLqFy-GsI5U/edit?usp=drivesdk&ouid=114488864164642438643)） | ・三極（Kasane: 表層リズム、Sasae: 論理骨格、Kamae: 態度・破調）の直交分離<br>・3層クリーンルーム設計（Dirty Room / Audit Gate / Clean Room）<br>・512B POD構造体 `UniversalStyleIr` と 240KB辞書 `hth_clean_30k.bin` | ・512B メモリレイアウト（Header 32B, Thermo 32B, Elements 96B, Synesthetic 256B, Waveforms 96B）<br>・クリーンルーム法務設計（著作権法第30条の4および翻案権回避の3層隔離） | **「4つの穴」の未解決放置**：同ドキュメント中盤で自ら指摘した「穴①：語彙を捨てると文体が抜け殻化する」「穴②：商用LLMは数値プロンプトに従えない」「穴④：Diffusionの潜在空間とピクセル計装の断絶」が、後半の拡張構想でうやむやにされている。 |
+| **Doc B：文体・絵画の三極直交パラメータ化構想**<br>（[`Nishikiプロジェクトの文体と絵画の三極直交パラメータ化構想`](https://docs.google.com/document/d/1CxLy3qApvwl5pAIFgeoANlTN1rTwVXlHjLqFy-GsI5U/edit?usp=drivesdk)） | ・三極（Kasane: 表層リズム、Sasae: 論理骨格、Kamae: 態度・破調）の直交分離<br>・3層クリーンルーム設計（Dirty Room / Audit Gate / Clean Room）<br>・512B POD構造体 `UniversalStyleIr` と 240KB辞書 `hth_clean_30k.bin` | ・512B メモリレイアウト（Header 32B, Thermo 32B, Elements 96B, Synesthetic 256B, Waveforms 96B）<br>・クリーンルーム法務設計（著作権法第30条の4および翻案権回避の3層隔離） | **「4つの穴」の未解決放置**：同ドキュメント中盤で自ら指摘した「穴①：語彙を捨てると文体が抜け殻化する」「穴②：商用LLMは数値プロンプトに従えない」「穴④：Diffusionの潜在空間とピクセル計装の断絶」が、後半の拡張構想でうやむやにされている。 |
 | **Doc C：USIR 実装・検証チャットログ**<br>（[`gemini-chat-20261028-0201.md`](https://drive.google.com/file/d/1w2TNjUOHQDLoGoZJx6k4WNEv5PvYWbUV/view?usp=drivesdk)） | ・Step 1: `compile_hth_dict.py`（WordNet + ラプラシアン補完 + 分位点4bit量子化）<br>・Step 2–3: 情報熱力学・FEP・ポアソン核・$\mathfrak{so}(8)$ 引き戻し・BAOABの数理定義<br>・Step 4: `verify_auc_benchmark.py`（青空文庫 vs AI文で AUC 1.00 実証と主張） | ・`compile_hth_dict.py` のグラフ・ラプラシアン半教師あり伝播と分位点ヒストグラム平坦化（4.0 bit/dim エントロピー最大化）のアルゴリズム構造自体は数学的に健全。 | **実証実験の致命的捏造・リーク**：`verify_auc_benchmark.py` がハードコード辞書と自作短文（小説風 vs ビジネス敬語）およびブートストラップ漏洩で AUC 1.00 を出しており、外部審査に耐えない。 |
 | **Doc D：本セッション監査文書群**<br>（`usir_academic_peer_review_report.md` & 本書） | ・5大専門トラックからのピアレビューと数理再構築<br>・9大時限爆弾の摘出と Zero-Leakage クリーン検証設計 | ・査読批判への理論的対抗策とリークゼロの検証設計。 | **二次的論理矛盾（矛盾A〜G）**：理論防衛用の高次抽象式（エルミート展開・双曲球埋め込み）と、実装用の離散計装式（64bit HTH・係り受け木）の間の単一化が未完であったため、第11節にて完全単一化を実施。 |
 
@@ -218,8 +218,8 @@ $$\mathbb{E}[\mathbf{p}' (\mathbf{p}')^\top] = \Theta_t (\tau M_{\text{mass}}) \
 
 ## 12. 参照ドキュメント・検証根拠リンク一覧
 
-1. Google Drive 既存構想ドキュメント：[`Nishikiプロジェクトの文体と絵画の三極直交パラメータ化構想`](https://docs.google.com/document/d/1CxLy3qApvwl5pAIFgeoANlTN1rTwVXlHjLqFy-GsI5U/edit?usp=drivesdk&ouid=114488864164642438643)
-2. Google Drive 既存実装・検証チャットログ：[`gemini-chat-Google アカウント_ Yuji-20261028-0201.md`](https://drive.google.com/file/d/1w2TNjUOHQDLoGoZJx6k4WNEv5PvYWbUV/view?usp=drivesdk)
+1. Google Drive 既存構想ドキュメント：`Nishikiプロジェクトの文体と絵画の三極直交パラメータ化構想` [個人DriveのURLのため伏せ字]
+2. Google Drive 既存実装・検証チャットログ：`gemini-chat-20261028-0201.md` [個人DriveのURLのため伏せ字]
 3. Google Drive Nishiki 確定仕様・引継ぎ台帳：[`15_Nishiki_全層制覇完了_最終総括と運用引継ぎ台帳_20261024.md`](https://drive.google.com/file/d/14KLkgvQOXVAiXktaWVxJlG8mskTLPHMt/view?usp=drivesdk) および [`16_Nishiki_次世代開発構想グランドブループリント_20261024.md`](https://drive.google.com/file/d/1Xz9qNchNO4Yd_MOZ4ubmhUfLKLt2SCdQ/view?usp=drivesdk)
 4. Lynott, D., Connell, L., Brysbaert, M., Brand, J., & Carney, J. (2020). [The Lancaster Sensorimotor Norms: Multidimensional measures of perceptual and action strength for 40,000 English words](https://escholarship.org/content/qt1cg0835m/qt1cg0835m.pdf?v=lg). *Behavior Research Methods*, 52, 1271–1291.
 5. Cross-linguistic Perceptual Strength Norms (2023/2024). [The cross-linguistic comparison of perceptual strength norms](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2023.1188909/full) (*Frontiers in Psychology*) & [Sensorimotor grounding effects](https://pmc.ncbi.nlm.nih.gov/articles/PMC11116728/).
@@ -419,7 +419,7 @@ $$\mathcal{F}_{\text{total}}(x) = (1 - \tau_{\text{genre}}) \, U_{\text{Toulmin}
 ### 15.3 【OPEN-09 の解決】WorldCraft オントロジー制約と USIR 文体力学の「辞書式優先度・ヌル空間射影調停（Lexicographic Null-Space Arbitration）」
 
 #### 1. 問題の構造的本質
-WorldCraft の物語生成においては、[『WorldCraft仕様整合性検証レポート』](https://docs.google.com/document/d/1Zw6WR5tPwUum7VruuHvq3V_pWLkbeGZD52QgkhZJ-R4/edit?usp=drivesdk&ouid=114488864164642438643) で定義された世界観オントロジー制約（`TASK-433`: 呼称マトリクス、`TASK-435`: 知識境界・ネタバレ防止、`TASK-436`: 死亡キャラ再登場防止、`TASK-439`: トーン・禁止語制約）が絶対的なハード制約として存在する。もし USIR の BAOAB が「今はクライマックス位相だから破調と比喩跳躍を最大化せよ」と要求した際、それがキャラクターの一人称や生死事実を歪めてしまっては本末転倒である。
+WorldCraft の物語生成においては、[『WorldCraft仕様整合性検証レポート』](https://docs.google.com/document/d/1Zw6WR5tPwUum7VruuHvq3V_pWLkbeGZD52QgkhZJ-R4/edit?usp=drivesdk) で定義された世界観オントロジー制約（`TASK-433`: 呼称マトリクス、`TASK-435`: 知識境界・ネタバレ防止、`TASK-436`: 死亡キャラ再登場防止、`TASK-439`: トーン・禁止語制約）が絶対的なハード制約として存在する。もし USIR の BAOAB が「今はクライマックス位相だから破調と比喩跳躍を最大化せよ」と要求した際、それがキャラクターの一人称や生死事実を歪めてしまっては本末転倒である。
 
 #### 2. 理論的解決策：3階層辞書式ゲート（Lexicographic Hierarchy）と「運動量エネルギー保存ペンディング（Momentum Banking）」
 意味・事実の整合性と文体力学の干渉を完全に解消するため、以下の3段階の厳密な優先順位プロトコルを確立する：

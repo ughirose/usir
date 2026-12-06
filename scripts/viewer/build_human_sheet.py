@@ -45,7 +45,7 @@ def main():
     key, lines = [], []
     lines.append("# 判定シート（盲検）— 読み返しビューアの自動指摘")
     lines.append("")
-    lines.append("判定者: Yuji さん（作者ではなく、注意深い一般読者として）。所要の目安: 1 項目 2〜3 分、全 %d 項目。" % len(items))
+    lines.append("判定者: 判定担当者（作者ではなく、注意深い一般読者として）。所要の目安: 1 項目 2〜3 分、全 %d 項目。" % len(items))
     lines.append("")
     lines.append("## やり方")
     lines.append("- 各項目に、機械が付けた「指摘文」と本文の抜粋があります。**指摘は誤りであることも多い**ので、正しいものとして扱わないでください。")
