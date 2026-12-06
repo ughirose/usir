@@ -648,6 +648,13 @@ def format_dryrun_text(result: dict[str, Any]) -> str:
         pre_txt = ", ".join(f"場面{s}" for s in result["preChangeScenes"])
         lines.append(f"- **変更時点より前の参考言及**: {pre_txt}（変更区間外）")
 
+    load_notes = result.get("warnings") or []
+    if load_notes:
+        # Items / dependsOn entries left out by the confirmed-only gate are not part of this list; say so explicitly.
+        lines.extend(["", f"## 台帳読み込み時に除外した記述（{len(load_notes)} 件）",
+                      "以下は試算に含めていません（参照切れ・非確定参照の dependsOn など）。"])
+        lines.extend(f"- {n}" for n in load_notes)
+
     if result["overlappingIntervals"]:
         lines.extend(["", "## 変更区間と重なる登録済み状態区間"])
         for iv in result["overlappingIntervals"]:

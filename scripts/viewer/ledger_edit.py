@@ -198,6 +198,52 @@ def _depends_refs(d: dict) -> dict[str, list[str]]:
     return refs
 
 
+def _is_confirmed(obj: dict, absent_is_confirmed: bool) -> bool:
+    """Same gate as dryrun_impact.load_dryrun_ledger (characters/entries need 'confirmed'; foreshadowings default to it)."""
+    s = obj.get("status")
+    return s == "confirmed" or (s is None and absent_is_confirmed)
+
+
+def _demotion_notice(d: dict, ids: list, new_status, warns: list) -> None:
+    """Fact notice when an item leaves 'confirmed' while dependsOn entries point at it (the Dry-Run drops them)."""
+    refs = _depends_refs(d)
+    for g in ids:
+        if refs.get(str(g)):
+            warns.append(f"{g} を確定以外（{new_status}）にしました。影響試算（確定のみを読む）では {g} と、"
+                         f"これを指す dependsOn が除外されます（参照元: {', '.join(refs[str(g)])}）")
+
+
+def _scene_ints(premise: dict) -> tuple[list[int], tuple | None]:
+    scenes = [s for s in (premise.get("scenes") or []) if isinstance(s, int)]
+    fr, to = premise.get("fromScene"), premise.get("toScene")
+    return scenes, ((fr, to) if isinstance(fr, int) else None)
+
+
+def _resolved_notice(owner_id, meta: dict, before, after, warns: list) -> None:
+    """Fact notice when resolvedScene is set before the item's own stateIntervals / scenePremises end (no auto change)."""
+    if not isinstance(after, int) or after == before:
+        return
+    later = []
+    for iv in meta.get("stateIntervals") or []:
+        if not isinstance(iv, dict):
+            continue
+        to = iv.get("toScene")
+        if to is None or (isinstance(to, int) and to > after):
+            later.append(f"状態区間「{iv.get('state')}」（場面{iv.get('fromScene')}〜{to if to is not None else '末尾'}）")
+    for p in meta.get("scenePremises") or []:
+        if not isinstance(p, dict):
+            continue
+        scenes, rng = _scene_ints(p)
+        parts = [f"場面{s}" for s in sorted(set(scenes)) if s > after]
+        if rng and (rng[1] is None or (isinstance(rng[1], int) and rng[1] > after)):
+            parts.append(f"場面{max(rng[0], after + 1)}〜{rng[1] if rng[1] is not None else '末尾'}")
+        if parts:
+            later.append(f"場面前提「{p.get('label')}」（{', '.join(parts)}）")
+    if later:
+        warns.append(f"{owner_id} の回収場面を {after} にしました。同じ項目の次の登録は場面{after}より後を含みます"
+                     f"（自動では変更していません）: " + "、".join(later))
+
+
 def _find(lst, item_id):
     for i, x in enumerate(lst or []):
         if isinstance(x, dict) and str(x.get("id")) == item_id:
@@ -327,10 +373,15 @@ def _op_character(d, op, n_scenes, errs, warns):
         where = "新しい人物"
         nid = _new_id(fields, _all_ids(d), errs, where)
         target = {"id": nid, "name": "", "status": "confirmed"}
+    was_confirmed = bool(op.get("id")) and _is_confirmed(target, False)
     _apply_text_fields(target, fields, ("name", "role", "summary"), errs, where, required=("name",))
     if "aliases" in fields:
         _set_or_drop(target, "aliases", _terms(fields["aliases"]))
     _apply_status(target, fields, errs, where)
+    if was_confirmed and not _is_confirmed(target, False):
+        # a non-confirmed character also takes its foreshadowings out of the Dry-Run
+        ids = [target.get("id")] + [f.get("id") for f in target.get("foreshadowings") or [] if isinstance(f, dict)]
+        _demotion_notice(d, ids, target.get("status"), warns)
     if not op.get("id") and not errs:
         chars.append(target)
 
@@ -358,6 +409,7 @@ def _op_entry(d, op, n_scenes, errs, warns):
         where = "新しい設定項目"
         nid = _new_id(fields, _all_ids(d), errs, where)
         target = {"id": nid, "name": "", "category": "other", "status": "confirmed"}
+    was_confirmed = bool(op.get("id")) and _is_confirmed(target, False)
     _apply_text_fields(target, fields, ("name", "summary"), errs, where, required=("name",))
     if "category" in fields:
         if fields["category"] not in VALID_CATEGORIES:
@@ -373,6 +425,8 @@ def _op_entry(d, op, n_scenes, errs, warns):
             if rid not in known:
                 errs.append(f"{where}: relatedCharacterIds の {rid!r} は台帳の人物にありません")
     _apply_status(target, fields, errs, where)
+    if was_confirmed and not _is_confirmed(target, False):
+        _demotion_notice(d, [target.get("id")], target.get("status"), warns)
     if "foreshadowing" in fields:
         fs = fields["foreshadowing"]
         if fs is None:
@@ -382,8 +436,11 @@ def _op_entry(d, op, n_scenes, errs, warns):
         elif isinstance(fs, dict):
             cur = target.get("foreshadowing")
             base = copy.deepcopy(cur) if isinstance(cur, dict) else {"state": "open"}
+            r_before = cur.get("resolvedScene") if isinstance(cur, dict) else None
             _apply_fs_core(base, {k: v for k, v in fs.items() if k in ENTRY_FS_FIELDS}, n_scenes, errs, f"{where} の伏線")
             target["foreshadowing"] = base
+            # Dry-Run metadata of an entry sits on the entry itself, not inside `foreshadowing`
+            _resolved_notice(target.get("id"), target, r_before, base.get("resolvedScene"), warns)
         else:
             errs.append(f"{where}: foreshadowing の値が不正です（{fs!r}）")
     if not op.get("id") and not errs:
@@ -423,14 +480,19 @@ def _op_foreshadowing(d, op, n_scenes, errs, warns):
         where = "新しい伏線"
         nid = _new_id(fields, _all_ids(d), errs, where)
         target = {"id": nid, "label": "", "state": "open"}
+    was_confirmed = bool(op.get("id")) and _is_confirmed(target, True)
+    r_before = target.get("resolvedScene")
     _apply_text_fields(target, fields, ("label",), errs, where, required=("label",))
     _apply_fs_core(target, fields, n_scenes, errs, where)
+    _resolved_notice(target.get("id"), target, r_before, target.get("resolvedScene"), warns)
     # Foreshadowings default to confirmed when status is absent; "confirmed" from the UI keeps it absent if it was absent.
     if "status" in fields:
         if fields["status"] in (None, "", "confirmed") and "status" not in target:
             pass
         else:
             _apply_status(target, fields, errs, where, default_absent_ok=True)
+    if was_confirmed and not _is_confirmed(target, True):
+        _demotion_notice(d, [target.get("id")], target.get("status"), warns)
     if not op.get("id") and not errs:
         lst.append(target)
 

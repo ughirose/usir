@@ -730,6 +730,8 @@ function jumpScene(n){var b=document.querySelector('nav button[data-tab="s1"]');
             "commentNote": (f"台帳ファイルの先頭以外に {n_comments} 行のコメントがあります。保存するとそれらのコメントは失われます（先頭のコメントは残ります）。" if n_comments else ""),
         })
         page = viewer_editor.inject_editor(page, payload, resolved_ledger.name)
+        import viewer_dryrun  # read-only 「影響試算」 tab, served pages only
+        page = viewer_dryrun.inject_dryrun(page, viewer_dryrun.build_payload(resolved_ledger, len(scenes)))
     return page
 
 
