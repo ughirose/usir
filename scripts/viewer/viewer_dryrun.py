@@ -18,7 +18,7 @@ DRYRUN_CSS = """
 .dr-panel{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
 .dr-panel label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--strong);font-weight:600}
 .dr-panel select,.dr-panel input{font:inherit;font-size:.95rem;padding:6px 8px;border:1px solid var(--ctl-line);border-radius:6px;background:var(--ctl-bg);color:var(--fg)}
-.dr-panel input{width:7.5em}.dr-panel select{max-width:30em}
+.dr-panel input{width:7.5em}.dr-panel label{min-width:0;max-width:100%}.dr-panel select{width:100%;max-width:30em;min-width:0}
 .dr-box{background:var(--box);border:1px dashed var(--dash);border-radius:8px;padding:6px 14px;margin:10px 0;font-size:.9rem}
 .dr-box ul,.dr-sec ul{margin:4px 0;padding-left:1.3em}.dr-box li,.dr-sec li{margin:3px 0}
 .dr-sec{margin:14px 0}.dr-sec h3,.dr-box h3{font:600 .98rem "Yu Mincho",serif;margin:8px 0 6px}
@@ -29,6 +29,7 @@ DRYRUN_CSS = """
 .dr-order{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.dr-order .on{background:var(--on-bg);color:var(--on-fg);border-color:var(--on-bg)}
 .dr-grp{font-size:.86rem;color:var(--strong);font-weight:600;margin:14px 0 2px;border-bottom:1px solid var(--line)}
 table.dr-t{border-collapse:collapse;width:100%;font-size:.86rem}table.dr-t th,table.dr-t td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+@media (max-width:600px){table.dr-t{display:block;overflow-x:auto}.dr-t th,.dr-t td{min-width:6em}}
 @media print{section#s5,nav button[data-tab="s5"]{display:none!important}}
 """
 
