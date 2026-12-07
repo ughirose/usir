@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 
 EDITOR_CSS = """
-.ed-msg{display:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;margin:8px 0;font-size:.9rem;white-space:pre-wrap}
+.ed-msg{display:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;margin:8px 0;font-size:.9rem;white-space:pre-wrap;scroll-margin-top:calc(var(--navh,58px) + 8px)}
 .ed-msg.on{display:block}.ed-msg.err{border-left:5px solid var(--accent)}
 .ed-grid{display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start}
 .ed-list{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:calc(var(--navh,58px) + 8px);max-height:calc(100vh - var(--navh,58px) - 24px);overflow:auto}
@@ -47,7 +47,7 @@ EDITOR_JS = r"""
 var ED=JSON.parse(document.getElementById('ed-data').textContent),edCur=null,edDelArm=false;
 var ED_ONLINE=location.protocol==='http:'&&(location.hostname==='127.0.0.1'||location.hostname==='localhost');
 function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function edMsg(t,err){var m=document.getElementById('ed-msg');m.textContent=t;m.className='ed-msg on'+(err?' err':'');}
+function edMsg(t,err){var m=document.getElementById('ed-msg');m.textContent=t;m.className='ed-msg on'+(err?' err':'');m.scrollIntoView({block:'nearest'});}
 function edStatus(s){return s&&s!=='confirmed'?(s==='candidate'?'（候補）':s==='rejected'?'（却下）':'（'+s+'）'):'';}
 function edChar(id){for(var i=0;i<ED.characters.length;i++)if(ED.characters[i].id===id)return ED.characters[i];return null;}
 function edEntry(id){for(var i=0;i<ED.entries.length;i++)if(ED.entries[i].id===id)return ED.entries[i];return null;}
@@ -99,7 +99,7 @@ op.fields=f;return op;}
 function edPost(op,done){if(!ED_ONLINE){edMsg('この画面はファイルとして開かれているため保存できません。viewer_cli.py serve で開いてください。',true);return;}
 fetch('/api/ops',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops:[op]})}).then(function(r){return r.json();}).then(function(j){
 if(!j.ok){edMsg('保存しませんでした。\n'+(j.errors||[]).join('\n'),true);return;}
-var t=done+(j.cautions&&j.cautions.length?'\n'+j.cautions.join('\n'):'');try{sessionStorage.setItem('edMsg',t);}catch(e){}location.reload();}).catch(function(e){edMsg('保存できませんでした（通信エラー：'+e+'）',true);});}
+var t=done+(j.cautions&&j.cautions.length?'\n'+j.cautions.join('\n'):'');try{sessionStorage.setItem('edMsg',t);}catch(e){}history.scrollRestoration='manual';location.reload();}).catch(function(e){edMsg('保存できませんでした（通信エラー：'+e+'）',true);});}
 function edSave(ev){ev.preventDefault();if(!edCur)return false;var op=edCollect();edPost(op,'保存しました：'+(op.id||op.fields.id)+'。閲覧タブ（物語構造・設定台帳）は保存後の台帳から作り直しています。');return false;}
 function edDelete(){if(!edCur||!edCur.id)return;var b=document.getElementById('ed-del');if(!edDelArm){edDelArm=true;b.textContent='もう一度押すと削除します';return;}
 edPost({op:'delete',kind:edCur.kind,id:edCur.id,host:edCur.host||null},'削除しました：'+edCur.id);}
