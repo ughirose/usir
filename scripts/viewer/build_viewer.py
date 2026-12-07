@@ -422,6 +422,23 @@ def rejoin_closed(text, scenes, o2c, c2o, span):
     return a is not None and b is not None and b - a == 1
 
 
+def long_quote_across_scenes(text, scenes, o2c, c2o, span):
+    """Display-layer only (B2-5). True when the quote_bracket span pairs with a bracket 2-5 scenes away over the whole text and no bracket
+    of the same kind lies between them: one long quotation cut by scene boundaries. The caller demotes it to candidate (ref kept)."""
+    pos, kind = span["start"], span["basis"].get("kind", "")
+    ch = text[pos] if pos < len(text) else ""
+    if kind.startswith("unclosed") and ch in OPEN and pos in o2c:
+        o, c, k = pos, o2c[pos], OPEN[ch]
+    elif kind == "stray_closer" and ch in CLOSE and pos in c2o:
+        o, c, k = c2o[pos], pos, CLOSE[ch]
+    else:
+        return False
+    a, b = scene_of(scenes, o), scene_of(scenes, c)
+    if a is None or b is None or not 2 <= b - a <= 5:
+        return False
+    return not any(OPEN.get(x) == k or CLOSE.get(x) == k for x in text[o + 1:c])
+
+
 STATS = {}
 
 
@@ -673,6 +690,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     # Step 3 sorting (unchanged): 確定 = quote_bracket not closed by re-joining adjacent scenes; 候補 = move/place/off_stage/pov; 観察 = awase_*.
     o2c, c2o = pair_brackets(text)
     mp_positions = find_multipara_quote_positions(text)
+    long_refs = set()
 
     def tier_of(it):
         r = it["rule"]
@@ -684,6 +702,10 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
                 return "rejoined"
             # D2: multi-paragraph quotation chain (k>=3, typo guards) -> candidate, not deleted (ref kept)
             if sp["basis"].get("kind", "").startswith("unclosed") and sp["start"] in mp_positions:
+                return "candidate"
+            # B2-5: long quotation cut by 2-5 scene boundaries -> candidate, not deleted (ref kept)
+            if long_quote_across_scenes(text, scenes, o2c, c2o, sp):
+                long_refs.add(it["ref"])
                 return "candidate"
             return "confirmed"
         # D3: pov_contamination is dormant until the diagnose logic is fixed and re-measured (display only, ref kept)
@@ -712,14 +734,19 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     cards = [card(f"確定{n}", it, "かぎ括弧", '<p class="note">前後の場面を再結合して確認しました（隣り合う場面にまたがる対応は見つからず、括弧は閉じていません）。</p>') for n, it in enumerate(confirmed, 1)]
     GROUPS = [
         ("quote_bracket", "かぎ括弧（複数段落引用の候補）", "複数段落にわたる引用（段落頭のみ「を付ける形式）の可能性があります。確定指摘としては扱いません。"),
+        ("quote_bracket_long", "かぎ括弧（複数場面にまたがる長台詞の候補）", "場面の区切りで分かれた長い台詞・語りの可能性があります（対応する括弧が 2〜5 場面先にあり、間に同じ種類の括弧がありません）。確定指摘としては扱いません。"),
         ("move_destination_mismatch", "場所のつながり（移動先）の候補", "場所の記録は機械が本文から読み取った注釈に由来し、移動の読み違いを含みます。確定指摘としては扱いません。"),
         ("place_conflict", "場所のつながり（同時刻）の候補", "場所の記録は機械が本文から読み取った注釈に由来し、時間表現や場所名の読み違いを含みます。確定指摘としては扱いません。"),
         ("off_stage_speaker", "話者の居場所の候補", "話者や登場の読み取りは機械の推定です。確定指摘としては扱いません。"),
         ("pov_contamination", "視点の混ざり（候補）", "一人称の語りや語り手の推測を、別の人物の内面と読んだ可能性が高い種類です。参考情報として畳んでいます。"),
     ]
+
+    def group_of(it):
+        return "quote_bracket_long" if it["ref"] in long_refs else it["rule"]
+
     cand_parts, n_cand = [], 0
     for rule, label, note in GROUPS:
-        grp = [it for it in cands if it["rule"] == rule]
+        grp = [it for it in cands if group_of(it) == rule]
         if not grp:
             continue
         n_cand += len(grp)
@@ -742,7 +769,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     raw = {t: len(by_tier[t]) for t in ("confirmed", "candidate", "observation")}
     shown = {"confirmed": n_flags, "candidate": n_cand, "observation": len(obs)}
     # まず見る指摘: tier priority (確定 → 候補 → 観察) and the arbitration effect, shown at the top of the tab.
-    order = "、".join(f"{lbl} {len([i for i in cands if i['rule'] == r])}件" for r, lbl, _n in GROUPS if any(i["rule"] == r for i in cands))
+    order = "、".join(f"{lbl} {len([i for i in cands if group_of(i) == r])}件" for r, lbl, _n in GROUPS if any(group_of(i) == r for i in cands))
     first = f"確定 {n_flags} 件です。まず確定の指摘を見てください。" if n_flags else "確定した指摘はありません（まず見るべき指摘は 0 件です）。"
     merged = sum(raw.values()) - sum(shown.values())
     arb_line = f"同じ箇所・同じ原因の重複をまとめた結果、元の指摘 {sum(raw.values())} 件を {sum(shown.values())} 件にしています（まとめた数 {merged} 件）。" if merged else f"同じ箇所・同じ原因の重複はありませんでした（元の指摘 {sum(raw.values())} 件）。"
@@ -755,7 +782,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         "rejoin_hidden": len(rejoined),
         "pov_suppressed": len(pov_suppressed),
         "pov_suppressed_refs": [it["ref"] for it in pov_suppressed],
-        "candidates": {r: len([i for i in cands if i["rule"] == r]) for r, _l, _n in GROUPS},
+        "candidates": {r: len([i for i in cands if i["rule"] == r]) for r, _l, _n in GROUPS if r != "quote_bracket_long"},
         "candidate_cards": n_cand,
         "observation": len(obs),
         "arbitration": {"raw": raw, "shown": shown, "bundles": arb_bundles},
