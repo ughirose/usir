@@ -133,7 +133,7 @@ entries:
     assert any("char-cand" in w for w in ledger["warnings"])
     assert any("fs-cand" in w for w in ledger["warnings"])
     assert any("missing-id" in w for w in ledger["warnings"])
-    assert any("self-reference" in w for w in ledger["warnings"])
+    assert any("自分自身を参照" in w for w in ledger["warnings"])
 
     text, scenes = _make_scenes([
         "秘密の扉が開く。",

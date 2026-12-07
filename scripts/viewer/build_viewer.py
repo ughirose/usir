@@ -42,6 +42,13 @@ VALID_STATES = {"open", "resolved", "shelved"}
 VALID_CATEGORIES = set(SETTING_CATEGORY_LABEL.keys())
 
 
+# Japanese wording for nishiki's bracket diagnostic codes that build_items leaves in its claim text (display only).
+QUOTE_KIND_LABEL = {
+    "unclosed_recovered": "閉じ括弧が無いまま、行頭で次の「が始まっている形",
+    "mismatched_closer": "開き括弧と閉じ括弧の種類が合わない形",
+}
+
+
 def para(t):
     norm = t.replace("\r\n", "\n").replace("\r", "\n")
     return "".join(f"<p>{E(x)}</p>" for x in norm.split("\n") if x.strip())
@@ -434,6 +441,33 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     ann = json.loads((d / "annotations.json").read_text(encoding="utf-8"))
     chars = json.loads((d / "characters.json").read_text(encoding="utf-8"))
     nm = build_items.names(chars)
+    # Display only: a character with no registered name is shown by a placeholder; the id stays as auxiliary text (title).
+    # build_items.names() and its claim texts (used by the measurement items) are unchanged.
+    unnamed = [c["id"] for c in chars if nm[c["id"]] == c["id"]]
+    shown_nm = dict(nm)
+    for k, cid in enumerate(unnamed, 1):
+        shown_nm[cid] = f"名称未登録の人物{k if len(unnamed) > 1 else ''}"
+
+    def person(cid):
+        label = E(str(shown_nm.get(cid, cid)))
+        return f'<span title="id: {E(cid)}">{label}</span>' if cid in unnamed else label
+
+    def fact_object(obj):
+        """`[category] <character id>: text` (STATE_CHANGED) shows the character's name in place of the id."""
+        m = re.match(r"(\[\w+\] )(\w+)(: .*)", obj, re.DOTALL)
+        if m and m.group(2) in shown_nm:
+            return E(m.group(1)) + person(m.group(2)) + E(m.group(3))
+        m = re.match(r"(\[\w+\] )relation_to_(\w+)(: .*)", obj, re.DOTALL)
+        if m and m.group(2) in shown_nm:
+            return E(m.group(1)) + person(m.group(2)) + "との関係" + E(m.group(3))
+        return person(obj)
+
+    def claim_text(claim):
+        for code, label in QUOTE_KIND_LABEL.items():
+            claim = claim.replace(f"不整合（{code}）", f"不整合（{label}）")
+        for cid in unnamed:
+            claim = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(cid)}(?![A-Za-z0-9_])", shown_nm[cid], claim)
+        return claim
     scenes = diag["scenes"]
     text = align_text_to_scene_spans(raw_text, scenes)
     title = TITLES.get(work, work)
@@ -446,8 +480,8 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     for i, sc in enumerate(scenes):
         a = ann[i] if i < len(ann) else {}
         m = a.get("scene_meta", {})
-        present = "、".join(nm.get(c, c) for c in m.get("present_character_ids", []))
-        moves = [f"{nm.get(f['subject'], f['subject'])}→{f['object']}" for f in a.get("fact_updates", []) if f.get("predicate") == "MOVED_TO"]
+        present = "、".join(person(c) for c in m.get("present_character_ids", []))
+        moves = [f"{person(f['subject'])}→{E(str(f['object']))}" for f in a.get("fact_updates", []) if f.get("predicate") == "MOVED_TO"]
         ng = m.get("nagare", {})
         ev = " ".join(x["code"] for x in ng.get("event_top3", [])[:2])
         md = " ".join(x["code"] for x in ng.get("mood_top3", [])[:2])
@@ -455,8 +489,8 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         head = body.replace("\r\n", "\n").replace("\r", "\n").strip().replace("\n", " ")[:46]
         rows.append(
             f'<details class="scene" id="scene-{i + 1}"><summary><span class="no">場面{i + 1}</span><span class="head">{E(head)}…</span>'
-            f'<span class="meta">{E(present) or "登場人物の登録なし"}</span></summary>'
-            f'<div class="sceneinfo"><div>移動の登録：{E("、".join(moves)) if moves else "なし"}</div>'
+            f'<span class="meta">{present or "登場人物の登録なし"}</span></summary>'
+            f'<div class="sceneinfo"><div>移動の登録：{"、".join(moves) if moves else "なし"}</div>'
             f'<div>出来事コード：{E(ev) or "-"}　気分コード：{E(md) or "-"}</div></div><div class="body">{para(body)}</div></details>'
         )
     structure = f'<p class="note">全{len(scenes)}場面。場面名をクリックすると本文を開きます。</p>' + "".join(rows)
@@ -470,9 +504,9 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     for c in chars:
         cid = c["id"]
         facts = per.get(cid, [])
-        li = "".join(f"<li><span class=\"no\">場面{i + 1}</span>{E(f['predicate'])}：{E(str(f.get('object', '')))}<span class=\"ev\">{E(f.get('evidence', ''))}</span></li>" for i, f in facts)
-        alias = "・".join(x for x in c["aliases"][1:]) or cid
-        machine_items.append(f'<details class="char"><summary><b>{E(nm.get(cid, cid))}</b><span class="meta">呼称：{E(alias)}／登録 {len(facts)} 件</span></summary><ul>{li or "<li>登録なし</li>"}</ul></details>')
+        li = "".join(f"<li><span class=\"no\">場面{i + 1}</span>{E(f['predicate'])}：{fact_object(str(f.get('object', '')))}<span class=\"ev\">{E(f.get('evidence', ''))}</span></li>" for i, f in facts)
+        alias = "・".join(x for x in c["aliases"][1:]) or ("なし" if cid in unnamed else cid)
+        machine_items.append(f'<details class="char"><summary><b>{person(cid)}</b><span class="meta">呼称：{E(alias)}／登録 {len(facts)} 件</span></summary><ul>{li or "<li>登録なし</li>"}</ul></details>')
     machine_body = '<p class="note">注釈として登録された事実だけを並べています（作者が登録した設定ではなく、機械が本文から読み取った記録です）。</p>' + "".join(machine_items)
 
     fs_stats = None
@@ -612,11 +646,11 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
 
     def card(n, it, tag, extra=""):
         refs = " ".join(m["ref"] for m in it.get("_members", [it]))
-        return f'<article class="flag" data-refs="{E(refs)}"><div class="fh"><span class="no">#{n}</span><span class="tag">{E(tag)}</span><span class="meta">場面{it["scene"] + 1}</span></div><p class="claim">{E(it["claim"])}</p>{extra}{arb_html(it)}{ctx_html(it["context"])}</article>'
+        return f'<article class="flag" data-refs="{E(refs)}"><div class="fh"><span class="no">#{n}</span><span class="tag">{E(tag)}</span><span class="meta">場面{it["scene"] + 1}</span></div><p class="claim">{E(claim_text(it["claim"]))}</p>{extra}{arb_html(it)}{ctx_html(it["context"])}</article>'
 
     def who(it):
         s = arbitration.subject_of(it["rule"], spans[it["ref"]].get("basis"))
-        return nm.get(s, s) if s is not None else None
+        return shown_nm.get(s, s) if s is not None else None
 
     def arb_html(it):
         """Arbitration note + the original flags of a bundled card (display only; every ref is kept)."""
@@ -633,7 +667,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
             w = who(m)
             new_ctx = [c for c in m["context"] if c["text"] not in seen_ctx]
             seen_ctx.update(c["text"] for c in m["context"])
-            rows.append(f'<li style="margin:8px 0"><span class="meta">{E(m["ref"])} ／ 位置 {sp["start"]}–{sp["end"]}{E(" ／ " + w) if w else ""}</span><p class="claim">{E(m["claim"])}</p>{ctx_html(new_ctx) if m is not ms[0] else ""}</li>')
+            rows.append(f'<li style="margin:8px 0"><span class="meta" title="指摘の参照: {E(m["ref"])}">位置 {sp["start"]}–{sp["end"]}{E(" ／ " + w) if w else ""}</span><p class="claim">{E(claim_text(m["claim"]))}</p>{ctx_html(new_ctx) if m is not ms[0] else ""}</li>')
         return note + f'<details class="members"><summary>元の指摘 {len(ms)} 件</summary><ol style="padding-left:1.4em;margin:6px 0">{"".join(rows)}</ol></details>'
 
     # Step 3 sorting (unchanged): 確定 = quote_bracket not closed by re-joining adjacent scenes; 候補 = move/place/off_stage/pov; 観察 = awase_*.

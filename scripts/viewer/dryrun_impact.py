@@ -80,7 +80,27 @@ def _normalize_scene_list(raw: Any) -> list[int]:
     return sorted(seen)
 
 
-def _normalize_state_intervals(raw: Any, owner_id: str, warnings: list[str]) -> list[dict[str, Any]]:
+def _display_ref(item_id: str, names: dict[str, str]) -> str:
+    """`「名称」（id）` for messages shown to the author; the id alone when the ledger has no name for it."""
+    name = names.get(item_id)
+    return f"「{name}」（{item_id}）" if name else f"（{item_id}）"
+
+
+def _collect_names(doc: dict[str, Any]) -> dict[str, str]:
+    """id -> name/label over every ledger record, including unconfirmed ones (for messages only)."""
+    names: dict[str, str] = {}
+    chars = [c for c in doc.get("characters") or [] if isinstance(c, dict)]
+    fores = [f for c in chars for f in c.get("foreshadowings") or [] if isinstance(f, dict)]
+    entries = [e for e in doc.get("entries") or [] if isinstance(e, dict)]
+    for record in [*chars, *fores, *entries]:
+        rid = str(record.get("id") or "").strip()
+        name = str(record.get("name") or record.get("label") or "").strip()
+        if rid and name:
+            names.setdefault(rid, name)
+    return names
+
+
+def _normalize_state_intervals(raw: Any, owner: str, warnings: list[str]) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         return []
     intervals: list[dict[str, Any]] = []
@@ -90,16 +110,16 @@ def _normalize_state_intervals(raw: Any, owner_id: str, warnings: list[str]) -> 
         state = str(item.get("state") or "").strip()
         from_scene = _normalize_scene_num(item.get("fromScene"))
         if not state or from_scene is None:
-            warnings.append(f"{owner_id}: stateInterval missing valid state or fromScene; skipped")
+            warnings.append(f"{owner}: 状態区間（stateInterval）に state か有効な fromScene が無いため除外しました")
             continue
         raw_to = item.get("toScene")
         to_scene = _normalize_scene_num(raw_to)
         if raw_to is not None and to_scene is None:
-            warnings.append(f"{owner_id}: stateInterval '{state}' has invalid toScene; skipped")
+            warnings.append(f"{owner}: 状態区間「{state}」の toScene が不正なため除外しました")
             continue
         if to_scene is not None and to_scene < from_scene:
             warnings.append(
-                f"{owner_id}: stateInterval '{state}' has toScene ({to_scene}) < fromScene ({from_scene}); skipped"
+                f"{owner}: 状態区間「{state}」の toScene（{to_scene}）が fromScene（{from_scene}）より前のため除外しました"
             )
             continue
         intervals.append({
@@ -112,7 +132,7 @@ def _normalize_state_intervals(raw: Any, owner_id: str, warnings: list[str]) -> 
     return intervals
 
 
-def _normalize_dependencies(raw: Any, owner_id: str, warnings: list[str]) -> list[dict[str, Any]]:
+def _normalize_dependencies(raw: Any, owner: str, warnings: list[str], names: dict[str, str]) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         return []
     deps: list[dict[str, Any]] = []
@@ -121,8 +141,9 @@ def _normalize_dependencies(raw: Any, owner_id: str, warnings: list[str]) -> lis
             continue
         target_id = str(item.get("targetId") or "").strip()
         if not target_id:
-            warnings.append(f"{owner_id}: dependsOn entry missing targetId; skipped")
+            warnings.append(f"{owner}: dependsOn に targetId が無いため除外しました")
             continue
+        target = _display_ref(target_id, names)
         raw_rel = item.get("relation")
         if raw_rel is None or str(raw_rel).strip() == "":
             relation = "premise"
@@ -130,23 +151,23 @@ def _normalize_dependencies(raw: Any, owner_id: str, warnings: list[str]) -> lis
             relation = raw_rel
         else:
             warnings.append(
-                f"{owner_id}: dependsOn {target_id} unknown relation '{raw_rel}'; defaulted to 'premise'"
+                f"{owner}: dependsOn（参照先{target}）の関係「{raw_rel}」は未定義のため「前提」として扱いました"
             )
             relation = "premise"
 
         raw_from = item.get("fromScene")
         from_scene = _normalize_scene_num(raw_from)
         if raw_from is not None and from_scene is None:
-            warnings.append(f"{owner_id}: dependsOn {target_id} has invalid fromScene; skipped")
+            warnings.append(f"{owner}: dependsOn（参照先{target}）の fromScene が不正なため除外しました")
             continue
         raw_to = item.get("toScene")
         to_scene = _normalize_scene_num(raw_to)
         if raw_to is not None and to_scene is None:
-            warnings.append(f"{owner_id}: dependsOn {target_id} has invalid toScene; skipped")
+            warnings.append(f"{owner}: dependsOn（参照先{target}）の toScene が不正なため除外しました")
             continue
         if from_scene is not None and to_scene is not None and to_scene < from_scene:
             warnings.append(
-                f"{owner_id}: dependsOn {target_id} has toScene ({to_scene}) < fromScene ({from_scene}); skipped"
+                f"{owner}: dependsOn（参照先{target}）の toScene（{to_scene}）が fromScene（{from_scene}）より前のため除外しました"
             )
             continue
 
@@ -163,7 +184,7 @@ def _normalize_dependencies(raw: Any, owner_id: str, warnings: list[str]) -> lis
     return deps
 
 
-def _normalize_scene_premises(raw: Any, owner_id: str, warnings: list[str]) -> list[dict[str, Any]]:
+def _normalize_scene_premises(raw: Any, owner: str, warnings: list[str]) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         return []
     premises: list[dict[str, Any]] = []
@@ -172,26 +193,26 @@ def _normalize_scene_premises(raw: Any, owner_id: str, warnings: list[str]) -> l
             continue
         label = str(item.get("label") or "").strip()
         if not label:
-            warnings.append(f"{owner_id}: scenePremise missing label; skipped")
+            warnings.append(f"{owner}: 場面前提（scenePremise）に label が無いため除外しました")
             continue
         scenes = _normalize_scene_list(item.get("scenes"))
         raw_from = item.get("fromScene")
         from_scene = _normalize_scene_num(raw_from)
         if raw_from is not None and from_scene is None:
-            warnings.append(f"{owner_id}: scenePremise '{label}' has invalid fromScene; skipped")
+            warnings.append(f"{owner}: 場面前提「{label}」の fromScene が不正なため除外しました")
             continue
         raw_to = item.get("toScene")
         to_scene = _normalize_scene_num(raw_to)
         if raw_to is not None and to_scene is None:
-            warnings.append(f"{owner_id}: scenePremise '{label}' has invalid toScene; skipped")
+            warnings.append(f"{owner}: 場面前提「{label}」の toScene が不正なため除外しました")
             continue
         if from_scene is not None and to_scene is not None and to_scene < from_scene:
             warnings.append(
-                f"{owner_id}: scenePremise '{label}' has toScene ({to_scene}) < fromScene ({from_scene}); skipped"
+                f"{owner}: 場面前提「{label}」の toScene（{to_scene}）が fromScene（{from_scene}）より前のため除外しました"
             )
             continue
         if not scenes and from_scene is None:
-            warnings.append(f"{owner_id}: scenePremise '{label}' requires scenes or fromScene; skipped")
+            warnings.append(f"{owner}: 場面前提「{label}」に scenes も fromScene も無いため除外しました")
             continue
         req_state = str(item.get("requiredState") or "").strip() or None
         premises.append({
@@ -217,6 +238,7 @@ def load_dryrun_ledger(path: Path) -> dict[str, Any]:
 
     nodes: dict[str, dict[str, Any]] = {}
     warnings: list[str] = []
+    names = _collect_names(doc)
 
     for c in doc.get("characters") or []:
         if not isinstance(c, dict) or c.get("status") != "confirmed":
@@ -224,10 +246,10 @@ def load_dryrun_ledger(path: Path) -> dict[str, Any]:
         cid = str(c.get("id") or "").strip()
         name = str(c.get("name") or "").strip()
         if not cid or not name:
-            warnings.append("confirmed character missing id or name; skipped")
+            warnings.append("確定の人物に id か name が無いため除外しました")
             continue
         if cid in nodes:
-            warnings.append(f"character {cid}: duplicate id; later entry skipped")
+            warnings.append(f"人物{_display_ref(cid, names)}: id が重複しているため後の記述を除外しました")
             continue
         aliases = [a for a in _normalize_terms(c.get("aliases")) if a != name]
         nodes[cid] = {
@@ -239,9 +261,9 @@ def load_dryrun_ledger(path: Path) -> dict[str, Any]:
             "hostName": name,
             "keywords": _normalize_terms([name, *aliases]),
             "summary": str(c.get("summary") or "").strip(),
-            "stateIntervals": _normalize_state_intervals(c.get("stateIntervals"), cid, warnings),
-            "dependsOn": _normalize_dependencies(c.get("dependsOn"), cid, warnings),
-            "scenePremises": _normalize_scene_premises(c.get("scenePremises"), cid, warnings),
+            "stateIntervals": _normalize_state_intervals(c.get("stateIntervals"), _display_ref(cid, names), warnings),
+            "dependsOn": _normalize_dependencies(c.get("dependsOn"), _display_ref(cid, names), warnings, names),
+            "scenePremises": _normalize_scene_premises(c.get("scenePremises"), _display_ref(cid, names), warnings),
         }
 
         for f in c.get("foreshadowings") or []:
@@ -252,10 +274,10 @@ def load_dryrun_ledger(path: Path) -> dict[str, Any]:
             fid = str(f.get("id") or "").strip()
             label = str(f.get("label") or "").strip()
             if not fid or not label:
-                warnings.append(f"character {cid}: foreshadowing missing id or label; skipped")
+                warnings.append(f"人物{_display_ref(cid, names)}: 伏線に id か label が無いため除外しました")
                 continue
             if fid in nodes:
-                warnings.append(f"foreshadowing {fid}: duplicate id; later entry skipped")
+                warnings.append(f"伏線{_display_ref(fid, names)}: id が重複しているため後の記述を除外しました")
                 continue
             kws = _normalize_terms(f.get("keywords")) or [label]
             nodes[fid] = {
@@ -267,9 +289,9 @@ def load_dryrun_ledger(path: Path) -> dict[str, Any]:
                 "hostName": name,
                 "keywords": kws,
                 "summary": str(f.get("note") or "").strip(),
-                "stateIntervals": _normalize_state_intervals(f.get("stateIntervals"), fid, warnings),
-                "dependsOn": _normalize_dependencies(f.get("dependsOn"), fid, warnings),
-                "scenePremises": _normalize_scene_premises(f.get("scenePremises"), fid, warnings),
+                "stateIntervals": _normalize_state_intervals(f.get("stateIntervals"), _display_ref(fid, names), warnings),
+                "dependsOn": _normalize_dependencies(f.get("dependsOn"), _display_ref(fid, names), warnings, names),
+                "scenePremises": _normalize_scene_premises(f.get("scenePremises"), _display_ref(fid, names), warnings),
             }
 
     for e in doc.get("entries") or []:
@@ -278,10 +300,10 @@ def load_dryrun_ledger(path: Path) -> dict[str, Any]:
         eid = str(e.get("id") or "").strip()
         name = str(e.get("name") or "").strip()
         if not eid or not name:
-            warnings.append("confirmed entry missing id or name; skipped")
+            warnings.append("確定の設定項目に id か name が無いため除外しました")
             continue
         if eid in nodes:
-            warnings.append(f"entry {eid}: duplicate id; later entry skipped")
+            warnings.append(f"設定項目{_display_ref(eid, names)}: id が重複しているため後の記述を除外しました")
             continue
         category = e.get("category") if e.get("category") in VALID_CATEGORIES else "other"
         aliases = [a for a in _normalize_terms(e.get("aliases")) if a != name]
@@ -297,9 +319,9 @@ def load_dryrun_ledger(path: Path) -> dict[str, Any]:
             "hostName": name,
             "keywords": kws,
             "summary": str(e.get("summary") or "").strip(),
-            "stateIntervals": _normalize_state_intervals(e.get("stateIntervals"), eid, warnings),
-            "dependsOn": _normalize_dependencies(e.get("dependsOn"), eid, warnings),
-            "scenePremises": _normalize_scene_premises(e.get("scenePremises"), eid, warnings),
+            "stateIntervals": _normalize_state_intervals(e.get("stateIntervals"), _display_ref(eid, names), warnings),
+            "dependsOn": _normalize_dependencies(e.get("dependsOn"), _display_ref(eid, names), warnings, names),
+            "scenePremises": _normalize_scene_premises(e.get("scenePremises"), _display_ref(eid, names), warnings),
         }
 
     confirmed_ids = set(nodes.keys())
@@ -308,10 +330,10 @@ def load_dryrun_ledger(path: Path) -> dict[str, Any]:
         for dep in node["dependsOn"]:
             tid = dep["targetId"]
             if tid == nid:
-                warnings.append(f"{nid}: dependsOn self-reference '{tid}'; skipped")
+                warnings.append(f"{_display_ref(nid, names)}: dependsOn が自分自身を参照しているため除外しました")
                 continue
             if tid not in confirmed_ids:
-                warnings.append(f"{nid}: dependsOn target '{tid}' is not confirmed or not found; skipped")
+                warnings.append(f"{_display_ref(nid, names)}: dependsOn の参照先{_display_ref(tid, names)}が未確定か台帳に無いため除外しました")
                 continue
             kept_deps.append(dep)
         node["dependsOn"] = kept_deps
@@ -433,15 +455,15 @@ def simulate_dryrun(
     """Run a non-judgmental what-if impact simulation on confirmed ledger metadata."""
     nodes = ledger["nodes"]
     if target_id not in nodes:
-        raise KeyError(f"Confirmed item '{target_id}' not found in ledger.")
+        raise KeyError(f"確定項目（{target_id}）が台帳にありません")
     total_scenes = len(scenes)
     if total_scenes < 1:
-        raise ValueError("No scenes available.")
+        raise ValueError("場面がありません")
     if from_scene < 1 or from_scene > total_scenes:
-        raise ValueError(f"from_scene ({from_scene}) must be between 1 and {total_scenes}.")
+        raise ValueError(f"開始場面（{from_scene}）は 1〜{total_scenes} にしてください")
     eff_to = total_scenes if to_scene is None else to_scene
     if eff_to < from_scene or eff_to > total_scenes:
-        raise ValueError(f"to_scene ({eff_to}) must be between {from_scene} and {total_scenes}.")
+        raise ValueError(f"終了場面（{eff_to}）は {from_scene}〜{total_scenes} にしてください")
 
     # Build reverse dependency index: targetId -> [(dependent_id, dep_edge)]
     dependents: dict[str, list[tuple[str, dict[str, Any]]]] = defaultdict(list)

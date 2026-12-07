@@ -52,9 +52,12 @@ function drLoc(id){if(typeof ED==='undefined')return null;if(edChar(id))return [
 for(var i=0;i<ED.characters.length;i++)if(edFs(ED.characters[i].id,id))return ['foreshadowing',ED.characters[i].id];return null;}
 function drEditBtn(id){var l=drLoc(id);return l?'<button type="button" class="ed-btn dr-small" onclick="drEdit(\''+h(l[0])+'\',\''+h(id)+'\',\''+h(l[1])+'\')">編集タブで開く</button>':'';}
 function drEdit(kind,id,host){var b=document.querySelector('nav button[data-tab="s4"]');if(b)tab('s4',b);edOpen(kind,id,host);}
-function drPath(p){return h((p||[]).join(' → '));}
-function drReason(r){var t=DR_TYPE[r.type]||[9,r.type];if(r.type==='direct_keyword')return t[1]+'（'+h(r.nodeId)+': '+r.matchCount+'回）';
-if(r.type==='scene_premise')return t[1]+'（'+h(r.nodeId)+': '+h(r.premiseLabel)+'）';
+function drItem(id){for(var i=0;i<DR.items.length;i++)if(DR.items[i].id===id)return DR.items[i];return null;}
+function drText(id){var it=drItem(id);if(!it)return id;var dup=DR.items.filter(function(x){return x.label===it.label;}).length>1;return dup?it.label+'（'+id+'）':it.label;}
+function drName(id){return '<span title="id: '+h(id)+'">'+h(drText(id))+'</span>';}
+function drPath(p){return (p||[]).map(drName).join(' → ');}
+function drReason(r){var t=DR_TYPE[r.type]||[9,r.type];if(r.type==='direct_keyword')return t[1]+'（'+drName(r.nodeId)+': '+r.matchCount+'回）';
+if(r.type==='scene_premise')return t[1]+'（'+drName(r.nodeId)+': '+h(r.premiseLabel)+'）';
 if(r.type==='dependency_keyword')return t[1]+'（'+drPath(r.path)+': '+r.matchCount+'回）';return t[1]+'（'+drPath(r.path)+': '+h(r.premiseLabel)+'）';}
 function drKey(sc){var best=null;sc.reasons.forEach(function(r){var k=[r.hop,(DR_TYPE[r.type]||[9])[0]];if(!best||k[0]<best[0]||(k[0]===best[0]&&k[1]<best[1]))best=k;});return best||[99,9];}
 function drCard(sc){var k=drKey(sc),o='<div class="dr-card"><div>'+drScenes([sc.scene])+'<span class="dr-why">最小ホップ '+k[0]+'・'+sc.reasons.map(drReason).join(' / ')+'</span></div>';
@@ -69,11 +72,11 @@ if(j.excludedDeps.length)o+='<li>参照切れ・非確定参照のため除外�
 if(j.otherLoadNotes.length)o+='<li>台帳読み込み時に除外したその他の記述: '+j.otherLoadNotes.length+' 件<ul>'+j.otherLoadNotes.map(function(x){return '<li>'+h(x)+'</li>';}).join('')+'</ul></li>';
 if(j.metadataMissing)o+='<li>この項目は依存関係・場面前提が未登録のため、語句一致のみの結果です。</li>';
 o+='</ul></div>';
-o+='<div class="dr-sec"><h3>試算対象: '+h(t.label)+'（'+h(t.id)+'・'+h(DR.kindLabel[t.category]||t.category)+'）'+drEditBtn(t.id)+'</h3><ul><li>仮変更の区間: 場面'+w.fromScene+'〜場面'+w.toScene+'（全 '+w.totalScenes+' 場面）・ホップ上限 '+r.maxHops+'</li><li>該当場面: '+r.impactedSceneCount+' 場面</li>';
+o+='<div class="dr-sec"><h3>試算対象: '+drName(t.id)+'（'+h(DR.kindLabel[t.category]||t.category)+'）'+drEditBtn(t.id)+'</h3><ul><li>仮変更の区間: 場面'+w.fromScene+'〜場面'+w.toScene+'（全 '+w.totalScenes+' 場面）・ホップ上限 '+r.maxHops+'</li><li>該当場面: '+r.impactedSceneCount+' 場面</li>';
 if(r.preChangeScenes.length)o+='<li>変更開始より前の参考言及（区間外）: '+drScenes(r.preChangeScenes)+'</li>';o+='</ul></div>';
 if(r.overlappingIntervals.length){o+='<div class="dr-sec"><h3>変更区間と重なる登録済み状態区間</h3><ul>';r.overlappingIntervals.forEach(function(iv){o+='<li>'+h(iv.state)+'（場面'+iv.fromScene+'〜'+(iv.toScene==null?'末尾':'場面'+iv.toScene)+'）'+(iv.note?' — '+h(iv.note):'')+'</li>';});o+='</ul></div>';}
 if(r.reachedDependents.length){o+='<div class="dr-sec"><h3>依存関係で波及した項目（'+r.reachedDependents.length+' 件）</h3><table class="dr-t"><tr><th>項目</th><th>ホップ</th><th>関係</th><th>経路</th><th>前提状態</th><th>メモ</th></tr>';
-r.reachedDependents.forEach(function(d){o+='<tr><td>'+h(d.label)+'（'+h(d.id)+'）'+drEditBtn(d.id)+'</td><td>'+d.hop+'</td><td>'+h(DR.relationLabel[d.relation]||d.relation)+'</td><td>'+drPath(d.path)+'</td><td>'+h(d.requiredState||'')+'</td><td>'+h(d.note||'')+'</td></tr>';});o+='</table></div>';}
+r.reachedDependents.forEach(function(d){o+='<tr><td>'+drName(d.id)+drEditBtn(d.id)+'</td><td>'+d.hop+'</td><td>'+h(DR.relationLabel[d.relation]||d.relation)+'</td><td>'+drPath(d.path)+'</td><td>'+h(d.requiredState||'')+'</td><td>'+h(d.note||'')+'</td></tr>';});o+='</table></div>';}
 o+='<div class="dr-sec"><h3>該当場面の一覧と抜粋</h3><div class="dr-order"><button type="button" class="ed-btn'+(drMode==='scene'?' on':'')+'" onclick="drSetMode(\'scene\')">場面順</button><button type="button" class="ed-btn'+(drMode==='group'?' on':'')+'" onclick="drSetMode(\'group\')">ホップ・種別順</button></div>';
 if(!r.impactedScenes.length)o+='<p class="note">台帳に登録された範囲では、該当する場面はありません。</p>';
 var list=r.impactedScenes.slice();if(drMode==='group'){list.sort(function(a,b){var x=drKey(a),y=drKey(b);return x[0]-y[0]||x[1]-y[1]||a.scene-b.scene;});}
@@ -87,7 +90,7 @@ var b=document.getElementById('dr-run');b.disabled=true;
 fetch('/api/dryrun',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(req)}).then(function(r){return r.json();}).then(function(j){b.disabled=false;
 if(!j.ok){drMsg('試算しませんでした。\n'+(j.errors||[]).join('\n'),true);return;}document.getElementById('dr-msg').className='ed-msg';drLast=j;drRender();})
 .catch(function(e){b.disabled=false;drMsg('試算できませんでした（通信の失敗：'+e+'）',true);});}
-(function(){var s=document.getElementById('dr-item');s.innerHTML=DR.items.map(function(i){return '<option value="'+h(i.id)+'">'+h(i.label)+'（'+h(i.kindLabel)+'・'+h(i.id)+'）[依存'+i.dependents+' / 前提'+i.premises+']</option>';}).join('');
+(function(){var s=document.getElementById('dr-item');s.innerHTML=DR.items.map(function(i){return '<option value="'+h(i.id)+'" title="id: '+h(i.id)+'">'+h(drText(i.id))+'（'+h(i.kindLabel)+'）[依存'+i.dependents+' / 前提'+i.premises+']</option>';}).join('');
 var st=null;try{st=JSON.parse(sessionStorage.getItem('drState')||'null');}catch(e){}
 if(st){if(DR.items.some(function(i){return i.id===st.item;}))s.value=st.item;if(st.fromScene)document.getElementById('dr-from').value=st.fromScene;document.getElementById('dr-to').value=st.toScene==null?'':st.toScene;if(st.maxHops)document.getElementById('dr-hops').value=st.maxHops;}
 if(!DR_ONLINE){document.getElementById('dr-run').disabled=true;}})();
