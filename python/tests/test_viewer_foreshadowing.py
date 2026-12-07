@@ -170,7 +170,7 @@ def test_step3_stats_unchanged_without_ledger_across_all_9_works():
     total_cands = 0
     total_obs = 0
     for w in works:
-        html_out = bv.build(w)
+        html_out = bv.build(w, show_pov_candidates=True)  # pov_contamination is dormant by default (D3)
         assert 'id="inventory-block"' not in html_out
         st = bv.STATS[w]
         assert "foreshadowing" not in st

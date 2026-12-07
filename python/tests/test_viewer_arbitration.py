@@ -92,7 +92,7 @@ def _all_works():
 def test_arbitration_counts_on_nine_public_works():
     tot = {"raw": {"confirmed": 0, "candidate": 0, "observation": 0}, "shown": {"confirmed": 0, "candidate": 0, "observation": 0}}
     for w in _all_works():
-        bv.build(w)
+        bv.build(w, show_pov_candidates=True)  # pov_contamination is dormant by default (D3)
         a = bv.STATS[w]["arbitration"]
         for k in ("raw", "shown"):
             for t in tot[k]:

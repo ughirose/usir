@@ -6,7 +6,7 @@ move_destination_mismatch / place_conflict / off_stage_speaker / pov_contaminati
 Step 4 extension (2026-12-01): Sasae parasitic foreshadowing threads (chronological excerpts) and quiet stale-item inventory list from author-confirmed `characters.yaml` (no auto-warnings, no unconfirmed candidates).
 Display only: reads nishiki diagnose JSON, merged annotations, and author-confirmed ledger as they are; no judging logic here.
 
-usage: python build_viewer.py <work_id> <out.html> [--data-root DIR] [--ledger PATH] [--stale-scenes N]
+usage: python build_viewer.py <work_id> <out.html> [--data-root DIR] [--ledger PATH] [--stale-scenes N] [--show-pov-candidates]
 """
 import html
 import json
@@ -418,8 +418,13 @@ def rejoin_closed(text, scenes, o2c, c2o, span):
 STATS = {}
 
 
-def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, editable: bool = False) -> str:
-    """editable=True adds the 「編集」 tab (viewer_editor) for `viewer_cli.py serve`; the default output is unchanged."""
+def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, editable: bool = False,
+          show_pov_candidates: bool = False) -> str:
+    """editable=True adds the 「編集」 tab (viewer_editor) for `viewer_cli.py serve`; the default output is unchanged.
+
+    pov_contamination is dormant by default (D3, display only): its flags are not shown, and their count and refs are kept in
+    STATS[work]["pov_suppressed"] / ["pov_suppressed_refs"]. show_pov_candidates=True lists them as candidates again.
+    """
     if data_root is not None:
         build_items.DATA = Path(data_root)
     d = (Path(data_root) if data_root is not None else HERE / "data") / work
@@ -647,12 +652,16 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
             if sp["basis"].get("kind", "").startswith("unclosed") and sp["start"] in mp_positions:
                 return "candidate"
             return "confirmed"
-        return "candidate"  # move_destination_mismatch, place_conflict, off_stage_speaker, pov_contamination
+        # D3: pov_contamination is dormant until the diagnose logic is fixed and re-measured (display only, ref kept)
+        if r == "pov_contamination" and not show_pov_candidates:
+            return "pov_suppressed"
+        return "candidate"  # move_destination_mismatch, place_conflict, off_stage_speaker, (opt-in) pov_contamination
 
-    by_tier = {"confirmed": [], "candidate": [], "observation": [], "rejoined": []}
+    by_tier = {"confirmed": [], "candidate": [], "observation": [], "rejoined": [], "pov_suppressed": []}
     for it in flags:
         by_tier[tier_of(it)].append(it)
     rejoined = by_tier["rejoined"]
+    pov_suppressed = by_tier["pov_suppressed"]
 
     # Arbitration (display only): bundle the same cause at the same place within each tier. See arbitration.py.
     arb_bundles = []
@@ -705,10 +714,13 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     arb_line = f"同じ箇所・同じ原因の重複をまとめた結果、元の指摘 {sum(raw.values())} 件を {sum(shown.values())} 件にしています（まとめた数 {merged} 件）。" if merged else f"同じ箇所・同じ原因の重複はありませんでした（元の指摘 {sum(raw.values())} 件）。"
     low = [s for s in (f"候補 {n_cand} 件（{order}）" if n_cand else "", f"観察 {len(obs)} 件" if obs else "") if s]
     rest = f"{'と'.join(low)}は、確かさが低いため既定では畳んでいます。" if low else "候補・観察はありません。"
-    summary_html = f'<div class="muted" id="arb-summary"><b>まず見る指摘</b><br>{E(first)}<br>{E(rest)}<br>{E(arb_line)}</div>'
+    pov_line = f"<br>{E(f'視点の混ざり候補 {len(pov_suppressed)} 件は誤検出が多いため、既定では非表示にしています（--show-pov-candidates を付けると表示します）。')}" if pov_suppressed else ""
+    summary_html = f'<div class="muted" id="arb-summary"><b>まず見る指摘</b><br>{E(first)}<br>{E(rest)}<br>{E(arb_line)}{pov_line}</div>'
     STATS[work] = {
         "confirmed": n_flags,
         "rejoin_hidden": len(rejoined),
+        "pov_suppressed": len(pov_suppressed),
+        "pov_suppressed_refs": [it["ref"] for it in pov_suppressed],
         "candidates": {r: len([i for i in cands if i["rule"] == r]) for r, _l, _n in GROUPS},
         "candidate_cards": n_cand,
         "observation": len(obs),
@@ -815,6 +827,7 @@ if __name__ == "__main__":
     ledger = argv[argv.index("--ledger") + 1] if "--ledger" in argv else None
     stale = int(argv[argv.index("--stale-scenes") + 1]) if "--stale-scenes" in argv else 5
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build(argv[0], root, ledger_path=ledger, stale_scenes=stale), encoding="utf-8")
+    out.write_text(build(argv[0], root, ledger_path=ledger, stale_scenes=stale,
+                         show_pov_candidates="--show-pov-candidates" in argv), encoding="utf-8")
     print(json.dumps(STATS[argv[0]], ensure_ascii=False))
     print("wrote", out, out.stat().st_size, "bytes")

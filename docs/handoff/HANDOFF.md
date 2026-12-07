@@ -110,3 +110,8 @@
 - 残る失敗 7 件: `test_step1_sensor_eval` 3（argparse help 文字列）、`test_phase_d_usir_forge` 2（node 呼び出し失敗）、`tests/v5` 2（`data/aozora_cache` 不在）。上の節の「12 failed」は PYTHONUTF8 なしの値。
 - 注意: `--basetemp` が深いパスだと `sensor_runner*` が FileNotFoundError で失敗する（パス長が原因と推測）。
 - 未完了: 残件 93 件の人手判定（`scripts/viewer/rejudge_inherit/residual_20261205.md`）。
+
+---
+
+## 2026-12-07 pov_contamination 休眠化 (D3)
+詳細: `docs/handoff/2026-12-07_pov_dormant_d3.md`

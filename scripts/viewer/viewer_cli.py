@@ -46,11 +46,12 @@ def n_scenes_of(work: str, data_root) -> int:
 class ViewerServer(HTTPServer):
     """Single-threaded on purpose: build_viewer.build() mutates module globals."""
 
-    def __init__(self, port, work, ledger: Path, data_root=None, stale_scenes=5):
+    def __init__(self, port, work, ledger: Path, data_root=None, stale_scenes=5, show_pov_candidates=False):
         self.work = work
         self.ledger = ledger
         self.data_root = data_root
         self.stale_scenes = stale_scenes
+        self.show_pov_candidates = show_pov_candidates
         self.n_scenes = n_scenes_of(work, data_root)
         self._scenes = None
         super().__init__(("127.0.0.1", port), Handler)
@@ -67,7 +68,8 @@ class ViewerServer(HTTPServer):
 
     def render(self) -> str:
         return build_viewer.build(self.work, self.data_root, ledger_path=self.ledger,
-                                  stale_scenes=self.stale_scenes, editable=True)
+                                  stale_scenes=self.stale_scenes, editable=True,
+                                  show_pov_candidates=self.show_pov_candidates)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -200,24 +202,26 @@ def run_dryrun(server: ViewerServer, req) -> tuple[int, dict]:
     }
 
 
-def make_server(work: str, ledger, data_root=None, port: int = 0, stale_scenes: int = 5) -> ViewerServer:
+def make_server(work: str, ledger, data_root=None, port: int = 0, stale_scenes: int = 5,
+                show_pov_candidates: bool = False) -> ViewerServer:
     path = resolve_ledger(work, data_root, ledger)
     if not path.exists():
         raise FileNotFoundError(f"ledger not found: {path}")
-    return ViewerServer(port, work, path, data_root, stale_scenes)
+    return ViewerServer(port, work, path, data_root, stale_scenes, show_pov_candidates)
 
 
 def cmd_build(a) -> int:
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build_viewer.build(a.work, a.data_root, ledger_path=a.ledger, stale_scenes=a.stale_scenes), encoding="utf-8")
+    out.write_text(build_viewer.build(a.work, a.data_root, ledger_path=a.ledger, stale_scenes=a.stale_scenes,
+                                      show_pov_candidates=a.show_pov_candidates), encoding="utf-8")
     print(json.dumps(build_viewer.STATS[a.work], ensure_ascii=False))
     print("wrote", out, out.stat().st_size, "bytes")
     return 0
 
 
 def cmd_serve(a) -> int:
-    srv = make_server(a.work, a.ledger, a.data_root, a.port, a.stale_scenes)
+    srv = make_server(a.work, a.ledger, a.data_root, a.port, a.stale_scenes, a.show_pov_candidates)
     srv.render()  # fail fast before opening the browser
     print(f"serving {a.work} at {srv.url}  (ledger: {srv.ledger})", flush=True)
     print("Ctrl+C で終了", flush=True)
@@ -240,6 +244,7 @@ def main(argv=None) -> int:
     common.add_argument("--ledger", default=None, help="author ledger YAML (default: <data-root>/<work>/characters.yaml)")
     common.add_argument("--data-root", default=None)
     common.add_argument("--stale-scenes", type=int, default=5)
+    common.add_argument("--show-pov-candidates", action="store_true", help="list the dormant pov_contamination flags as candidates")
     b = sub.add_parser("build", parents=[common], help="write a static page (same output as build_viewer.py)")
     b.add_argument("out")
     s = sub.add_parser("serve", parents=[common], help="generate, serve on 127.0.0.1 and open the editable viewer")
