@@ -637,7 +637,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         ledger_html = machine_body
 
     # --- 診断の指摘（既定で非表示）。表示の区分けのみ（判定ロジック・items.json は変更しない）
-    items, _pt, _cp = build_items.build()
+    items, _pt, _cp = build_items.build(scene_base=1)
     flags = [it for it in items if it["work"] == work and it["stratum"] == "S1"]
     spans = {f"{l['id']}#{k}": s for l in diag["lenses"] for k, s in enumerate(l["spans"])}
 

@@ -220,9 +220,9 @@ def test_nihyakutoka_lf_matches_crlf_and_reference_v4_sample(tmp_path):
     s3_rebuilt = s3_pat.search(rebuilt_lf).group(0)
     s3_ref = s3_pat.search(ref_html).group(0)
     assert s3_rebuilt != s3_ref
-    assert '<div class="ctxl">場面6（指摘された場面）</div><div class="quote"><p>二</p><p>「この湯は何に利くんだろう」' in s3_rebuilt
-    assert '<div class="ctxl">場面6（指摘された場面）</div><div class="quote"><p>「味も何もない」' not in s3_rebuilt
-    assert '<div class="ctxl">場面38（指摘された場面）</div><div class="quote"><p>「誰に済まないんだ」</p>' in s3_rebuilt
+    assert '<div class="ctxl">場面7（指摘された場面）</div><div class="quote"><p>二</p><p>「この湯は何に利くんだろう」' in s3_rebuilt
+    assert '<div class="ctxl">場面7（指摘された場面）</div><div class="quote"><p>「味も何もない」' not in s3_rebuilt
+    assert '<div class="ctxl">場面39（指摘された場面）</div><div class="quote"><p>「誰に済まないんだ」</p>' in s3_rebuilt
 
     crlf_data = tmp_path / "data"
     shutil.copytree(ROOT / "scripts" / "viewer" / "data", crlf_data)

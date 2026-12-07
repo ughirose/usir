@@ -57,7 +57,8 @@ def marked(text, s, e, before, after):
     return text[a:s] + "【" + text[s:e] + "】" + text[e:z]
 
 
-def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL):
+def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, scene_base=0):
+    # scene_base: added to scene numbers in claim texts and excerpt labels only (viewer passes 1; measurement keeps 0).
     rnd = random.Random(SEED)
     items, flagged = [], {}
     pres_pool = []
@@ -83,16 +84,16 @@ def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL):
                     pl = b.get("known_location", b.get("previous_location"))
                     who = nm.get(b["character"], b["character"])
                     if rule == "move_destination_mismatch":
-                        claim = f"場面{prev}で{who}は『{pl}』へ向かった／移ったと機械は読んだ。しかし場面{si}では{who}は『{b['location']}』にいる。場所のつながりが食い違っている可能性がある。"
+                        claim = f"場面{prev + scene_base}で{who}は『{pl}』へ向かった／移ったと機械は読んだ。しかし場面{si + scene_base}では{who}は『{b['location']}』にいる。場所のつながりが食い違っている可能性がある。"
                     else:
-                        claim = f"場面{prev}で{who}は『{pl}』にいたが、同じ時刻と読める場面{si}では『{b['location']}』にいる。場所が食い違っている可能性がある。"
+                        claim = f"場面{prev + scene_base}で{who}は『{pl}』にいたが、同じ時刻と読める場面{si + scene_base}では『{b['location']}』にいる。場所が食い違っている可能性がある。"
                     it["context"] = [
-                        {"label": f"場面{prev}（直前）", "text": trunc_tail(scene_text(text, sc, prev), 800)},
-                        {"label": f"場面{si}（指摘された場面）", "text": trunc_head(scene_text(text, sc, si), 1600)},
+                        {"label": f"場面{prev + scene_base}（直前）", "text": trunc_tail(scene_text(text, sc, prev), 800)},
+                        {"label": f"場面{si + scene_base}（指摘された場面）", "text": trunc_head(scene_text(text, sc, si), 1600)},
                     ]
                 elif rule == "pov_contamination":
                     claim = f"この語りの視点人物は『{nm.get(b['pov'], b['pov'])}』だが、【】の箇所は『{nm.get(b['attributed_to'], b['attributed_to'])}』の内面や知覚として読める。視点が混ざっている可能性がある。"
-                    it["context"] = [{"label": f"場面{si}の該当箇所（【】が指摘範囲）", "text": marked(text, s["start"], s["end"], 300, 300)}]
+                    it["context"] = [{"label": f"場面{si + scene_base}の該当箇所（【】が指摘範囲）", "text": marked(text, s["start"], s["end"], 300, 300)}]
                 elif rule == "quote_bracket":
                     # nishiki: Diagnostic::UnclosedAtEof = opener never matched by end of the WHOLE document (pos = the opener);
                     # StrayCloser = closer with no matching opener in the machine's pairing. Wording fixed 2026-11-27 (quote-burn job A).
@@ -109,10 +110,10 @@ def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL):
                         it["context"] = [{"label": "括弧の位置の前後（【】が括弧）", "text": marked(text, s["start"], s["end"], 600, 600)}]
                 elif rule == "off_stage_speaker":
                     claim = f"【】の台詞の話者は『{nm.get(b['speaker'], b['speaker'])}』と機械は読んだが、その人物はこの場面に居ない（登場していない）可能性がある。"
-                    it["context"] = [{"label": f"場面{si}の該当箇所（【】が指摘範囲）", "text": marked(text, s["start"], s["end"], 500, 300)}]
+                    it["context"] = [{"label": f"場面{si + scene_base}の該当箇所（【】が指摘範囲）", "text": marked(text, s["start"], s["end"], 500, 300)}]
                 elif rule.startswith("awase_"):
                     claim = awase_claim(b, rule)
-                    it["context"] = [{"label": f"場面{si}", "text": trunc_head(scene_text(text, sc, si), 1800)}]
+                    it["context"] = [{"label": f"場面{si + scene_base}", "text": trunc_head(scene_text(text, sc, si), 1800)}]
                 else:
                     raise ValueError(rule)
                 it["claim"] = claim
@@ -122,12 +123,12 @@ def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL):
             if c["lens"] == "awase":
                 fl.add(si)
                 items.append({"work": w, "stratum": "S2", "lens": "awase", "rule": c["rule"], "scene": si, "ref": f"cand_awase#{si}", "score": c["score"],
-                              "claim": awase_claim(c["basis"], c["rule"]), "context": [{"label": f"場面{si}", "text": trunc_head(scene_text(text, sc, si), 1800)}]})
+                              "claim": awase_claim(c["basis"], c["rule"]), "context": [{"label": f"場面{si + scene_base}", "text": trunc_head(scene_text(text, sc, si), 1800)}]})
             elif c["rule"] == "presence_unconfirmed":
                 who = nm.get(c["basis"]["speaker"], c["basis"]["speaker"])
                 pres_pool.append({"work": w, "stratum": "S3", "lens": "sasae", "rule": c["rule"], "scene": si, "ref": f"cand_presence#{si}:{c['utterance_index']}", "score": c["score"],
-                                  "claim": f"場面{si}で『{who}』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
-                                  "context": [{"label": f"場面{si}", "text": trunc_head(scene_text(text, sc, si), 1600)}]})
+                                  "claim": f"場面{si + scene_base}で『{who}』が台詞を話しているが、その人物がその場面に居ることが本文から確認できない可能性がある。",
+                                  "context": [{"label": f"場面{si + scene_base}", "text": trunc_head(scene_text(text, sc, si), 1600)}]})
                 fl.add(si)
     presence_total = len(pres_pool)
     items += rnd.sample(pres_pool, min(n_presence, presence_total))
@@ -136,7 +137,7 @@ def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL):
         j, text = loaded[w]
         items.append({"work": w, "stratum": "C", "lens": "-", "rule": "control", "scene": i, "ref": f"control#{n}", "score": None,
                       "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
-                      "context": [{"label": f"場面{i}", "text": trunc_head(scene_text(text, j["scenes"], i), 1800)}]})
+                      "context": [{"label": f"場面{i + scene_base}", "text": trunc_head(scene_text(text, j["scenes"], i), 1800)}]})
     for n, it in enumerate(items):
         it["id"] = f"I{n:03d}"
     return items, presence_total, len(pool)
