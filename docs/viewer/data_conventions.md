@@ -24,3 +24,11 @@
 
 ## 4. 公開テキストで試す時
 - 公開テキスト（青空文庫など）だけを使う。未公開の原稿は、このリポジトリに置かない。
+
+## 5. 場面番号の基数と見本HTML
+- 画面（ビューア、設定台帳、影響タブ）の場面番号は 1 始まり。
+- `diagnose.json` と `measure*/items.json` の `scene`、items.json の指摘文・抜粋ラベル、それを写した判定シート（`rejudge_prep_*`、`measure_H`、`rejudge_inherit/residual_*`）は 0 始まり。
+- 対応は「画面の番号 = items.json・判定シートの番号 + 1」。items.json は判定済みの正解鍵なので書き換えない。
+- 現行の見本は `sample_nihyakutoka_v4_foreshadowing.html`。テストが現行出力との全体一致を確認する。表示を変えた時は次で作り直す（改行は LF）。
+  `python scripts/viewer/build_viewer.py 000148_000751 docs/viewer/sample_nihyakutoka_v4_foreshadowing.html --ledger docs/viewer/sample_nihyakutoka_ledger.yaml --stale-scenes 5`
+- `sample_nihyakutoka.html`、`_v2`、`_v3` は作成当時の記録で、更新しない。指摘タブの指摘文・抜粋ラベルは 0 始まりのまま。

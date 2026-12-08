@@ -213,13 +213,9 @@ def test_nihyakutoka_lf_matches_crlf_and_reference_v4_sample(tmp_path):
     ref_blocks = [m.group(0) for m in scene_pat.finditer(ref_html)]
     assert lf_blocks == ref_blocks
     assert "なるものか、そんな約束はしやしない" in lf_blocks[39]
-    # Non-Tab-3 HTML (Tab 1, Tab 2, header, CSS, JS, footer) remains identical to the v4 snapshot,
-    # while Tab 3 (<section id="s3">) now reflects the fixed LF/CRLF alignment from build_items.py.
-    s3_pat = re.compile(r'<section id="s3">.*?</section>', re.DOTALL)
-    assert s3_pat.sub("", rebuilt_lf) == s3_pat.sub("", ref_html)
-    s3_rebuilt = s3_pat.search(rebuilt_lf).group(0)
-    s3_ref = s3_pat.search(ref_html).group(0)
-    assert s3_rebuilt != s3_ref
+    # The v4 sample is the current viewer output as a whole, Tab 3 included.
+    assert rebuilt_lf == ref_html
+    s3_rebuilt = re.search(r'<section id="s3">.*?</section>', rebuilt_lf, re.DOTALL).group(0)
     assert '<div class="ctxl">場面7（指摘された場面）</div><div class="quote"><p>二</p><p>「この湯は何に利くんだろう」' in s3_rebuilt
     assert '<div class="ctxl">場面7（指摘された場面）</div><div class="quote"><p>「味も何もない」' not in s3_rebuilt
     assert '<div class="ctxl">場面39（指摘された場面）</div><div class="quote"><p>「誰に済まないんだ」</p>' in s3_rebuilt

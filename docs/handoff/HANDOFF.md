@@ -115,3 +115,8 @@
 
 ## 2026-12-07 pov_contamination 休眠化 (D3)
 詳細: `docs/handoff/2026-12-07_pov_dormant_d3.md`
+
+---
+
+## 2026-12-08 ビューア見本HTMLの更新
+詳細: `docs/handoff/2026-12-08_viewer-sample-html.md`
