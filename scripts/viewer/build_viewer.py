@@ -12,7 +12,7 @@ import html
 import json
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import yaml
@@ -654,7 +654,9 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         ledger_html = machine_body
 
     # --- 診断の指摘（既定で非表示）。表示の区分けのみ（判定ロジック・items.json は変更しない）
-    items, _pt, _cp = build_items.build(scene_base=1)
+    skipped = []
+    items, _pt, _cp = build_items.build(scene_base=1, skipped=skipped)
+    unsupported = [s for s in skipped if s["work"] == work]  # rules with no viewer wording (e.g. sycophancy): counted, not shown
     flags = [it for it in items if it["work"] == work and it["stratum"] == "S1"]
     spans = {f"{l['id']}#{k}": s for l in diag["lenses"] for k, s in enumerate(l["spans"])}
 
@@ -776,7 +778,9 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     low = [s for s in (f"候補 {n_cand} 件（{order}）" if n_cand else "", f"観察 {len(obs)} 件" if obs else "") if s]
     rest = f"{'と'.join(low)}は、確かさが低いため既定では畳んでいます。" if low else "候補・観察はありません。"
     pov_line = f"<br>{E(f'視点の混ざり候補 {len(pov_suppressed)} 件は誤検出が多いため、既定では非表示にしています（--show-pov-candidates を付けると表示します）。')}" if pov_suppressed else ""
-    summary_html = f'<div class="muted" id="arb-summary"><b>まず見る指摘</b><br>{E(first)}<br>{E(rest)}<br>{E(arb_line)}{pov_line}</div>'
+    by_rule = "、".join(f"{r} {n}件" for r, n in sorted(Counter(s["rule"] for s in unsupported).items()))
+    unsupported_line = f"<br>{E(f'このビューアの表示対象外の指摘が {len(unsupported)} 件あります（{by_rule}）。内容は表示していません。')}" if unsupported else ""
+    summary_html = f'<div class="muted" id="arb-summary"><b>まず見る指摘</b><br>{E(first)}<br>{E(rest)}<br>{E(arb_line)}{pov_line}{unsupported_line}</div>'
     STATS[work] = {
         "confirmed": n_flags,
         "rejoin_hidden": len(rejoined),
@@ -784,6 +788,8 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         "pov_suppressed_refs": [it["ref"] for it in pov_suppressed],
         "candidates": {r: len([i for i in cands if i["rule"] == r]) for r, _l, _n in GROUPS if r != "quote_bracket_long"},
         "candidate_cards": n_cand,
+        "unsupported": len(unsupported),
+        "unsupported_refs": [s["ref"] for s in unsupported],
         "observation": len(obs),
         "arbitration": {"raw": raw, "shown": shown, "bundles": arb_bundles},
     }

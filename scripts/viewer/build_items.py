@@ -57,8 +57,9 @@ def marked(text, s, e, before, after):
     return text[a:s] + "【" + text[s:e] + "】" + text[e:z]
 
 
-def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, scene_base=0):
+def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, scene_base=0, skipped=None):
     # scene_base: added to scene numbers in claim texts and excerpt labels only (viewer passes 1; measurement keeps 0).
+    # skipped: optional list that receives the spans whose rule has no claim wording here (not turned into items).
     rnd = random.Random(SEED)
     items, flagged = [], {}
     pres_pool = []
@@ -115,7 +116,9 @@ def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, s
                     claim = awase_claim(b, rule)
                     it["context"] = [{"label": f"場面{si + scene_base}", "text": trunc_head(scene_text(text, sc, si), 1800)}]
                 else:
-                    raise ValueError(rule)
+                    if skipped is not None:
+                        skipped.append({"work": w, "ref": it["ref"], "rule": rule})
+                    continue
                 it["claim"] = claim
                 items.append(it)
         for c in j["span_candidates"]:
@@ -145,7 +148,10 @@ def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, s
 
 if __name__ == "__main__":
     import sys
-    items, presence_total, pool = build()
+    skipped = []
+    items, presence_total, pool = build(skipped=skipped)
+    if skipped:
+        print("skipped unsupported spans", len(skipped), dict(Counter(s["rule"] for s in skipped)))
     if "--rejudge-quote" in sys.argv:  # job A: only the quote_bracket items, v1 artifacts (items.json, batches/) stay untouched
         q = [i for i in items if i["rule"] == "quote_bracket"]
         (OUT / "batches_A").mkdir(parents=True, exist_ok=True)
@@ -158,7 +164,10 @@ if __name__ == "__main__":
     if "--only-work" in sys.argv:  # job E: one extra work, S1 all + S2 all + 20 presence + 8 controls, written to measure_E/ (v1 artifacts untouched)
         wk = sys.argv[sys.argv.index("--only-work") + 1]
         DATA = HERE / "data_E"  # job E data kept apart from the v1 data dir
-        items_e, pt, pl = build({wk}, 20, 8)
+        skipped_e = []
+        items_e, pt, pl = build({wk}, 20, 8, skipped=skipped_e)
+        if skipped_e:
+            print("skipped unsupported spans", len(skipped_e), dict(Counter(s["rule"] for s in skipped_e)))
         eo = HERE / "measure_E"
         (eo / "batches").mkdir(parents=True, exist_ok=True)
         (eo / "items.json").write_text(json.dumps({"seed": SEED, "work": wk, "presence_total": pt, "control_pool": pl, "items": items_e}, ensure_ascii=False, indent=1), encoding="utf-8")
