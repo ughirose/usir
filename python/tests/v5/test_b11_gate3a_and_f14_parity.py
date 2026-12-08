@@ -73,6 +73,7 @@ def test_b10_mc_quantiles_exact_reproducibility():
     assert r4corr["mc_p99_d"] == pytest.approx(9.0381, abs=0.005)
 
 
+@pytest.mark.usefixtures("require_aozora_cache")
 def test_b11_old_vs_new_thresholds_on_64_benchmark():
     """Verify calibrated MC thresholds vs old chi2 thresholds under canonical sigma2_scene_r (24D)."""
     records_64 = load_benchmark_records(BENCHMARK_64_PATH)

@@ -712,7 +712,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check-gate",
         action="store_true",
-        help="Exit 0 if any evaluated model passes speaker gate (<5% explicit, <10% overall, valid), else exit 2",
+        help="Exit 0 if any evaluated model passes speaker gate (<5%% explicit, <10%% overall, valid), else exit 2",
     )
 
     args = parser.parse_args(argv)

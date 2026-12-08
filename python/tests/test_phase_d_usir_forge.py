@@ -2,6 +2,7 @@
 
 import json
 import math
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -159,6 +160,21 @@ def test_cluster_anonymity_gate_enforcement():
 # 4. PYTHON <-> TYPESCRIPT ROUNDTRIP INTEROPERABILITY
 # ==============================================================================
 
+@pytest.fixture(scope="module")
+def built_usir_core():
+    """Rebuild usir-core so the parity tests never run against a stale dist/. Installing deps is left to the user."""
+    node = shutil.which("node")
+    tsc = Path(REPO_ROOT) / "node_modules" / "typescript" / "bin" / "tsc"
+    if node is None or not tsc.is_file():
+        pytest.skip("usir-core cannot be built: install Node.js and run `pnpm install` at the repository root")
+    proc = subprocess.run(
+        [node, str(tsc), "-p", "packages/usir-core"],
+        cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+@pytest.mark.usefixtures("built_usir_core")
 def test_python_typescript_binary_roundtrip():
     """Verifies byte-level round-trip compatibility between Python and TypeScript."""
     # Build a profile in Python
@@ -373,6 +389,7 @@ def test_tier_m_precision_reflects_covariance_and_is_well_conditioned():
         assert eig.max() / eig.min() < 500.0
 
 
+@pytest.mark.usefixtures("built_usir_core")
 def test_tier_m_precision_python_typescript_parity():
     samples = _correlated_samples()
     compiler, py_binary = _compile_samples(samples)

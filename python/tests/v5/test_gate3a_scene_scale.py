@@ -83,6 +83,7 @@ def test_scene_variance_calculations_and_rank_deficiency():
     assert cov_outlier_pct == 81.25
 
 
+@pytest.mark.usefixtures("require_aozora_cache")
 def test_condition_a_and_b_behavior():
     """Test Condition (a) and Condition (b) behavior on tier_c_modern_benchmark_expanded.jsonl."""
     records = load_benchmark_records(BENCHMARK_64_PATH)

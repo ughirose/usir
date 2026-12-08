@@ -1942,3 +1942,12 @@ def test_metrics_politeness_3way_decided_and_all_four_views() -> None:
 
 
 
+
+
+def test_f9_cli_help_renders_percent_signs(capsys) -> None:
+    from usir_py.sensor_eval.run_step1_f9 import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--help"])
+    assert exc.value.code == 0
+    assert "<5%" in capsys.readouterr().out
