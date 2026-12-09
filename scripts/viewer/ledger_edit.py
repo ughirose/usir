@@ -24,7 +24,8 @@ VALID_CATEGORIES = ("location", "motif", "item", "term", "event", "other")
 VALID_STATUS = ("confirmed", "candidate", "rejected")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 
-CHAR_FIELDS = ("name", "role", "summary", "aliases", "status")
+CHAR_FIELDS = ("name", "role", "summary", "aliases", "pronouns", "status")
+PRONOUN_MAX = 6  # pronouns: words that refer to the character as a subject in narration (自分・私・彼 …)
 ENTRY_FIELDS = ("name", "category", "summary", "aliases", "status", "relatedCharacterIds", "foreshadowing")
 FS_FIELDS = ("label", "keywords", "state", "plantedScene", "resolvedScene", "note", "status")
 ENTRY_FS_FIELDS = ("state", "plantedScene", "resolvedScene", "keywords", "note")
@@ -396,6 +397,17 @@ def _op_character(d, op, n_scenes, errs, warns):
     _apply_text_fields(target, fields, ("name", "role", "summary"), errs, where, required=("name",))
     if "aliases" in fields:
         _set_or_drop(target, "aliases", _terms(fields["aliases"]))
+    if "pronouns" in fields:
+        prs = _terms(fields["pronouns"])
+        for w in prs:
+            if len(w) > PRONOUN_MAX or CTRL_RE.search(w):
+                errs.append(f"{where}: 地の文で指す語は制御文字なしの {PRONOUN_MAX} 字以内にしてください（{w!r}）")
+        for c in chars:
+            if c is not target and isinstance(c, dict):
+                both = set(prs) & set(_terms(c.get("pronouns")))
+                if both:
+                    errs.append(f"{where}: 地の文で指す語 {'・'.join(sorted(both))} は人物 {c.get('id')}（{c.get('name')}）にも登録されています")
+        _set_or_drop(target, "pronouns", prs)
     _apply_status(target, fields, errs, where)
     if was_confirmed and not _is_confirmed(target, False):
         # a non-confirmed character also takes its foreshadowings out of the Dry-Run

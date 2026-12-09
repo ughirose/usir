@@ -446,7 +446,7 @@ def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, kn
     nar = narrator_candidate(text)
     if nar and not taken & set(FIRST_PERSON) and NARRATOR_KEY[5:] not in known:
         people.append({"key": NARRATOR_KEY, "name": NARRATOR_KEY[5:], "aliases": [], "pronouns": [nar[0]],
-                       "confirmed": False, "evidence": "v", "count": nar[1]})
+                       "confirmed": False, "evidence": ["narrator"], "count": nar[1]})
     for k, c in enumerate(cands, 1):
         people.append({"key": f"cand:{c['name']}", "name": c["name"], "aliases": c["aliases"], "confirmed": False,
                        "evidence": c["evidence"], "count": c["count"]})
@@ -462,14 +462,24 @@ def examples(text: str, person: dict, n: int = 2, width: int = 18) -> list[str]:
     return out
 
 
+def narration_examples(text: str, words: list[str], n: int = 2, width: int = 18) -> list[str]:
+    """Snippets where a narrator word is the subject in narration (shown with the narrator candidate)."""
+    mask = quote_mask(text)
+    sp = [x for x in pronoun_spans(text, words, mask) if text[x[1]:x[1] + 1] in "はがも"][:n]
+    return [text[max(0, a - width):b + width].replace("\r", "").replace("\n", " ") for a, b in sp]
+
+
 def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -> dict:
     """Data for the 場面注釈 view of the 編集 tab (machine candidates only; confirmed data comes from the ledger)."""
     scene_count = Counter(k["key"] for row in sugg["presence"] for k in row)
     people = []
     for p in sugg["people"]:
         row = {"key": p["key"], "name": p["name"], "aliases": p["aliases"], "confirmed": p["confirmed"], "scenes": scene_count[p["key"]]}
+        if p.get("pronouns"):
+            row["pronouns"] = p["pronouns"]
         if not p["confirmed"]:
-            row.update({"evidence": p["evidence"], "count": p["count"], "examples": examples(text, p)})
+            ex = narration_examples(text, p["pronouns"]) if p["key"] == NARRATOR_KEY else examples(text, p)
+            row.update({"evidence": p["evidence"], "count": p["count"], "examples": ex})
         people.append(row)
     out = []
     for i, sc in enumerate(scenes):
