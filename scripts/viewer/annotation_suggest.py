@@ -13,6 +13,7 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v2: not inside 「」, not with a non-actual ending (行こう・帰れ・行くつもり・行かない・行けば …);
                       ledger `pronouns` (自分・私・彼 …) name a character in narration, and a character with a
                       first-person word is the narrator, the subject of a narration clause that names nobody
+                      v3: not a habit (いつも奥へ這入る・行っては・はいると、いつも・ことが多い) or a simile (往ったような)
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -383,6 +384,8 @@ def habitual_or_figurative(s: str, a: int, start: int, end: int) -> bool:
     """v3: a habit (いつも奥へ這入る・行っては・はいると、いつも) or a simile (往ったような), not an event of the scene.
     a = sentence start, start = place start, end = end of the verb match."""
     c0 = max([a] + [x.end() for x in CLAUSE_SEP.finditer(s, a, start)])
+    if HABIT_BEFORE.match(s, start):
+        return True  # 毎日役所へ … a kanji habit adverb read as the head of the place
     for h in HABIT_BEFORE.finditer(s, c0, start):
         if not HABIT_GAP_VERB.search(s[h.end():start]):
             return True
