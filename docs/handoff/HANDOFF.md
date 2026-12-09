@@ -165,3 +165,11 @@
 
 ## 2026-12-09 ビューア 移動候補から習慣・比喩を外す v3
 詳細: `docs/handoff/2026-12-09_viewer-annotation3.md`、レポート `docs/handoff/2026-12-09_viewer_annotation3_v1.md`
+
+---
+
+## 2026-12-09 旧判定数値への注記と陽性対照の作り直し
+- 詳細・レポート: `docs/handoff/2026-12-09_judge_record_v1.md`（Drive `Claude-Sync/inbox/2026-12-09_judge_record_v1.md` と同内容）
+- `docs/viewer/judge_record_v1.md` に §6（現行の抜粋で裏づけ: S1 0/26、『弟子』0/0、対照 0/6、陽性対照 3/3、人間用シート 24 項目中 10 項目が同一表示）。旧数値を引く 6 文書に 1 行注記。本文は不変。
+- 陽性対照: `build_positive_controls.py`（不変）で再生成し P03〜P05 のみ変化。`scripts/viewer/pos_controls_rejudge.py`（status / apply）で P00〜P02 有効、P03〜P05 判定待ち（盲検シート `answers_rejudge/extra_sheet_20261209.md`、X01〜X03）。
+- 未完了: X01〜X03 と 75 問の人手判定。判定者とシートの混ぜ方は Yuji が決める。
