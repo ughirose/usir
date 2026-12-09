@@ -1,0 +1,101 @@
+{
+ "generated_by": "scripts/viewer/pos_controls_rejudge.py",
+ "date": "20261209",
+ "basis": "only answers whose judged claim+excerpt equals the current batches_pos/batch_P0.json",
+ "sources": {
+  "answers_pos_rejudge": {
+   "judged_input": "judged_input_sha256 recorded per answer at apply"
+  },
+  "answers_pos": {
+   "judged_input": "scripts/viewer/measure/batches_pos at 318a6d4",
+   "commit": "318a6d4"
+  }
+ },
+ "summary": {
+  "controls": 6,
+  "valid": 3,
+  "pending": 3,
+  "real": 3,
+  "not_real": 0,
+  "unclear": 0
+ },
+ "sheet_ids": {
+  "P03": "X01",
+  "P04": "X02",
+  "P05": "X03"
+ },
+ "controls": [
+  {
+   "id": "P00",
+   "from": "I003",
+   "rule": "move_destination_mismatch",
+   "judge_input_sha256": "328109158261e03541c6edb910cdc7600024642ee5a19c388c2ac0e26945dad3",
+   "status": "valid",
+   "source": "answers_pos",
+   "verdict": "real",
+   "stale_sources": [],
+   "sheet_id": null
+  },
+  {
+   "id": "P01",
+   "from": "I010",
+   "rule": "move_destination_mismatch",
+   "judge_input_sha256": "f92932f8756b71e6b63b69a67de009bb29270dc9639cc920bd8565cfb7e7bbc4",
+   "status": "valid",
+   "source": "answers_pos",
+   "verdict": "real",
+   "stale_sources": [],
+   "sheet_id": null
+  },
+  {
+   "id": "P02",
+   "from": "I020",
+   "rule": "move_destination_mismatch",
+   "judge_input_sha256": "e99e04fab267a19b59bc9a736a6e43b6f195ec8686001c78059621447a8d53e7",
+   "status": "valid",
+   "source": "answers_pos",
+   "verdict": "real",
+   "stale_sources": [],
+   "sheet_id": null
+  },
+  {
+   "id": "P03",
+   "from": "I028",
+   "rule": "move_destination_mismatch",
+   "judge_input_sha256": "71e5a37557b57cca7bc570ab0073b4b7326d49214c5f1e472fe83ec67e18fd43",
+   "status": "pending",
+   "source": null,
+   "verdict": null,
+   "stale_sources": [
+    "answers_pos"
+   ],
+   "sheet_id": "X01"
+  },
+  {
+   "id": "P04",
+   "from": "I029",
+   "rule": "move_destination_mismatch",
+   "judge_input_sha256": "8bc251c44c776cdfd409ffaefd6a494874af2c25b6c3abecb8330bc9f8100b28",
+   "status": "pending",
+   "source": null,
+   "verdict": null,
+   "stale_sources": [
+    "answers_pos"
+   ],
+   "sheet_id": "X02"
+  },
+  {
+   "id": "P05",
+   "from": "I030",
+   "rule": "move_destination_mismatch",
+   "judge_input_sha256": "c7bd4711a3944129d6d1c88067cff751ffdd146729aef604e799fd000eec68ed",
+   "status": "pending",
+   "source": null,
+   "verdict": null,
+   "stale_sources": [
+    "answers_pos"
+   ],
+   "sheet_id": "X03"
+  }
+ ]
+}
