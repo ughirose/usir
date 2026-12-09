@@ -147,3 +147,11 @@
 
 ## 2026-12-09 ビューア 場面注釈の半自動生成
 詳細: `docs/handoff/2026-12-09_viewer-annotation.md`、レポート `docs/handoff/2026-12-09_viewer_annotation_v1.md`
+
+---
+
+## 2026-12-09 判定結果（answers / results.json）の古い抜粋問題
+- 詳細・レポート: `docs/handoff/2026-12-09_answers_rejudge_v1.md`（Drive `Claude-Sync/inbox/2026-12-09_answers_rejudge_v1.md` と同内容）
+- `scripts/viewer/answers_rejudge.py`（status / apply）。現行の指摘文＋抜粋と同一入力への回答だけを有効とし、`<set>/results_current.json` に集計（式は aggregate.py と同一）。旧 answers/・results.json は変更なし。
+- 現状: measure 有効 48（answers 44、answers_A 4）・保留 55、measure_E 保留 38。保留 93 件は判定シート `rejudge_inherit/dedup_sheet_20261209.md` の 75 問に対応。
+- 未完了: 75 問の人手判定 → `rejudge_dedup.py apply` → `answers_rejudge.py apply --expanded ...`。
