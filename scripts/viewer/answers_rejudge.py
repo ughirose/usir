@@ -111,6 +111,19 @@ def _git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
 
 
+class ShallowHistory(RuntimeError):
+    pass
+
+
+def _answers_ref(path):
+    """Commit that last changed an answers folder. Needs full history: in a shallow clone (CI checkout depth 1)
+    git log answers the shallow tip, whose batches are the current ones, so stale answers would look valid."""
+    if _git("rev-parse", "--is-shallow-repository").strip() == "true":
+        raise ShallowHistory("shallow git history: the commit of the old answers cannot be found "
+                             "(run git fetch --unshallow, or check out with fetch-depth: 0)")
+    return _git("log", "-1", "--format=%h", "--", path).strip()
+
+
 def _rel(p):
     return p.relative_to(ROOT).as_posix()
 
@@ -129,7 +142,7 @@ def load_sources(name):
                     ans[a["id"]] = (a, a.get("judged_input_sha256"))
             provenance[ans_dir] = {"judged_input": "judged_input_sha256 recorded per answer (rejudge_dedup plan)"}
         else:
-            ref = _git("log", "-1", "--format=%h", "--", _rel(ad)).strip()
+            ref = _answers_ref(_rel(ad))
             seen = {}
             for f in _git("ls-tree", "--name-only", ref, _rel(d / batch_dir) + "/").split():
                 for it in json.loads(_git("show", f"{ref}:{f}"))["items"]:

@@ -68,8 +68,11 @@ jobs:
       run:
         working-directory: python
     steps:
+      # full history: answers_rejudge.py / pos_controls_rejudge.py read the batches as of the commit that last
+      # changed each answers folder (git log); a depth-1 clone makes every old answer look current
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           sparse-checkout: |
             /*
             !/data/

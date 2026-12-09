@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from answers_rejudge import OUT, V, _git, _rel, resolve  # noqa: E402
+from answers_rejudge import OUT, V, _answers_ref, _git, _rel, resolve  # noqa: E402
 from rejudge_dedup import FENCE, VERDICTS, judge_input_sha  # noqa: E402
 from rejudge_inherit import excerpt_fingerprint, normalize  # noqa: E402
 
@@ -75,7 +75,7 @@ def load():
                     ans[a["id"]] = (a, a.get("judged_input_sha256"))
             provenance[ans_dir] = {"judged_input": "judged_input_sha256 recorded per answer at apply"}
         else:
-            ref = _git("log", "-1", "--format=%h", "--", _rel(ad)).strip()
+            ref = _answers_ref(_rel(ad))
             seen = {}
             for f in _git("ls-tree", "--name-only", ref, _rel(M / batch_dir) + "/").split():
                 for it in json.loads(_git("show", f"{ref}:{f}"))["items"]:

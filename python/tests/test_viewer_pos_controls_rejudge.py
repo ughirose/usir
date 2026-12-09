@@ -59,3 +59,12 @@ def test_real_data_status_old_answers_valid_only_where_input_unchanged():
         "P00": "valid", "P01": "valid", "P02": "valid", "P03": "pending", "P04": "pending", "P05": "pending"}
     assert all(res[i]["answer"]["verdict"] == "real" for i in ("P00", "P01", "P02"))
     assert all(res[i]["stale_sources"] == ["answers_pos"] for i in ("P03", "P04", "P05"))
+
+
+def test_shallow_history_is_refused_not_read_as_current(monkeypatch):
+    """CI checkout depth 1: git log would answer the shallow tip and make every old answer look valid."""
+    import answers_rejudge as ar
+    real = ar._git
+    monkeypatch.setattr(ar, "_git", lambda *a: "true\n" if a[:2] == ("rev-parse", "--is-shallow-repository") else real(*a))
+    with pytest.raises(ar.ShallowHistory, match="shallow"):
+        pc.load()
