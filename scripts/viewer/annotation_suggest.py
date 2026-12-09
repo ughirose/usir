@@ -36,7 +36,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v2"
+VERSION = "annotation_suggest.v3"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -120,6 +120,19 @@ NOT_ACTUAL = re.compile(
     r"|こと(?:が|も|は)(?:あ|な)|ものだ|ものであ|とか")
 CLAUSE_END = re.compile(r"[、，,。！？!?」』\n]")
 CLAUSE_SEP = re.compile(r"[、，,]")
+# v3 (2026-12-09): habitual and figurative moves are not events of the scene.
+# - a habit adverb (いつも・しばしば …, not いつもの) in the clause before the place with no verb between them
+#   (いつも奥へ這入る; not いつも取り次いでくれている電話室へ)
+# - ては・ことが多い・のが常 right after the verb; a conditional と followed by a habit adverb (はいると、いつも)
+# - こと(が|も) + habit adverb + ある, or ことが多い, later in the sentence (入って…食べることもたびたびあった)
+# - a simile right after the verb (往ったような・入ったように・来ているような)
+HABIT_WORDS = r"いつも(?!の)|毎[日朝晩夜年週月度]|時々|時時|ときどき|しばしば|屡|たびたび|度々|度度|常に|いつでも|折々|折折|きまって|決って"
+HABIT_BEFORE = re.compile(HABIT_WORDS)
+HABIT_GAP_VERB = re.compile(f"[てで]|[るたいだ][{KANJI}{KATA}]")
+HABIT_TAIL = re.compile(r"^(?:っ|い|ん)?[てで]は|こと(?:が|も)多|のが(?:常|例|習)")
+HABIT_AFTER_COND = re.compile(f"[るうくつむぶすぐ]と[、，,]?(?:{HABIT_WORDS})")
+HABIT_SENT = re.compile(f"こと(?:が|も)(?:(?:{HABIT_WORDS})(?:あ|多)|多)")
+SIMILE_TAIL = re.compile(r"^[^、。]{0,5}?(?:よう[なにだで]|やう[なにだで]|如|ごと[くき]|みたい)")
 
 
 def scene_texts(text: str, scenes: list) -> list[tuple[int, str]]:
@@ -355,12 +368,32 @@ SUBJECT_MARK = re.compile("(?:は|が|も)")
 TOPIC = re.compile(f"[{KANJI}{KATA}]+(?:は|が)")  # 船は … a non-person topic; no default narrator subject
 
 
-def not_actual(s: str, end: int) -> bool:
+def _tail(s: str, end: int) -> str:
     t = s[end:end + 16]
     z = CLAUSE_END.search(t)
     t = t[:z.start()] if z else t
-    t = "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in t)  # 往ッた → 往った
-    return bool(NOT_ACTUAL.search(t))
+    return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in t)  # 往ッた → 往った
+
+
+def not_actual(s: str, end: int) -> bool:
+    return bool(NOT_ACTUAL.search(_tail(s, end)))
+
+
+def habitual_or_figurative(s: str, a: int, start: int, end: int) -> bool:
+    """v3: a habit (いつも奥へ這入る・行っては・はいると、いつも) or a simile (往ったような), not an event of the scene.
+    a = sentence start, start = place start, end = end of the verb match."""
+    c0 = max([a] + [x.end() for x in CLAUSE_SEP.finditer(s, a, start)])
+    for h in HABIT_BEFORE.finditer(s, c0, start):
+        if not HABIT_GAP_VERB.search(s[h.end():start]):
+            return True
+    t = _tail(s, end)
+    if HABIT_TAIL.search(t) or SIMILE_TAIL.search(t):
+        return True
+    k = re.match("[ぁ-ゖ]*", s[end:end + 16]).end()
+    if k and HABIT_AFTER_COND.match(s, end + k - 2 if k >= 2 else end + k - 1):
+        return True  # はいると、いつも …
+    z = SENT_END.search(s, end)
+    return bool(HABIT_SENT.search(s, end, z.start() if z else len(s)))
 
 
 def _trim_place(p: str) -> str:
@@ -413,6 +446,8 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                     continue  # quoted speech; 行こう・帰れ・行くつもり・行かない …
                 # sentence that holds the match; the subject is the last person marked with は／が／も before the place
                 a = max((x.end() for x in SENT_END.finditer(s, 0, m.start())), default=0)
+                if habitual_or_figurative(s, a, m.start(1), m.end()):
+                    continue  # いつも奥へ這入る・行っては・往ったような …
                 subj = None
                 for ma, mb, key in mentions:
                     if a <= ma and mb <= m.start(1) and SUBJECT_MARK.match(s, mb):
