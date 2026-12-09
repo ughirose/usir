@@ -120,3 +120,8 @@
 
 ## 2026-12-08 ビューア見本HTMLの更新
 詳細: `docs/handoff/2026-12-08_viewer-sample-html.md`
+
+---
+
+## 2026-12-09 ビューア常用化 通し実地検証
+詳細: `docs/handoff/2026-12-09_viewer-daily-use.md`、レポート `docs/handoff/2026-12-09_viewer_daily_use_v1.md`

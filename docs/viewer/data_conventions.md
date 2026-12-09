@@ -24,6 +24,12 @@
 
 ## 4. 公開テキストで試す時
 - 公開テキスト（青空文庫など）だけを使う。未公開の原稿は、このリポジトリに置かない。
+- 内蔵 9 作品以外を開く手順（2026-12-09 に『初恋』『薤露行』『仮装人物』で実施。取り込み用のコマンドは無く、手作業）:
+  1. 作業用フォルダ `<root>/<作品ID>/` を作り、本文を `text.txt` として置く（青空文庫の整形済みテキスト。改行は CRLF のままでよい）。
+  2. 空の人物リスト `[]` を書いたファイルを用意し、`nishiki diagnose text.txt --format json --scene-split auto --characters <空の人物リスト> > diagnose.json` を実行する。`--characters` を付けないと `nishiki.diagnose/2` になり、ビューアが要る `span_candidates` が出ない。
+  3. 同じフォルダに `annotations.json` と `characters.json` を、どちらも中身 `[]` で置く（場面注釈なし。物語構造タブの登場人物・移動は空になる）。
+  4. `python scripts/viewer/viewer_cli.py serve <作品ID> --data-root <root>` で開く。`<root>/<作品ID>/characters.yaml` が無ければ空の台帳が作られ、編集タブから人物・伏線・設定項目を登録できる。
+- 内蔵 9 作品以外は、ページ見出しが作品 ID になる（`build_viewer.TITLES` に無いため）。
 
 ## 5. 場面番号の基数と見本HTML
 - 画面（ビューア、設定台帳、影響タブ）の場面番号は 1 始まり。
