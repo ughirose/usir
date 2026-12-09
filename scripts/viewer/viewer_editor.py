@@ -49,7 +49,7 @@ EDITOR_SECTION = """<section id="s4"><p class="note">作家登録の設定台帳
 <div id="an-grid" class="ed-grid" style="display:none"><div class="ed-list"><p class="note" style="margin:0 0 8px">機械抽出の候補を確かめて確定します。確定した内容だけを台帳の sceneAnnotations に書き、物語構造タブに「作者確定」として出します。</p>
 <div class="ed-add"><button type="button" id="an-bulk" class="ed-btn" onclick="anBulk()">登場人物の候補を一括確定</button></div>
 <div class="ed-field"><input id="an-q" type="search" placeholder="場面番号・本文・名前で絞り込み" oninput="anList()" aria-label="場面注釈の絞り込み"></div>
-<label class="an-ck" style="font-size:.85rem;margin:0 0 6px"><input id="an-open" type="checkbox" onchange="anList()"> 未確定の場面だけ</label><div id="an-items"></div></div>
+<label class="an-ck" style="font-size:.85rem;margin:0 0 6px"><input id="an-open" type="checkbox" onchange="anList()"> 作業が残る場面だけ</label><div id="an-items"></div></div>
 <form id="an-form" class="ed-form" onsubmit="return anSave(event)"><p class="note">左の一覧から人物の候補か場面を選んでください。</p></form></div>
 <div id="ed-grid" class="ed-grid"><div class="ed-list"><div class="ed-add"><button type="button" class="ed-btn" onclick="edNew('character')">＋人物</button><button type="button" class="ed-btn" onclick="edNew('foreshadowing')">＋伏線</button><button type="button" class="ed-btn" onclick="edNew('entry')">＋設定項目</button></div>
 <div class="ed-field"><input id="ed-q" type="search" placeholder="名前・idで絞り込み" oninput="edList()" aria-label="絞り込み"></div><div id="ed-items"></div></div>
@@ -127,17 +127,18 @@ function anConfIds(){var o={};anConf().forEach(function(c){o[c.id]=c.name;});ret
 function anPerson(k){for(var i=0;i<AN.people.length;i++)if(AN.people[i].key===k)return AN.people[i];return null;}
 function anAuth(n){var a=ED.sceneAnnotations||[];for(var i=0;i<a.length;i++)if(a[i].scene===n)return a[i];return null;}
 function anDone(n){var a=anAuth(n);return !!(a&&('present' in a)&&('moves' in a));}
+function anPending(s){var a=anAuth(s.n)||{};return !('present' in a)||(!('moves' in a)&&s.moves.length>0);}
 function anCandPresent(s){var ok=anConfIds();return s.present.filter(function(k){return ok[k]!==undefined;});}
 function anSub(s){var a=anAuth(s.n);if(anDone(s.n))return '確定済み（登場'+(a.present||[]).length+'人・移動'+(a.moves||[]).length+'件）';
 var t=[];if(a)t.push(('present' in a)?'登場人物は確定済み':'移動は確定済み');if(s.machine)t.push('機械注釈あり');
-t.push('候補 登場'+anCandPresent(s).length+'人・移動'+s.moves.length+'件');return t.join('・');}
+if(a&&('present' in a)&&!s.moves.length)t.push('移動の候補なし');else t.push('候補 登場'+anCandPresent(s).length+'人・移動'+s.moves.length+'件');return t.join('・');}
 function anItem(kind,id,title,sub){var on=anCur&&anCur.kind===kind&&anCur.id===id;
 return '<button type="button" class="ed-item'+(on?' on':'')+'" data-kind="'+kind+'" data-id="'+h(id)+'" onclick="anOpen(this.dataset.kind,this.dataset.id)">'+h(title)+'<small>'+h(sub)+'</small></button>';}
 function anList(){var q=(document.getElementById('an-q').value||'').trim(),only=document.getElementById('an-open').checked;
 var cands=AN.people.filter(function(p){return !p.confirmed;});var a='<h3>人物の候補（機械抽出 '+cands.length+'件）</h3>',k=0;
 cands.forEach(function(p){if(q&&p.name.indexOf(q)<0&&p.aliases.join(' ').indexOf(q)<0)return;k++;a+=anItem('p',p.key,p.name,'言及'+p.count+'回・'+p.scenes+'場面');});
 if(!k)a+='<p class="note">'+(cands.length?'絞り込みに合う候補はありません。':'候補はありません（台帳に登録済みか却下済みの名前は出しません）。')+'</p>';
-var b='<h3>場面（'+AN.scenes.length+'）</h3>';AN.scenes.forEach(function(s){if(only&&anDone(s.n))return;
+var b='<h3>場面（'+AN.scenes.length+'）</h3>';AN.scenes.forEach(function(s){if(only&&!anPending(s))return;
 if(q&&String(s.n)!==q&&s.head.indexOf(q)<0)return;b+=anItem('s',String(s.n),'場面'+s.n+'　'+s.head.slice(0,16),anSub(s));});
 document.getElementById('an-items').innerHTML=a+b;}
 function anOpen(kind,id){anCur={kind:kind,id:id};anArm='';if(kind==='p')anOpenPerson(anPerson(id));else anOpenScene(Number(id));anList();
@@ -177,12 +178,12 @@ f+='<div class="ed-field"><label>移動<span class="hint">'+(('moves' in au)?'�
 f+=anActions('この場面の注釈を確定',(anAuth(n)?'<button type="button" id="an-del" class="ed-btn" onclick="anUnset()"'+(ED_ONLINE?'':' disabled')+'>確定を取り消す</button>':''));
 document.getElementById('an-form').innerHTML=f;}
 function anStay(next){try{sessionStorage.setItem('edMode','ann');sessionStorage.setItem('anOpen',next||(anCur?anCur.kind+':'+anCur.id:''));}catch(e){}}
-function anNext(n){for(var i=n;i<AN.scenes.length;i++)if(!anDone(AN.scenes[i].n)&&AN.scenes[i].n!==n)return 's:'+AN.scenes[i].n;return 's:'+n;}
+function anNext(n){for(var i=n;i<AN.scenes.length;i++)if(anPending(AN.scenes[i])&&AN.scenes[i].n!==n)return 's:'+AN.scenes[i].n;return 's:'+n;}
 function anSave(ev){ev.preventDefault();if(!anCur)return false;
 if(anCur.kind==='p'){var op=anPersonOp('confirmed');anStay('');edPost(op,'登録しました：'+op.fields.name+'（'+op.fields.id+'）。場面ごとの登場人物の候補に加わります。');return false;}
 var n=Number(anCur.id),pres=[],mv=[];document.querySelectorAll('#an-form input[name="an-p"]:checked').forEach(function(x){pres.push(x.value);});
 document.querySelectorAll('#an-moves .an-mv').forEach(function(r){if(!r.querySelector('.an-on').checked)return;mv.push({subject:r.querySelector('.an-subj').value||null,kind:r.querySelector('.an-kind').value,place:r.querySelector('.an-place').value});});
-anStay(anNext(n));edPost({op:'upsert',kind:'scene',id:n,fields:{present:pres,moves:mv}},'場面'+n+'の注釈を確定しました（登場'+pres.length+'人・移動'+mv.length+'件）。次の未確定の場面を開いています。');return false;}
+anStay(anNext(n));edPost({op:'upsert',kind:'scene',id:n,fields:{present:pres,moves:mv}},'場面'+n+'の注釈を確定しました（登場'+pres.length+'人・移動'+mv.length+'件）。作業が残る次の場面を開いています。');return false;}
 function anUnset(){var n=Number(anCur.id),b=document.getElementById('an-del');if(anArm!=='del'){anArm='del';b.textContent='もう一度押すと取り消します';return;}
 anStay();edPost({op:'delete',kind:'scene',id:n},'場面'+n+'の確定を取り消しました（機械抽出の候補の表示に戻ります）。');}
 function anBulk(){var ops=[];AN.scenes.forEach(function(s){var a=anAuth(s.n);if((a&&('present' in a))||s.machine)return;var p=anCandPresent(s);if(p.length)ops.push({op:'upsert',kind:'scene',id:s.n,fields:{present:p}});});

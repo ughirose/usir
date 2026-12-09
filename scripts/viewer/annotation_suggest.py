@@ -57,7 +57,7 @@ COMMON_WITH_GIVEN_END = set("""
 優美 賛美 審美 褒美 華美 甘美 英雄 雌雄 動作 工作 名作 発作 創作 製作 傑作 制作 小作 造作 所作 操作 合作 著作 耕作 無作
 構造 製造 木造 改造 創造 人造 若造 目次 順次 取次 途次 政治 明治 退治 自治 統治 湯治 療治 全治 門松 弾丸
 公平 不平 太平 水平 地平 泰平 工夫 丈夫 人夫 車夫 農夫 漁夫 坑夫 水夫 情夫 鉱夫 大丈夫 知恵 恩恵 智恵
-玉子 浮世 現世 来世 前世 後世 当世 処世 出世 時世 治世 渡世 線香 芳香 一世 二世 中世 近世 辞世 万世 遺作
+玉子 無造作 浮世 現世 来世 前世 後世 当世 処世 出世 時世 治世 渡世 線香 芳香 一世 二世 中世 近世 辞世 万世 遺作
 """.split())
 SPEECH_VERBS = "言云答叫訊尋問呟囁怒笑聞呼返"
 # Words that take an honorific but are not a person of the story (generic expressions).
@@ -76,15 +76,20 @@ NOT_PLACE = {
     "容易", "散歩", "買物", "買い物", "見物", "食事", "相談", "挨拶", "用事", "見舞", "迎え", "気持", "女", "男", "子",
 }
 # A verb stem must be followed by kana (okurigana); transitive forms (入れる・上げる・戻す …) and 行う are excluded.
-MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?!せ|け)|参|移(?!し|さ)|出かけ|出掛|出懸|上(?!げ)|登|降(?!ろ)"
-                 r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|走|急|入(?!れ)|這入)(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
-MOVE_TO_VERBS_HE = r"(?:向(?!け)(?=[ぁ-ん]))"  # 向かう counts only with へ (Xに向って is facing)
-MOVE_FROM_VERBS = r"(?:(?:出(?!し|さ|す|せ)|発|去|離(?!し|さ)|立ち去)(?=[ぁ-ん])|後にし)"
+MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?!せ|け)|参(?!っ|ら|り|る)|移(?!し|さ)|出かけ|出掛|出懸|上(?=が)|登|降(?!ろ)"
+                 r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|急|入(?!れ)|這入)(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
+# With へ only: 向かう (Xに向って is facing), 上る (食膳に上る), 走る (思想に走る), 参る as 「参った」 (疲れて参った).
+MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参)(?=[ぁ-ん]))"
+# Place words that are not places: times / periods, adjectival -的, a person with an honorific.
+NOT_PLACE_END = ("期", "季", "節", "的", "先生", "さん", "様", "君", "見学", "時代")
+SCHOOL = ("学校", "大学", "学院", "女学校", "中学")  # Xを出る = to graduate
+MOVE_FROM_VERBS = r"(?:(?:出(?!し|さ|す|せ)|発(?=[っちつた])|去|離(?!し|さ)|立ち去)(?=[ぁ-ん])|後にし)"  # 発つ, not 発する
 # Time words that the kanji run before a place may carry (その夜家へ帰る → 家).
 TIME_PREFIX = ("今夜", "今朝", "今日", "昨夜", "昨日", "明日", "翌日", "当日", "翌朝", "今", "夜", "朝", "昼", "晩", "後", "再", "又", "皆", "一同", "時々", "前")
+TIME_LIKE = TIME_PREFIX + ("時", "瞬間", "日", "際", "頃", "途端", "度")
 COUNTER_WORD = re.compile(r"[一二三四五六七八九十百千幾何数]+[度回人日時年月間通遍杯枚本]$")  # 一度・二人 …
 SENT_END = re.compile(r"[。！？!?」』\n]")
-MAX_PERSON_CANDIDATES = 30
+MAX_PERSON_CANDIDATES = 60
 MAX_MOVES_PER_SCENE = 6
 
 
@@ -127,6 +132,8 @@ def person_candidates(text: str, known: set[str] | None = None) -> list[dict]:
             continue
         if len(w) == 1 and re.match(f"[{KANJI}]", w) and suf in ("様", "君", "氏", "殿"):
             continue  # 左様・同君 … single kanji + kanji honorific is usually a compound word
+        if suf == "様" and w[-1] in NOT_PERSON:
+            continue  # 模様・有様 at the end of a longer kanji run (恋愛模様 …)
         forms[w][w + suf] += 1
         rule[w].add("honorific")
     # R2 role nouns used as a subject / addressee
@@ -154,8 +161,9 @@ def person_candidates(text: str, known: set[str] | None = None) -> list[dict]:
     # R5 kanji word with a given-name ending, followed by a particle
     for m in re.finditer(f"(?<![{KANJI}])([{KANJI}]{{2,4}})(?=[はがのもとにを、])", text):
         w = m.group(1)
-        if w in COMMON_WITH_GIVEN_END or not w.endswith(GIVEN_END) or re.match("[一二三四五六七八九十百千幾何]", w):
-            continue
+        if (not w.endswith(GIVEN_END) or any(w.endswith(c) for c in COMMON_WITH_GIVEN_END)
+                or re.match("[一二三四五六七八九十百千幾何]", w)):
+            continue  # 様子・段梯子 … end with a common word
         forms[w][w] += 1
         rule[w].add("name_form")
     # 爺 (from 爺さん) and the role noun 爺さん are one person
@@ -167,9 +175,12 @@ def person_candidates(text: str, known: set[str] | None = None) -> list[dict]:
                 rule[stem] |= rule.pop(w)
                 break
     out = []
+    stems = known | set(forms)
     for w, c in forms.items():
         if w in known or any(w + s in known for s in HONORIFICS):
             continue
+        if any(w.startswith(t) and w[len(t):] in stems and len(w) - len(t) >= 2 for t in TIME_LIKE):
+            continue  # その時葉子は → 時葉子 (a time word stuck to a known name)
         rules = rule[w]
         n = sum(c.values())
         need = 3 if rules <= {"role", "katakana", "name_form"} else 2
@@ -186,9 +197,11 @@ def person_candidates(text: str, known: set[str] | None = None) -> list[dict]:
         total = len(mention_spans(text, display, aliases))
         out.append({"name": display, "aliases": aliases, "evidence": sorted(rules), "count": max(total, n)})
     out.sort(key=lambda x: (-x["count"], x["name"]))
-    # お雪 and 雪 → keep the form with お／御
+    # お雪 and 雪 → keep the form with お／御; その時葉子は → 時葉子 is dropped when 葉子 is a much more frequent candidate
     names = {x["name"] for x in out}
-    out = [x for x in out if ("お" + x["name"]) not in names and ("御" + x["name"]) not in names]
+    count = {x["name"]: x["count"] for x in out}
+    out = [x for x in out if ("お" + x["name"]) not in names and ("御" + x["name"]) not in names
+           and not any(x["name"].endswith(v) and x["name"] != v and len(v) >= 2 and count[v] >= 3 * x["count"] for v in names)]
     return out[:MAX_PERSON_CANDIDATES]
 
 
@@ -263,16 +276,18 @@ def _trim_place(p: str) -> str:
 
 def _place_ok(p: str, particle: str) -> bool:
     core = p.split("の")[-1]
-    if core.endswith("生活"):
-        return False  # 新生活に入る …
+    if core.endswith("生活") or core.endswith(NOT_PLACE_END):
+        return False  # 新生活に入る・梅雨期に入る・先生に来て …
+    if particle == "を" and core.endswith(SCHOOL):
+        return False  # 学校を出る (graduate)
     if "何" in p or re.match("[ァィゥェォッャュョヮー]", p) or re.fullmatch(f"[{KATA}]", core):
         return False
     if core in NOT_PLACE or p in NOT_PLACE:
         return False
     if re.fullmatch(f"[{KANJI}]", core) and particle != "へ":
         return False  # 見に行く・気に入る … a single kanji before に is rarely a place
-    if re.fullmatch(r"[一二三四五六七八九十百千〇0-9０-９]+[^\s]?", core):
-        return False  # 二時に来る …
+    if re.fullmatch(r"[一二三四五六七八九十百千〇0-9０-９]+[時日月年度回人つ個本分歳才里町間]?", core):
+        return False  # 二時に来る … (二階 is a place)
     return True
 
 

@@ -36,7 +36,7 @@
 - コマンドが行う内容（手作業でも同じ結果になる。2026-12-09 に『初恋』『薤露行』『仮装人物』で、手作業とコマンドの `text.txt`・`diagnose.json` がバイト単位で一致することを確認）:
   1. `<root>/<作品ID>/text.txt` に本文を置く。
   2. 中身 `[]` の `characters.json` を渡して `nishiki diagnose text.txt --format json --scene-split auto --characters characters.json` を実行し、出力をそのまま `diagnose.json` にする。`--characters` を付けないと `nishiki.diagnose/2` になり、ビューアが要る `span_candidates` が出ない（コマンドは `/3` 以外を受け付けない）。
-  3. `annotations.json` と `characters.json` を、どちらも中身 `[]` で置く（場面注釈なし。物語構造タブの登場人物・移動は空になる）。
+  3. `annotations.json` と `characters.json` を、どちらも中身 `[]` で置く（場面注釈なし。物語構造タブの登場人物・移動には機械抽出の候補を出し、編集タブで確定する。§6）。
   4. `serve <作品ID> --data-root <root>` で開く。`characters.yaml` が無ければ空の台帳が作られ、編集タブから人物・伏線・設定項目を登録できる。
 - ページ見出しは `<作品フォルダ>/title.txt` の1行目、無ければ `build_viewer.TITLES`（内蔵作品）、どちらも無ければ作品 ID の順で決まる（2026-12-09）。題名を後から変える時は `title.txt` を書き換えて開き直す。
 
@@ -47,3 +47,26 @@
 - 現行の見本は `sample_nihyakutoka_v4_foreshadowing.html`。テストが現行出力との全体一致を確認する。表示を変えた時は次で作り直す（改行は LF）。
   `python scripts/viewer/build_viewer.py 000148_000751 docs/viewer/sample_nihyakutoka_v4_foreshadowing.html --ledger docs/viewer/sample_nihyakutoka_ledger.yaml --stale-scenes 5`
 - `sample_nihyakutoka.html`、`_v2`、`_v3` は作成当時の記録で、更新しない。指摘タブの指摘文・抜粋ラベルは 0 始まりのまま。
+
+## 6. 場面注釈（登場人物・移動）の半自動入力（2026-12-09）
+- 取り込んだ作品には場面注釈（`annotations.json`）が無く、物語構造タブの登場人物・移動は空になる。代わりに、本文から機械抽出した候補を表示し、作者が編集タブで確かめて確定する。
+- 候補（`scripts/viewer/annotation_suggest.py`）は本文の表層パターンだけで作る（作品固有の語・外部辞書は使わない）。表示するたびに本文と台帳から作り直し、ファイルには保存しない。
+  - 人物の候補: 敬称付きの呼び方（さん・様・君…）、続柄・役割の語（母・女中…）の主語、発話の主語（「…」と X は言った）、片仮名の主語、人名の形の漢字語（…子・…吉・…衛門）。台帳にある名前・別名（状態を問わない。却下も含む）は候補に出さない。最大 60 件。
+  - 登場の候補: 場面の本文に名前・別名が出る人物（言及であり、その場にいるとは限らない）。1 字の名は敬称付きの形だけで照合する。
+  - 移動の候補: 同じ文の「場所へ行く／に着く／を出る」。人物は、場所より前で「は／が／も」の付いた最後の人物。無ければ人物未定。
+- 確定した注釈は、serve で開いた台帳 YAML の `sceneAnnotations` に書く（原稿・`annotations.json`・`diagnose.json` には書かない）。
+  ```yaml
+  sceneAnnotations:
+    - scene: 3            # 画面と同じ 1 始まり
+      present: [p01, p02] # 確定（confirmed）の人物 id。空リストは「登場人物なし」と確定した意味
+      moves:              # 空リストは「移動なし」と確定した意味
+        - subject: p01    # 省略は人物未定
+          kind: to        # to = 行き先、from = 出た場所
+          place: 江戸      # 40 字以内、改行・制御文字なし
+  ```
+  - `present` と `moves` は別々に確定できる。キーが無い部分は未確認として、候補を表示し続ける。
+  - 人物を削除すると、その人物を場面注釈から外す（保存結果に注意として表示）。確定以外にした人物は台帳に残るが、閲覧タブには出さない。
+- 物語構造タブでの優先順位（場面ごと・部分ごと）: 台帳の `sceneAnnotations`（「作者確定」と表示）→ `annotations.json`（内蔵作品の機械注釈。従来どおりの表示）→ 機械抽出の候補（`候補` 印と「機械抽出（未確認）」を付ける。`annotations.json` がある場面には出さない）。
+- 編集タブ「場面注釈（登場人物・移動）」の操作: 人物候補の登録・却下、場面ごとの登場人物のチェックと移動の採用・修正・追加、「登場人物の候補を一括確定」（確定した人物の名前が出る未確定の場面だけ。移動は確定しない）、確定の取り消し。
+- 候補を JSON で見る: `python scripts/viewer/viewer_cli.py suggest <作品ID> --data-root <root> [--ledger <台帳>] [--out <file>]`（読み取りのみ）。
+- 診断（`diagnose.json`）・指摘の確定／候補／観察・較正値・閾値・判定ロジックは場面注釈に関係しない（注釈を確定しても指摘の件数は変わらない）。

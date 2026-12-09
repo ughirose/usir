@@ -81,6 +81,8 @@ def test_known_names_are_not_proposed_again():
     t = "お雪さんが来た。お雪さんは笑った。秀さんが来た。秀さんは笑った。秀さんの声。"
     names = {c["name"] for c in A.person_candidates(t, known={"お雪", "秀さん"})}
     assert names == set()
+    t = "その時葉子は来た。その時葉子は笑った。その時葉子が見た。瞬間葉子は。瞬間葉子が。瞬間葉子の。"
+    assert {c["name"] for c in A.person_candidates(t, known={"葉子"})} == set()
 
 
 def test_mentions_respect_word_boundaries():
@@ -99,6 +101,8 @@ def test_move_candidates_and_exclusions():
     s = [(0, "時分にはいろいろあった。叔父に向って言った。娘のいる座敷へ往った。気に入った。その夜家へ帰った。庸三に寄り添った。新生活に入った。")]
     got = [(m["place"], m["subject"]) for m in A.moves(s, [{"key": "y", "name": "庸三", "aliases": []}, {"key": "m", "name": "娘", "aliases": []}])[0]]
     assert got == [("座敷", None), ("家", None)]  # 娘の is not a subject; 時分には・向って・気に入る・人・生活 are not moves
+    s = [(0, "学校を出て結婚した。先生にも来ていただく。梅雨期に入った。思想に走った。肉体的にも参った。食膳に上った。質問を発した。東京を発った。二階へ上った。")]
+    assert [(m["kind"], m["place"]) for m in A.moves(s, [])[0]] == [("from", "東京"), ("to", "二階")]
 
 
 def test_suggest_output_shape_on_bundled_text():
