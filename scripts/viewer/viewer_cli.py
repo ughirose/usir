@@ -3,6 +3,10 @@
 usage:
   python scripts/viewer/viewer_cli.py build <work_id> <out.html> [--ledger PATH] [--data-root DIR] [--stale-scenes N]
   python scripts/viewer/viewer_cli.py serve <work_id> [--ledger PATH] [--data-root DIR] [--stale-scenes N] [--port N] [--no-browser]
+  python scripts/viewer/viewer_cli.py import <text> --data-root DIR [--work ID] [--nishiki PATH] [--encoding ENC] [--force] [--serve]
+
+import: writes <data-root>/<work>/ (text.txt, diagnose.json from `nishiki diagnose`, empty annotations.json / characters.json)
+and checks that the page builds; with --serve it then starts serve on that work.
 
 serve: binds 127.0.0.1 only. GET / regenerates the page from the ledger file each time (editable=True).
 POST /api/ops applies edit operations (ledger_edit.apply_ops), writes the ledger back (previous file kept as
@@ -15,8 +19,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import shutil
+import subprocess
 import sys
+import tempfile
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -226,6 +234,129 @@ def make_server(work: str, ledger, data_root=None, port: int = 0, stale_scenes: 
     return srv
 
 
+class ImportFailed(Exception):
+    """A work could not be imported; the message is shown to the user as is (Japanese)."""
+
+
+IMPORT_FILES = ("text.txt", "diagnose.json", "annotations.json", "characters.json")
+DIAGNOSE_SCHEMA = "nishiki.diagnose/3"
+WORK_ID = re.compile(r"[^\W.][\w\-]*")
+
+
+def find_nishiki(explicit=None) -> str:
+    """--nishiki, then the NISHIKI_BIN environment variable (same name as scripts/sensor_runner), then `nishiki` on PATH."""
+    for c in (explicit, os.environ.get("NISHIKI_BIN")):
+        if c:
+            if Path(c).is_file():
+                return str(Path(c))
+            raise ImportFailed(f"nishiki が見つかりません: {c}")
+    found = shutil.which("nishiki")
+    if found:
+        return found
+    raise ImportFailed("nishiki が見つかりません。--nishiki <nishiki.exe のパス> を付けるか、環境変数 NISHIKI_BIN に設定してください")
+
+
+def run_diagnose(nishiki: str, text: Path, characters: Path, timeout: float) -> bytes:
+    """`nishiki diagnose` with an empty character list: --characters makes it emit nishiki.diagnose/3 (span_candidates)."""
+    cmd = [nishiki, "diagnose", str(text), "--format", "json", "--scene-split", "auto", "--characters", str(characters)]
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise ImportFailed(f"nishiki diagnose が {timeout:g} 秒で終わりませんでした") from None
+    except OSError as e:
+        raise ImportFailed(f"nishiki を起動できません: {e}") from None
+    if r.returncode != 0:
+        err = r.stderr.decode("utf-8", "replace").strip()[-500:]
+        raise ImportFailed(f"nishiki diagnose が失敗しました（終了コード {r.returncode}）: {err}")
+    return r.stdout
+
+
+def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", force=False, timeout=600.0) -> dict:
+    """Body text -> <data-root>/<work>/{text.txt, diagnose.json, annotations.json [], characters.json []}.
+
+    Replaces the four manual steps of docs/viewer/data_conventions.md §4. The diagnose output is stored as nishiki wrote it;
+    nothing is judged here. Files are made in a temporary folder under <data-root>, checked by building the page once,
+    and only then moved into place, so a failed import leaves the work folder as it was. characters.yaml (the author
+    ledger) is never written or removed. Existing data files are replaced only with force=True.
+    """
+    src = Path(text_path)
+    if not WORK_ID.fullmatch(work or ""):
+        raise ImportFailed(f"作品ID「{work}」は使えません（英数字・かな漢字・_・- だけ。先頭に . は不可）。--work で指定してください")
+    try:
+        raw = src.read_bytes()
+    except OSError as e:
+        raise ImportFailed(f"本文ファイルを読めません: {src}（{e.strerror or e}）") from None
+    try:
+        text = raw.decode(encoding)
+    except LookupError:
+        raise ImportFailed(f"文字コード {encoding} は使えません") from None
+    except UnicodeDecodeError:
+        raise ImportFailed(f"本文ファイルを {encoding} として読めません: {src}。"
+                           "Shift_JIS の青空文庫テキストなら --encoding cp932 を付けてください") from None
+    text = text.removeprefix("﻿")
+    if not text.strip():
+        raise ImportFailed(f"本文が空です: {src}")
+    root = Path(data_root)
+    dest = root / work
+    if not force:
+        present = [f for f in IMPORT_FILES if (dest / f).exists()]
+        if present:
+            raise ImportFailed(f"{dest} には取り込み済みのデータ（{'、'.join(present)}）があります。"
+                               "作り直す時は --force を付けてください（台帳 characters.yaml は残します）")
+    exe = find_nishiki(nishiki)
+    root.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".import-", dir=root))
+    try:
+        st = staging / work
+        st.mkdir()
+        (st / "text.txt").write_bytes(text.encode("utf-8"))
+        (st / "annotations.json").write_bytes(b"[]\n")
+        (st / "characters.json").write_bytes(b"[]\n")
+        out = run_diagnose(exe, st / "text.txt", st / "characters.json", timeout)
+        try:
+            diag = json.loads(out.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ImportFailed("nishiki diagnose の出力が JSON ではありません") from None
+        if not isinstance(diag, dict) or diag.get("schema") != DIAGNOSE_SCHEMA:
+            got = diag.get("schema") if isinstance(diag, dict) else type(diag).__name__
+            raise ImportFailed(f"nishiki diagnose の出力形式が {DIAGNOSE_SCHEMA} ではありません（{got}）")
+        if not diag.get("scenes") or "span_candidates" not in diag:
+            raise ImportFailed("nishiki diagnose の出力に場面（scenes）または span_candidates がありません")
+        (st / "diagnose.json").write_bytes(out)
+        data_before = build_viewer.build_items.DATA  # build() points this module global at its data root
+        try:
+            build_viewer.build(work, staging)  # the imported data must produce a page before it is put in place
+        except Exception as e:
+            raise ImportFailed(f"取り込んだデータから閲覧ページを作れません: {e}") from None
+        finally:
+            build_viewer.build_items.DATA = data_before
+        stats = dict(build_viewer.STATS.get(work, {}))
+        dest.mkdir(parents=True, exist_ok=True)
+        for f in IMPORT_FILES:
+            os.replace(st / f, dest / f)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    return {"work": work, "dir": dest, "scenes": len(diag["scenes"]), "schema": diag["schema"], "stats": stats,
+            "ledger_kept": (dest / "characters.yaml").exists()}
+
+
+def cmd_import(a) -> int:
+    work = a.work or Path(a.text).stem
+    try:
+        res = import_work(a.text, work, a.data_root, a.nishiki, a.encoding, a.force)
+    except ImportFailed as e:
+        print(f"取り込めません: {e}", file=sys.stderr, flush=True)
+        return 2
+    print(f"取り込みました: {res['dir']}（{res['scenes']} 場面、診断 {res['schema']}）", flush=True)
+    if res["ledger_kept"]:
+        print(f"既存の台帳はそのまま使います: {res['dir'] / 'characters.yaml'}", flush=True)
+    if not a.serve:
+        print(f'開く: python scripts/viewer/viewer_cli.py serve {work} --data-root "{a.data_root}"', flush=True)
+        return 0
+    return cmd_serve(argparse.Namespace(work=work, ledger=None, data_root=a.data_root, port=a.port,
+                                        stale_scenes=a.stale_scenes, show_pov_candidates=False, no_browser=a.no_browser))
+
+
 def cmd_build(a) -> int:
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -278,8 +409,19 @@ def main(argv=None) -> int:
     s = sub.add_parser("serve", parents=[common], help="generate, serve on 127.0.0.1 and open the editable viewer")
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--no-browser", action="store_true")
+    i = sub.add_parser("import", help="import a body text: run nishiki diagnose and write the work folder (then optionally serve)")
+    i.add_argument("text", help="body text file (Aozora-style plain text)")
+    i.add_argument("--work", default=None, help="work id = folder name (default: the text file name without extension)")
+    i.add_argument("--data-root", required=True, help="folder that holds the work folders (keep it outside the repository)")
+    i.add_argument("--nishiki", default=None, help="nishiki executable (default: NISHIKI_BIN, then nishiki on PATH)")
+    i.add_argument("--encoding", default="utf-8", help="text encoding of the input (e.g. cp932); text.txt is written as UTF-8")
+    i.add_argument("--force", action="store_true", help="replace data files already imported (characters.yaml is kept)")
+    i.add_argument("--serve", action="store_true", help="start serve right after importing")
+    i.add_argument("--port", type=int, default=8765)
+    i.add_argument("--no-browser", action="store_true")
+    i.add_argument("--stale-scenes", type=int, default=5)
     a = ap.parse_args(argv)
-    return cmd_build(a) if a.cmd == "build" else cmd_serve(a)
+    return {"build": cmd_build, "serve": cmd_serve, "import": cmd_import}[a.cmd](a)
 
 
 if __name__ == "__main__":

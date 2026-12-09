@@ -24,11 +24,19 @@
 
 ## 4. 公開テキストで試す時
 - 公開テキスト（青空文庫など）だけを使う。未公開の原稿は、このリポジトリに置かない。
-- 内蔵 9 作品以外を開く手順（2026-12-09 に『初恋』『薤露行』『仮装人物』で実施。取り込み用のコマンドは無く、手作業）:
-  1. 作業用フォルダ `<root>/<作品ID>/` を作り、本文を `text.txt` として置く（青空文庫の整形済みテキスト。改行は CRLF のままでよい）。
-  2. 空の人物リスト `[]` を書いたファイルを用意し、`nishiki diagnose text.txt --format json --scene-split auto --characters <空の人物リスト> > diagnose.json` を実行する。`--characters` を付けないと `nishiki.diagnose/2` になり、ビューアが要る `span_candidates` が出ない。
-  3. 同じフォルダに `annotations.json` と `characters.json` を、どちらも中身 `[]` で置く（場面注釈なし。物語構造タブの登場人物・移動は空になる）。
-  4. `python scripts/viewer/viewer_cli.py serve <作品ID> --data-root <root>` で開く。`<root>/<作品ID>/characters.yaml` が無ければ空の台帳が作られ、編集タブから人物・伏線・設定項目を登録できる。
+- 内蔵 9 作品以外を開く手順（取り込みコマンド、2026-12-09 追加）:
+  `python scripts/viewer/viewer_cli.py import <本文.txt> --data-root <root> [--work <作品ID>] [--nishiki <nishiki.exe>] [--encoding cp932] [--force] [--serve]`
+  - `<root>` はリポジトリの外に置く（本文を追跡対象に入れない）。作品 ID の既定は本文ファイル名（拡張子なし）。使える文字は英数字・かな漢字・`_`・`-`。
+  - nishiki は `--nishiki`、環境変数 `NISHIKI_BIN`、PATH 上の `nishiki` の順で探す。
+  - 本文は既定で UTF-8 として読む。Shift_JIS の青空文庫テキストは `--encoding cp932` を付ける。`text.txt` は UTF-8 で書く（先頭の BOM は外し、改行は元のまま）。
+  - 既に取り込んだ作品は `--force` を付けた時だけ作り直す。台帳 `characters.yaml` はどちらの場合も書き換えない。
+  - 一時フォルダで作って閲覧ページを一度生成できたら所定の場所へ移すので、失敗した時は作品フォルダが元のまま残る。失敗の理由は日本語で表示し、終了コード 2 で止まる。
+  - `--serve` を付けると取り込み後にそのまま `serve` で開く（`--port`・`--no-browser` も使える）。付けない時は開くための `serve` コマンドを表示する。
+- コマンドが行う内容（手作業でも同じ結果になる。2026-12-09 に『初恋』『薤露行』『仮装人物』で、手作業とコマンドの `text.txt`・`diagnose.json` がバイト単位で一致することを確認）:
+  1. `<root>/<作品ID>/text.txt` に本文を置く。
+  2. 中身 `[]` の `characters.json` を渡して `nishiki diagnose text.txt --format json --scene-split auto --characters characters.json` を実行し、出力をそのまま `diagnose.json` にする。`--characters` を付けないと `nishiki.diagnose/2` になり、ビューアが要る `span_candidates` が出ない（コマンドは `/3` 以外を受け付けない）。
+  3. `annotations.json` と `characters.json` を、どちらも中身 `[]` で置く（場面注釈なし。物語構造タブの登場人物・移動は空になる）。
+  4. `serve <作品ID> --data-root <root>` で開く。`characters.yaml` が無ければ空の台帳が作られ、編集タブから人物・伏線・設定項目を登録できる。
 - 内蔵 9 作品以外は、ページ見出しが作品 ID になる（`build_viewer.TITLES` に無いため）。
 
 ## 5. 場面番号の基数と見本HTML
