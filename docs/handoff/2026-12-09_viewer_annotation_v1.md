@@ -56,7 +56,7 @@
 - 新規 `python/tests/test_viewer_annotation.py`: 25件、すべて合格。
   - 対象: 抽出規則、除外、台帳の操作と検証、ページ表示の優先順位、編集用データ、serve 経由の保存往復、suggest コマンド。
   - このモジュールは origin/main に無いため、origin/main ではこのテストは動かない。
-- ハーネス（`scripts/harness.py test`）は rebase 前の 80de6be・891ac0a でいずれも 998 passed / 32 skipped（exit 0）。origin/main（28ee6ed）への rebase 後の結果は handoff に記す。TS の Vitest は node_modules が無いため飛ばされた（ハーネスの既存の挙動）。
+- ハーネス（`scripts/harness.py test`）は rebase 前の 80de6be・891ac0a でいずれも 998 passed / 32 skipped（exit 0）。origin/main（28ee6ed）への rebase 後は 1011 passed / 32 skipped（exit 0。増えた13件は取り込んだ再判定束ねのテスト）。TS の Vitest は node_modules が無いため飛ばされた（ハーネスの既存の挙動）。
 
 ### 3.2 内蔵9作品の不変
 - 9作品を origin/main と本ブランチで生成し、HTML と STATS が一致した（000148 は見本台帳付き）。
@@ -143,3 +143,10 @@
 - 改善の候補（未着手）:
   - 語り手を主語として扱う（台帳に「語り手」の印を設ける）。
   - 予定・命令の文末（〜う・〜たまえ・〜ことになる）を移動候補から外す。
+
+## 7. スクリーンショット（Drive `Claude-Sync/inbox/`、接頭辞 `2026-12-09_viewer_annotation_`）
+- `hatsukoi_01_candidates.png`: 編集タブの場面注釈モード。人物候補の一覧。
+- `hatsukoi_02_structure.png`: 物語構造タブ。作者確定の登場人物・移動（場面20）。
+- `hatsukoi_03_edit_390_light.png`: 幅 390 での場面一覧と注釈フォーム。
+- `kaso_03_edit_1280_dark.png`: ダーク配色の場面注釈フォーム（場面143、移動1件を採用）。
+- `kaso_02_structure.png`: 仮装人物の物語構造タブ（一括確定後）。
