@@ -14,6 +14,7 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       ledger `pronouns` (自分・私・彼 …) name a character in narration, and a character with a
                       first-person word is the narrator, the subject of a narration clause that names nobody
                       v3: not a habit (いつも奥へ這入る・行っては・はいると、いつも・ことが多い) or a simile (往ったような)
+                      v4: not 行かれなかった, 小学へはいった (enrolment), Xへ御礼に行く (purpose), 登るたび, 行われる, 不意に
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):

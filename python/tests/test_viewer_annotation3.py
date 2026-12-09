@@ -21,7 +21,7 @@ def _places(text):
 
 
 def test_version():
-    assert A.VERSION == "annotation_suggest.v3"
+    assert A.VERSION >= "annotation_suggest.v3"  # later versions keep the v3 rules
 
 
 @pytest.mark.parametrize("text", [
