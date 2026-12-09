@@ -15,6 +15,7 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       first-person word is the narrator, the subject of a narration clause that names nobody
                       v3: not a habit (いつも奥へ這入る・行っては・はいると、いつも・ことが多い) or a simile (往ったような)
                       v4: not 行かれなかった, 小学へはいった (enrolment), Xへ御礼に行く (purpose), 登るたび, 行われる, 不意に
+                      v5: not 帰ることに決めた・行くのを見合せ・帰る身・行く途中, 帰ったらいい, 帝大を出た (graduate)
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -38,7 +39,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v4"
+VERSION = "annotation_suggest.v5"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -92,7 +93,7 @@ MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う|わ|き渡|きわた)|往|来|帰(
 MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参)(?=[ぁ-ん]))"
 # Place words that are not places: times / periods, adjectival -的, a person with an honorific.
 NOT_PLACE_END = ("期", "季", "節", "的", "先生", "さん", "様", "君", "見学", "時代")
-SCHOOL = ("学校", "大学", "学院", "女学校", "中学")  # Xを出る = to graduate
+SCHOOL = ("学校", "大学", "学院", "女学校", "中学", "帝大", "東大", "早大", "京大", "文科", "法科", "医科", "理科", "工科", "学部", "師範")  # Xを出る = to graduate (v5: 帝大・文科 …)
 MOVE_FROM_VERBS = r"(?:(?:出(?!し|さ|す|せ)|発(?=[っちつた])|去|離(?!し|さ)|立ち去)(?=[ぁ-ん])|後にし)"  # 発つ, not 発する
 # Time words that the kanji run before a place may carry (その夜家へ帰る → 家).
 TIME_PREFIX = ("今夜", "今朝", "今日", "昨夜", "昨日", "明日", "翌日", "当日", "翌朝", "今", "夜", "朝", "昼", "晩", "後", "再", "又", "皆", "一同", "時々", "前")
@@ -123,6 +124,8 @@ NOT_ACTUAL = re.compile(
     r"|^[きぎしちにびみりい]?た(?:い|く(?!さ)|が[らりるっ])|てほし"
     r"|^[かがさたなばまらわこ]?(?:ない|なかっ|なく|ず|ぬ|ねば|なけれ)|^[きぎしちにびみりい]?ませ"
     r"|^[かがさたなばまらわこ]?れ(?:ない|なかっ|なく|ず|ぬ|ませ)|^られ(?:ない|なかっ|なく|ず|ぬ|ませ)"  # v4: 行かれなかった・来られない
+    r"|^[^、。てで]?[るくうつむぶすぐ](?:こと|の[をはも](?!見|待|眺|聞|認|感|知)|話|身|途中|道|国道)"  # v5: 帰ることに決めた・行くのを見合せ・帰る身
+    r"|たら(?:いい|よい|良い|好い)|^(?:っ|い|ん)?[てで]いたら"  # v5: 帰ったらいい・行っていたら
     r"|^[けげせてねべめれえ]ば|^っ?たらば|^[るくつむぶう]?なら|^(?:っ|い|ん)?[てで]も(?!ら|う)"
     r"|こと(?:が|も|は)(?:あ|な)|ものだ|ものであ|とか")
 CLAUSE_END = re.compile(r"[、，,。！？!?」』\n]")
