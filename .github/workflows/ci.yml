@@ -1,7 +1,7 @@
 name: CI
 
 # data/ is not checked out (sparse checkout). It holds evaluation sets and
-# texts that automated runs must not read; the 5 test files of python/tests/v5
+# texts that automated runs must not read; the 6 test files of python/tests/v5
 # that need it (data/ and the untracked data/aozora_cache/) are left out.
 on:
   push:
@@ -80,7 +80,8 @@ jobs:
           python-version: '3.12'
           enable-cache: true
 
-      # these 5 files read data/ (evaluation sets, data/aozora_cache/), which is not checked out
+      # these 6 files read data/ (evaluation sets, data/aozora_cache/; test_scene_splitter.py through
+      # the fixed path C:/dev/usir/data), which is not checked out
       - name: Test
         run: >-
           uv run --locked pytest -q -p no:cacheprovider
@@ -89,3 +90,4 @@ jobs:
           --ignore=tests/v5/test_b13_f17_ablation_and_sparsity.py
           --ignore=tests/v5/test_b14_eval_rule_v2.py
           --ignore=tests/v5/test_gate3a_scene_scale.py
+          --ignore=tests/v5/test_scene_splitter.py
