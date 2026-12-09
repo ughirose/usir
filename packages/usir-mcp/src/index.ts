@@ -27,6 +27,77 @@ import { classifyUsirPhase, getUsirClassifier } from './classifier.js';
 export * from './runtimeLoop.js';
 
 // =============================================================================
+// SHARED INPUT NORMALIZATION HELPERS
+// =============================================================================
+
+export interface ToolEqualizerGains {
+  flux?: number;
+  lattice?: number;
+  void?: number;
+  shock?: number;
+}
+
+export type EqualizerGainsInput = Partial<EqualizerGains> & ToolEqualizerGains;
+
+/**
+ * Normalizes equalizer gains from either tool-schema keys ({ flux, lattice, void, shock })
+ * or core EqualizerGains keys ({ alpha_flux, alpha_lattice, alpha_void, alpha_shock }),
+ * omitting undefined/non-finite entries so applyEqualizer preserves defaults without NaN.
+ */
+export function normalizeEqualizerGains(
+  gains?: EqualizerGainsInput
+): Partial<EqualizerGains> | undefined {
+  if (!gains || typeof gains !== 'object' || Array.isArray(gains)) {
+    return undefined;
+  }
+
+  const normalized: Partial<EqualizerGains> = {};
+  const flux = gains.alpha_flux ?? gains.flux;
+  const lattice = gains.alpha_lattice ?? gains.lattice;
+  const voidGain = gains.alpha_void ?? gains.void;
+  const shock = gains.alpha_shock ?? gains.shock;
+
+  if (typeof flux === 'number' && Number.isFinite(flux)) {
+    normalized.alpha_flux = flux;
+  }
+  if (typeof lattice === 'number' && Number.isFinite(lattice)) {
+    normalized.alpha_lattice = lattice;
+  }
+  if (typeof voidGain === 'number' && Number.isFinite(voidGain)) {
+    normalized.alpha_void = voidGain;
+  }
+  if (typeof shock === 'number' && Number.isFinite(shock)) {
+    normalized.alpha_shock = shock;
+  }
+
+  return Object.keys(normalized).length > 0 ? normalized : undefined;
+}
+
+/**
+ * Parses distill_genome input from a string array, JSON array of strings,
+ * or blank-line-separated paragraphs into normalized chunks.
+ */
+export function parseDistillGenomeInput(textOrChunks: string | string[]): string[] {
+  if (Array.isArray(textOrChunks)) {
+    return textOrChunks;
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(textOrChunks);
+    if (Array.isArray(parsed) && parsed.every((x): x is string => typeof x === 'string')) {
+      return parsed;
+    }
+  } catch {
+    // Use raw text paragraph splitting when input is not a JSON string array
+  }
+
+  return textOrChunks
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+}
+
+// =============================================================================
 // PROGRAMMATIC TOOL LOGIC
 // =============================================================================
 
@@ -150,7 +221,7 @@ export function diagnosePhase(input: DiagnosePhaseInput) {
 export interface SteerRewriteInput {
   text: string;
   targetPhase?: UsirPhase;
-  gains?: Partial<EqualizerGains>;
+  gains?: EqualizerGainsInput;
 }
 
 export function steerRewrite(input: SteerRewriteInput) {
@@ -190,8 +261,9 @@ export function steerRewrite(input: SteerRewriteInput) {
       : rewrittenPhase === targetPhase;
 
   // Optional: compute modulated q state if custom gains provided
-  const modulatedQ = input.gains
-    ? applyEqualizer(afterExtracted.q, input.gains)
+  const normalizedGains = normalizeEqualizerGains(input.gains);
+  const modulatedQ = normalizedGains
+    ? applyEqualizer(afterExtracted.q, normalizedGains)
     : afterExtracted.q;
 
   return {
@@ -256,12 +328,7 @@ export interface DistillGenomeInput {
 }
 
 export function distillGenome(input: DistillGenomeInput) {
-  const chunks: string[] = Array.isArray(input.textOrChunks)
-    ? input.textOrChunks
-    : input.textOrChunks
-        .split(/\n\n+/)
-        .map((p) => p.trim())
-        .filter((p) => p.length > 0);
+  const chunks = parseDistillGenomeInput(input.textOrChunks);
 
   const compiled = compileStyleGenomeToTierM(chunks, {
     genomeName: input.genomeName,
@@ -301,7 +368,7 @@ export function handleToolCall(toolName: string, args: Record<string, any>) {
       return steerRewrite({
         text: args.text,
         targetPhase: args.targetPhase,
-        gains: args.gains,
+        gains: normalizeEqualizerGains(args.gains),
       });
     }
     case 'analyze_trajectory': {
@@ -316,11 +383,16 @@ export function handleToolCall(toolName: string, args: Record<string, any>) {
     }
     case 'distill_genome': {
       const input = args.textOrChunks ?? args.text;
-      if (!input) {
+      const isValidString = typeof input === 'string' && input.trim().length > 0;
+      const isValidStringArray =
+        Array.isArray(input) &&
+        input.length > 0 &&
+        input.every((x): x is string => typeof x === 'string');
+      if (!isValidString && !isValidStringArray) {
         throw new Error('distill_genome requires "textOrChunks" or "text".');
       }
       return distillGenome({
-        textOrChunks: input,
+        textOrChunks: parseDistillGenomeInput(input),
         genomeName: args.genomeName,
       });
     }
@@ -483,14 +555,7 @@ export function createUsirMcpServer(): McpServer {
       const res = steerRewrite({
         text,
         targetPhase: targetPhase as UsirPhase | undefined,
-        gains: gains
-          ? {
-              alpha_flux: gains.flux,
-              alpha_lattice: gains.lattice,
-              alpha_void: gains.void,
-              alpha_shock: gains.shock,
-            }
-          : undefined,
+        gains: normalizeEqualizerGains(gains),
       });
       return {
         content: [
@@ -532,16 +597,10 @@ export function createUsirMcpServer(): McpServer {
       genomeName: z.string().optional().describe('Optional name identifier for the genome'),
     },
     async ({ text, genomeName }) => {
-      let chunks: string | string[] = text;
-      try {
-        const parsed = JSON.parse(text);
-        if (Array.isArray(parsed) && parsed.every((x) => typeof x === 'string')) {
-          chunks = parsed;
-        }
-      } catch {
-        // use raw text
-      }
-      const res = distillGenome({ textOrChunks: chunks, genomeName });
+      const res = distillGenome({
+        textOrChunks: parseDistillGenomeInput(text),
+        genomeName,
+      });
       return {
         content: [
           {
