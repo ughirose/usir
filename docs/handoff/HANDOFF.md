@@ -135,3 +135,10 @@
 
 ## 2026-12-09 ビューア 題名オプションと印のコントラスト
 詳細: `docs/handoff/2026-12-09_viewer-title-contrast.md`、レポート `docs/handoff/2026-12-09_viewer_title_contrast_v1.md`
+
+---
+
+## 2026-12-09 再判定 93 件の同一問い束ね（人手判定の負荷削減）
+- 詳細・レポート: `docs/handoff/2026-12-09_rejudge_triage_v1.md`（Drive `Claude-Sync/inbox/2026-12-09_rejudge_triage_v1.md` と同内容）
+- `scripts/viewer/rejudge_dedup.py`（build / verify / apply）。指摘文＋抜粋が完全一致する項目を 1 問にまとめた。93 件 → 75 問（複写 18 件、すべて presence_unconfirmed）、抜粋 68 グループ。判定はしていない。
+- 未完了: 判定シート `scripts/viewer/rejudge_inherit/dedup_sheet_20261209.md` の 75 問の人手判定 → `apply` で 93 件へ展開。
