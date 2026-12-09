@@ -114,7 +114,7 @@ def test_cli_title_option(tmp_path, src, fake_nishiki):
 def test_serve_page_shows_the_stored_title(tmp_path, src, fake_nishiki):
     root = tmp_path / "root"
     viewer_cli.import_work(src, "w", root, fake_nishiki, title="有島武郎『初恋』")
-    srv = viewer_cli.make_server("w", viewer_cli.resolve_ledger("w", root, None), data_root=root, port=0)
+    srv = viewer_cli.make_server("w", None, root)  # creates the empty ledger, as serve does
     try:
         assert _h1(srv.render())[0] == "有島武郎『初恋』"
     finally:
@@ -166,5 +166,5 @@ def test_light_scheme_highlight_is_unchanged(schemes):
 def test_highlights_use_the_highlight_text_colour(schemes):
     page, _, _ = schemes
     assert "mark{background:var(--mark);color:var(--mark-fg)}" in page
-    editable = bv.build("000148_000751", editable=True)
+    editable = bv.build("000148_000751", ledger_path=ROOT / "docs" / "viewer" / "sample_nihyakutoka_ledger.yaml", editable=True)
     assert ".dr-hit{background:var(--mark);color:var(--mark-fg);" in editable

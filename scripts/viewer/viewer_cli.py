@@ -3,10 +3,10 @@
 usage:
   python scripts/viewer/viewer_cli.py build <work_id> <out.html> [--ledger PATH] [--data-root DIR] [--stale-scenes N]
   python scripts/viewer/viewer_cli.py serve <work_id> [--ledger PATH] [--data-root DIR] [--stale-scenes N] [--port N] [--no-browser]
-  python scripts/viewer/viewer_cli.py import <text> --data-root DIR [--work ID] [--nishiki PATH] [--encoding ENC] [--force] [--serve]
+  python scripts/viewer/viewer_cli.py import <text> --data-root DIR [--work ID] [--nishiki PATH] [--encoding ENC] [--title TITLE] [--force] [--serve]
 
-import: writes <data-root>/<work>/ (text.txt, diagnose.json from `nishiki diagnose`, empty annotations.json / characters.json)
-and checks that the page builds; with --serve it then starts serve on that work.
+import: writes <data-root>/<work>/ (text.txt, diagnose.json from `nishiki diagnose`, empty annotations.json / characters.json,
+and title.txt with --title) and checks that the page builds; with --serve it then starts serve on that work.
 
 serve: binds 127.0.0.1 only. GET / regenerates the page from the ledger file each time (editable=True).
 POST /api/ops applies edit operations (ledger_edit.apply_ops), writes the ledger back (previous file kept as
@@ -241,6 +241,7 @@ class ImportFailed(Exception):
 IMPORT_FILES = ("text.txt", "diagnose.json", "annotations.json", "characters.json")
 DIAGNOSE_SCHEMA = "nishiki.diagnose/3"
 WORK_ID = re.compile(r"[^\W.][\w\-]*")
+TITLE_MAX = 100
 
 
 def find_nishiki(explicit=None) -> str:
@@ -271,17 +272,33 @@ def run_diagnose(nishiki: str, text: Path, characters: Path, timeout: float) -> 
     return r.stdout
 
 
-def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", force=False, timeout=600.0) -> dict:
+def check_title(title: str) -> str:
+    """The page title given to import --title: one line, no control characters, at most TITLE_MAX characters."""
+    t = title.strip()
+    if not t:
+        raise ImportFailed("題名が空です。--title には作品の題名を書いてください")
+    if any(ord(c) < 0x20 or 0x7f <= ord(c) < 0xa0 or c in "  " for c in t):
+        raise ImportFailed("題名に改行・タブなどの制御文字は使えません")
+    if len(t) > TITLE_MAX:
+        raise ImportFailed(f"題名が長すぎます（{len(t)} 字。{TITLE_MAX} 字まで）")
+    return t
+
+
+def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", force=False, timeout=600.0,
+                title=None) -> dict:
     """Body text -> <data-root>/<work>/{text.txt, diagnose.json, annotations.json [], characters.json []}.
 
     Replaces the four manual steps of docs/viewer/data_conventions.md §4. The diagnose output is stored as nishiki wrote it;
     nothing is judged here. Files are made in a temporary folder under <data-root>, checked by building the page once,
     and only then moved into place, so a failed import leaves the work folder as it was. characters.yaml (the author
     ledger) is never written or removed. Existing data files are replaced only with force=True.
+    title (display only) is written to <work>/title.txt; without it an existing title.txt is kept.
     """
     src = Path(text_path)
     if not WORK_ID.fullmatch(work or ""):
         raise ImportFailed(f"作品ID「{work}」は使えません（英数字・かな漢字・_・- だけ。先頭に . は不可）。--work で指定してください")
+    if title is not None:
+        title = check_title(title)
     try:
         raw = src.read_bytes()
     except OSError as e:
@@ -312,6 +329,12 @@ def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", forc
         (st / "text.txt").write_bytes(text.encode("utf-8"))
         (st / "annotations.json").write_bytes(b"[]\n")
         (st / "characters.json").write_bytes(b"[]\n")
+        files = list(IMPORT_FILES)
+        if title is not None:
+            (st / "title.txt").write_bytes((title + "\n").encode("utf-8"))
+            files.append("title.txt")
+        elif (dest / "title.txt").is_file():
+            shutil.copyfile(dest / "title.txt", st / "title.txt")  # the check build shows the title that stays
         out = run_diagnose(exe, st / "text.txt", st / "characters.json", timeout)
         try:
             diag = json.loads(out.decode("utf-8"))
@@ -332,22 +355,24 @@ def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", forc
             build_viewer.build_items.DATA = data_before
         stats = dict(build_viewer.STATS.get(work, {}))
         dest.mkdir(parents=True, exist_ok=True)
-        for f in IMPORT_FILES:
+        for f in files:
             os.replace(st / f, dest / f)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     return {"work": work, "dir": dest, "scenes": len(diag["scenes"]), "schema": diag["schema"], "stats": stats,
-            "ledger_kept": (dest / "characters.yaml").exists()}
+            "ledger_kept": (dest / "characters.yaml").exists(),
+            "title": build_viewer.read_title(dest) or build_viewer.TITLES.get(work, work)}
 
 
 def cmd_import(a) -> int:
     work = a.work or Path(a.text).stem
     try:
-        res = import_work(a.text, work, a.data_root, a.nishiki, a.encoding, a.force)
+        res = import_work(a.text, work, a.data_root, a.nishiki, a.encoding, a.force, title=a.title)
     except ImportFailed as e:
         print(f"取り込めません: {e}", file=sys.stderr, flush=True)
         return 2
     print(f"取り込みました: {res['dir']}（{res['scenes']} 場面、診断 {res['schema']}）", flush=True)
+    print(f"題名: {res['title']}", flush=True)
     if res["ledger_kept"]:
         print(f"既存の台帳はそのまま使います: {res['dir'] / 'characters.yaml'}", flush=True)
     if not a.serve:
@@ -415,6 +440,7 @@ def main(argv=None) -> int:
     i.add_argument("--data-root", required=True, help="folder that holds the work folders (keep it outside the repository)")
     i.add_argument("--nishiki", default=None, help="nishiki executable (default: NISHIKI_BIN, then nishiki on PATH)")
     i.add_argument("--encoding", default="utf-8", help="text encoding of the input (e.g. cp932); text.txt is written as UTF-8")
+    i.add_argument("--title", default=None, help="page title, e.g. 有島武郎『初恋』 (stored in <work>/title.txt; default: the work id)")
     i.add_argument("--force", action="store_true", help="replace data files already imported (characters.yaml is kept)")
     i.add_argument("--serve", action="store_true", help="start serve right after importing")
     i.add_argument("--port", type=int, default=8765)

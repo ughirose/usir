@@ -24,7 +24,7 @@ DRYRUN_CSS = """
 .dr-sec{margin:14px 0}.dr-sec h3,.dr-box h3{font:600 .98rem "Yu Mincho",serif;margin:8px 0 6px}
 .dr-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
 .dr-why{font-size:.84rem;color:var(--muted);margin-left:6px}
-.dr-ex{margin:5px 0 0;font-size:.92rem;line-height:1.8}.dr-hit{background:var(--mark);color:var(--fg);padding:0 1px}
+.dr-ex{margin:5px 0 0;font-size:.92rem;line-height:1.8}.dr-hit{background:var(--mark);color:var(--mark-fg);padding:0 1px}
 .dr-small{padding:2px 9px;font-size:.8rem;margin-left:6px}
 .dr-order{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.dr-order .on{background:var(--on-bg);color:var(--on-fg);border-color:var(--on-bg)}
 .dr-grp{font-size:.86rem;color:var(--strong);font-weight:600;margin:14px 0 2px;border-bottom:1px solid var(--line)}

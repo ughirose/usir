@@ -49,6 +49,15 @@ QUOTE_KIND_LABEL = {
 }
 
 
+def read_title(d: Path) -> str:
+    """Title stored by `viewer_cli.py import --title` (<work>/title.txt, first line); "" when absent or blank. Display only."""
+    p = d / "title.txt"
+    if not p.is_file():
+        return ""
+    lines = p.read_text(encoding="utf-8").removeprefix("﻿").splitlines()
+    return lines[0].strip() if lines else ""
+
+
 def marker_wording(s: str) -> str:
     """build_items marks the flagged range with 【】 and its claim/label texts refer to 【】. The page shows that range with
     a highlight (<mark>) instead, so the page wording refers to the highlight (display only; items keep 【】)."""
@@ -493,7 +502,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         return marker_wording(claim)
     scenes = diag["scenes"]
     text = align_text_to_scene_spans(raw_text, scenes)
-    title = TITLES.get(work, work)
+    title = read_title(d) or TITLES.get(work, work)
 
     resolved_ledger = Path(ledger_path) if ledger_path is not None else ((d / "characters.yaml") if (d / "characters.yaml").exists() else None)
     author_ledger = load_author_ledger(resolved_ledger) if resolved_ledger is not None else None
@@ -805,11 +814,11 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     css = """
 :root{color-scheme:light;--bg:#f6f4ef;--fg:#2b2620;--muted:#6c6358;--card:#fffdf8;--line:#dfd8cb;--line2:#e6dfd1;--row:#ece5d8;--quote:#fcfaf4;
 --tag:#f1ede4;--tag-fg:#5c5346;--role:#ebe5d8;--strong:#524a40;--ctl-bg:#fff;--ctl-line:#8c8273;--on-bg:#2b2620;--on-fg:#fff;--fon-bg:#524a40;--fon-fg:#fff;
---mark:#ffe58f;--kw:#f2e4b5;--accent:#c9a61a;--box:#fbf9f3;--dash:#c8bfb0;--uline:#b8ae9e;
+--mark:#ffe58f;--mark-fg:#2b2620;--kw:#f2e4b5;--accent:#c9a61a;--box:#fbf9f3;--dash:#c8bfb0;--uline:#b8ae9e;
 --open-bg:#e8edf2;--open-fg:#334155;--res-bg:#e6efe8;--res-fg:#2f5233;--shv-bg:#efeae1;--shv-fg:#6c6358}
 @media screen and (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1c1a17;--fg:#e8e2d6;--muted:#a89f92;--card:#25221e;--line:#3a352e;--line2:#36312a;--row:#36312a;--quote:#211f1b;
 --tag:#332e27;--tag-fg:#cfc6b6;--role:#3a342c;--strong:#d4ccbf;--ctl-bg:#2a2621;--ctl-line:#8a8072;--on-bg:#e8e2d6;--on-fg:#1c1a17;--fon-bg:#cfc6b6;--fon-fg:#1c1a17;
---mark:#6b5a1a;--kw:#5a4c20;--accent:#b8961a;--box:#211f1b;--dash:#5a5249;--uline:#7d7466;
+--mark:#d9b54a;--mark-fg:#1c1a17;--kw:#5a4c20;--accent:#b8961a;--box:#211f1b;--dash:#5a5249;--uline:#7d7466;
 --open-bg:#26313d;--open-fg:#b9c8da;--res-bg:#253528;--res-fg:#b5d1b9;--shv-bg:#332e27;--shv-fg:#b8ae9e}}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.8 "Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
 .wrap{max-width:900px;margin:0 auto;padding:20px 16px 64px}h1{font:600 1.35rem "Yu Mincho",serif;margin:0 0 4px}
@@ -825,7 +834,7 @@ details{background:var(--card);border:1px solid var(--line);border-radius:8px;ma
 .body p,.quote p{margin:0 0 6px;font-family:"Yu Mincho",serif}.ev{margin-left:8px;color:var(--muted);font-size:.75rem}ul{margin:8px 0;padding-left:18px}
 .flag{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:12px 16px;margin:12px 0}.fh{display:flex;gap:10px;align-items:center}
 .tag{background:var(--tag);border-radius:6px;padding:1px 9px;font-size:.8rem}.claim{margin:8px 0;font-size:.92rem}.ctxl{font-size:.78rem;color:var(--muted);margin-top:8px}
-.quote{background:var(--quote);border:1px solid var(--line2);border-radius:6px;padding:8px 12px;font-size:.92rem}mark{background:var(--mark);color:var(--fg)}
+.quote{background:var(--quote);border:1px solid var(--line2);border-radius:6px;padding:8px 12px;font-size:.92rem}mark{background:var(--mark);color:var(--mark-fg)}
 .muted{border:1px dashed var(--dash);border-radius:8px;padding:14px;color:var(--muted);font-size:.9rem;background:var(--box)}footer{margin-top:28px;color:var(--muted);font-size:.78rem}
 .summary-bar{display:flex;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:.88rem;margin:8px 0 14px}
 .ledger-block{margin:16px 0 22px}
