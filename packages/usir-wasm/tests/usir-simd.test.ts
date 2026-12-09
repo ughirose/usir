@@ -117,7 +117,9 @@ describe('@nishiki/usir-wasm Kernel & Latency Suite (TASK-363)', () => {
     expect(() => computeHamiltonianSimd(shortBuf, normalBuf)).toThrow();
   });
 
-  it('satisfies latency requirement: 400-char instrumentation < 1.0 ms and kernel distance < 10 us', () => {
+  // Wall-clock limits depend on the machine. CI (shared GitHub runners) sets USIR_SKIP_LATENCY=1;
+  // local runs keep checking them.
+  it.skipIf(process.env.USIR_SKIP_LATENCY === '1')('satisfies latency requirement: 400-char instrumentation < 1.0 ms and kernel distance < 10 us', () => {
     const bench = benchmarkInstrumentationLatency(DEFAULT_BENCHMARK_400_CHAR_TEXT, 30, 2000);
 
     expect(bench.textLength).toBeGreaterThanOrEqual(400);
