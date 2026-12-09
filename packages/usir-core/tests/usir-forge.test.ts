@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { execSync, execFileSync } from 'child_process';
+import path from 'path';
+
+// The Python reference implementation of this checkout: python/.venv (uv sync --project python).
+const PY_DIR = path.resolve(process.cwd(), 'python');
+const PY_EXE = path.join(PY_DIR, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 import {
   alignPolarFourierPhase,
   computePolarFourierPhase,
@@ -185,11 +190,11 @@ describe('Phase D WS-D1: OSWE Polar-Fourier Phase-Aligned usir-forge & 4KB Binar
       ].join('\n');
 
       const stdout = execFileSync(
-        'c:\\dev\\usir\\python\\.venv\\Scripts\\python.exe',
+        PY_EXE,
         ['-c', pyScript],
         {
           input: Buffer.from(tsBinary),
-          cwd: 'c:\\dev\\usir',
+          cwd: PY_DIR,
         }
       ).toString();
 

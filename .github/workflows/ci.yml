@@ -45,8 +45,20 @@ jobs:
       - name: Build
         run: pnpm -r run build
 
+      # usir-forge.test.ts decodes the Tier M binary with the Python implementation in python/.venv
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+          enable-cache: true
+
+      - name: Python environment
+        run: uv sync --locked --project python
+
+      # wall-clock limits (usir-simd latency test) depend on the machine; local runs keep checking them
       - name: Test
         run: pnpm test
+        env:
+          USIR_SKIP_LATENCY: '1'
 
   python:
     name: python (pytest)
