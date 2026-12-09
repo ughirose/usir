@@ -37,7 +37,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v3"
+VERSION = "annotation_suggest.v4"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -79,9 +79,13 @@ NOT_PLACE = {
     "彼", "彼女", "誰", "何", "皆", "私", "僕", "俺", "我", "君", "己", "此処", "其処", "彼処", "最後", "最初",
     "一緒", "一人", "二人", "独り", "結局", "急", "直", "既", "遂", "終", "仕舞", "傍", "側", "辺", "方角", "先", "跡",
     "容易", "散歩", "買物", "買い物", "見物", "食事", "相談", "挨拶", "用事", "見舞", "迎え", "気持", "女", "男", "子",
+    # v4: adverbial nouns read as a place before に (不意に帰った・元気に帰って行った・簡単に行われた)
+    "不意", "同時", "元気", "簡単", "真実", "正直", "丁寧", "無事", "自然", "偶然", "突然", "次第", "順番", "交互",
+    "平気", "素直", "大急ぎ", "一斉", "一時", "一度", "非常", "本当", "真直", "真先", "最早",
 }
 # A verb stem must be followed by kana (okurigana); transitive forms (入れる・上げる・戻す …) and 行う are excluded.
-MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?=[いくかきこ])|参(?!っ|ら|り|る)|移(?!し|さ)|出かけ|出掛|出懸|上(?=が)|登|降(?!ろ)"
+# v4: 行われる (be carried out), 行き渡る (spread) and 着かえる (change clothes) are not moves.
+MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う|わ|き渡|きわた)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?=[いくきこ]|か(?!え))|参(?!っ|ら|り|る)|移(?!し|さ)|出かけ|出掛|出懸|上(?=が)|登|降(?!ろ)"
                  r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|急|入(?!れ)|這入)(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
 # With へ only: 向かう (Xに向って is facing), 上る (食膳に上る), 走る (思想に走る), 参る as 「参った」 (疲れて参った).
 MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参)(?=[ぁ-ん]))"
@@ -110,13 +114,14 @@ PRONOUN_OK_PREV = "日夜朝晩時年月頃度今昨"  # a time word right befor
 PRONOUN_BAD_NEXT = "女等ら方達共自身"  # 彼女・彼等・彼方 …
 # Verb endings that make the move not (yet) happen in the scene: volition / conjecture, request / command, plan /
 # purpose, wish, negation, condition, experience / habit. Checked on the kana right after the verb stem, up to the
-# end of the clause.
+# end of the clause. v4: the potential form in the negative (行かれなかった・帰れない・来られず).
 NOT_ACTUAL = re.compile(
     r"^[こごそとのぼもろおよ]う(?:と|か|よ|じゃ|ぜ|や|$)|^(?:っ|い|ん)?[てで](?:み|お|ゆ|い|く)?[こごそとのぼもろおよ]う(?:と|か|よ|$)|ましょう|でしょう|だろう|[ろよこ]うか|まいか|まいと"
     r"|たまえ|なさい|下さい|ください|てくれ(?!た)|ておくれ|てちょうだい|^[けれえい]$|^[ろよ]$|^[るくつむぶう]な$"
     r"|つもり|^[るくつむぶうすぐ]ため|ことにな|ことにし|ことと|予定|かと思|ようと|うとし|うと思|うと考"
     r"|^[きぎしちにびみりい]?た(?:い|く(?!さ)|が[らりるっ])|てほし"
     r"|^[かがさたなばまらわこ]?(?:ない|なかっ|なく|ず|ぬ|ねば|なけれ)|^[きぎしちにびみりい]?ませ"
+    r"|^[かがさたなばまらわこ]?れ(?:ない|なかっ|なく|ず|ぬ|ませ)|^られ(?:ない|なかっ|なく|ず|ぬ|ませ)"  # v4: 行かれなかった・来られない
     r"|^[けげせてねべめれえ]ば|^っ?たらば|^[るくつむぶう]?なら|^(?:っ|い|ん)?[てで]も(?!ら|う)"
     r"|こと(?:が|も|は)(?:あ|な)|ものだ|ものであ|とか")
 CLAUSE_END = re.compile(r"[、，,。！？!?」』\n]")
@@ -130,9 +135,15 @@ CLAUSE_SEP = re.compile(r"[、，,]")
 HABIT_WORDS = r"いつも(?!の)|毎[日朝晩夜年週月度]|時々|時時|ときどき|しばしば|屡|たびたび|度々|度度|常に|いつでも|折々|折折|きまって|決って"
 HABIT_BEFORE = re.compile(HABIT_WORDS)
 HABIT_GAP_VERB = re.compile(f"[てで]|[るたいだ][{KANJI}{KATA}]")
-HABIT_TAIL = re.compile(r"^(?:っ|い|ん)?[てで]は|こと(?:が|も)多|のが(?:常|例|習)")
+HABIT_TAIL = re.compile(r"^(?:っ|い|ん)?[てで]は|こと(?:が|も)多|のが(?:常|例|習)"
+                        r"|^[^、。]{0,4}?(?:たび|度に|度毎|たんび|ごとに|毎に)|^[^、。]{0,5}?ついで")  # v4: 登るたび・行ったついでに
 HABIT_AFTER_COND = re.compile(f"[るうくつむぶすぐ]と[、，,]?(?:{HABIT_WORDS})")
-HABIT_SENT = re.compile(f"こと(?:が|も)(?:(?:{HABIT_WORDS})(?:あ|多)|多)")
+HABIT_SENT = re.compile(f"こと(?:が|も)(?:(?:{HABIT_WORDS})(?:あ|多)|多)|方が多")
+# v4 (2026-12-10): entering a school (小学へはいった・女学校へ上っていた) is enrolment, not a move, unless the
+# verb goes on to て行く／て来る (学校へ入って行った); Xへ Yに行く／来る: Y is the purpose (天理様へ御礼に行って).
+SCHOOL_ENTRY = ("学校", "小学", "中学", "大学", "女学校", "学院", "高校", "幼稚園", "学習院", "師範")
+SCHOOL_ENTER_VERB = re.compile(r"(?:と|も|でも|まで)?(?:入|はい|這入|上)(?![^、。]{0,3}?[てで](?:行|往|ゆ|い[っくきかけこ]|来|く[るれ]|き[たてま]|こ))")
+PURPOSE_VERB = re.compile(r"(?:行|往|来|出かけ|出掛|参)")
 SIMILE_TAIL = re.compile(r"^[^、。]{0,5}?(?:よう[なにだで]|やう[なにだで]|如|ごと[くき]|みたい)")
 
 
@@ -380,6 +391,19 @@ def not_actual(s: str, end: int) -> bool:
     return bool(NOT_ACTUAL.search(_tail(s, end)))
 
 
+def enrolment_or_purpose(s: str, a: int, m: re.Match, place: str, particle: str) -> bool:
+    """v4: 小学へはいった (enrolment) or 天理様へ御礼に行った (purpose before に, with a destination へ in the clause)."""
+    after = m.start(1) + len(m.group(1)) + len(particle)
+    if place.split("の")[-1].endswith(SCHOOL_ENTRY) and particle in ("へ", "に") and SCHOOL_ENTER_VERB.match(s, after):
+        return True
+    if particle == "に":
+        c0 = max([a] + [x.end() for x in CLAUSE_SEP.finditer(s, a, m.start(1))])
+        verb = re.sub(r"^(?:と|も|でも|まで)", "", s[after:m.end()])
+        if PURPOSE_VERB.match(verb) and re.search(f"[{KANJI}{KATA}]へ", s[c0:m.start(1)]):
+            return True
+    return False
+
+
 def habitual_or_figurative(s: str, a: int, start: int, end: int) -> bool:
     """v3: a habit (いつも奥へ這入る・行っては・はいると、いつも) or a simile (往ったような), not an event of the scene.
     a = sentence start, start = place start, end = end of the verb match."""
@@ -451,6 +475,8 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                 a = max((x.end() for x in SENT_END.finditer(s, 0, m.start())), default=0)
                 if habitual_or_figurative(s, a, m.start(1), m.end()):
                     continue  # いつも奥へ這入る・行っては・往ったような …
+                if enrolment_or_purpose(s, a, m, place, particle):
+                    continue  # 小学へはいった・天理様へ御礼に行った
                 subj = None
                 for ma, mb, key in mentions:
                     if a <= ma and mb <= m.start(1) and SUBJECT_MARK.match(s, mb):
