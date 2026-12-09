@@ -1,7 +1,7 @@
 """Write-back for the author ledger (characters.yaml parasitic format) used by the viewer edit UI.
 
-The browser sends edit operations (upsert / delete for a character, a setting entry, or a character-attached
-foreshadowing thread). They are applied to the whole YAML document, so fields the UI does not edit
+The browser sends edit operations (upsert / delete for a character, a setting entry, a character-attached
+foreshadowing thread, or an author-confirmed scene annotation in `sceneAnnotations`). They are applied to the whole YAML document, so fields the UI does not edit
 (dependsOn / stateIntervals / scenePremises / unknown keys) and candidate / rejected items stay as they are.
 
 Comments: PyYAML drops comments, so only the leading comment block of the file is kept verbatim.
@@ -28,6 +28,12 @@ CHAR_FIELDS = ("name", "role", "summary", "aliases", "status")
 ENTRY_FIELDS = ("name", "category", "summary", "aliases", "status", "relatedCharacterIds", "foreshadowing")
 FS_FIELDS = ("label", "keywords", "state", "plantedScene", "resolvedScene", "note", "status")
 ENTRY_FS_FIELDS = ("state", "plantedScene", "resolvedScene", "keywords", "note")
+# Author-confirmed scene annotations (1-based scene): `present` = confirmed character ids, `moves` = [{subject, kind, place}].
+# A missing key means "not reviewed yet" (the viewer still shows machine candidates for it); an empty list is a decision.
+MOVE_KINDS = ("to", "from")
+PLACE_MAX = 40
+MAX_MOVES = 30
+CTRL_RE = re.compile(r"[\x00-\x1f\x7f\u2028\u2029]")
 
 
 class LedgerDoc:
@@ -57,6 +63,8 @@ def load_ledger_doc(path: Path) -> LedgerDoc:
         raise ValueError(f"Invalid ledger YAML mapping: {path}")
     data.setdefault("characters", [])
     data.setdefault("entries", [])
+    if "sceneAnnotations" in data and data["sceneAnnotations"] is None:
+        data["sceneAnnotations"] = []
     if data["characters"] is None:
         data["characters"] = []
     if data["entries"] is None:
@@ -156,7 +164,15 @@ def ledger_to_edit_json(doc: LedgerDoc) -> dict:
         row = {k: e.get(k) for k in ("id", *ENTRY_FIELDS)}
         row["hasForeshadowingKey"] = "foreshadowing" in e
         entries.append(row)
-    return {"characters": chars, "entries": entries}
+    scenes = []
+    for a in d.get("sceneAnnotations") or []:
+        if isinstance(a, dict) and isinstance(a.get("scene"), int):
+            row = {"scene": a["scene"]}
+            for k in ("present", "moves"):
+                if k in a:
+                    row[k] = a[k] if isinstance(a[k], list) else []
+            scenes.append(row)
+    return {"characters": chars, "entries": entries, "sceneAnnotations": scenes}
 
 
 # ---------------------------------------------------------------- operations
@@ -361,6 +377,9 @@ def _op_character(d, op, n_scenes, errs, warns):
             if refs.get(str(g)):
                 warns.append(f"{g} は dependsOn から参照されています（参照元: {', '.join(refs[str(g)])}）")
         del chars[i]
+        n = _drop_scene_refs(d, str(c.get("id")))
+        if n:
+            warns.append(f"{c.get('id')} を場面注釈 {n} 場面から外しました（登場人物・移動の人物）")
         return
     fields = op.get("fields") or {}
     if op.get("id"):
@@ -382,6 +401,9 @@ def _op_character(d, op, n_scenes, errs, warns):
         # a non-confirmed character also takes its foreshadowings out of the Dry-Run
         ids = [target.get("id")] + [f.get("id") for f in target.get("foreshadowings") or [] if isinstance(f, dict)]
         _demotion_notice(d, ids, target.get("status"), warns)
+        n = len(_scene_refs(d, str(target.get("id"))))
+        if n:
+            warns.append(f"{target.get('id')} を確定以外にしました。場面注釈 {n} 場面の登録は残しますが、閲覧タブには確定の人物だけを出します")
     if not op.get("id") and not errs:
         chars.append(target)
 
@@ -497,7 +519,111 @@ def _op_foreshadowing(d, op, n_scenes, errs, warns):
         lst.append(target)
 
 
-_HANDLERS = {"character": _op_character, "entry": _op_entry, "foreshadowing": _op_foreshadowing}
+def _scene_refs(d: dict, cid: str) -> list[int]:
+    out = []
+    for a in d.get("sceneAnnotations") or []:
+        if not isinstance(a, dict):
+            continue
+        if cid in (a.get("present") or []) or any(isinstance(m, dict) and m.get("subject") == cid for m in a.get("moves") or []):
+            out.append(a.get("scene"))
+    return out
+
+
+def _drop_scene_refs(d: dict, cid: str) -> int:
+    n = 0
+    for a in d.get("sceneAnnotations") or []:
+        if not isinstance(a, dict):
+            continue
+        hit = False
+        if isinstance(a.get("present"), list) and cid in a["present"]:
+            a["present"] = [x for x in a["present"] if x != cid]
+            hit = True
+        for m in a.get("moves") or []:
+            if isinstance(m, dict) and m.get("subject") == cid:
+                m.pop("subject", None)
+                hit = True
+        n += hit
+    return n
+
+
+def _confirmed_char_ids(d: dict) -> set[str]:
+    return {str(c.get("id")) for c in d.get("characters") or [] if isinstance(c, dict) and c.get("status") == "confirmed"}
+
+
+def _op_scene(d, op, n_scenes, errs, warns):
+    """Author-confirmed scene annotation (1-based scene). upsert replaces only the keys given (present / moves)."""
+    where = f"場面注釈（場面 {op.get('id')}）"
+    n = _scene(op.get("id"), n_scenes, f"{where}: 場面番号", errs)
+    if n is None:
+        if op.get("id") in (None, ""):
+            errs.append(f"{where}: 場面番号は必須です")
+        return
+    where = f"場面注釈（場面{n}）"
+    lst = d.get("sceneAnnotations")
+    if not isinstance(lst, list):
+        lst = d["sceneAnnotations"] = []
+    idx = next((i for i, a in enumerate(lst) if isinstance(a, dict) and a.get("scene") == n), -1)
+    if op["op"] == "delete":
+        if idx < 0:
+            errs.append(f"{where}: 確定した注釈がありません")
+            return
+        del lst[idx]
+        if not lst:
+            d.pop("sceneAnnotations", None)
+        return
+    fields = op.get("fields") or {}
+    if not isinstance(fields, dict) or not ({"present", "moves"} & set(fields)):
+        errs.append(f"{where}: present（登場人物）か moves（移動）を指定してください")
+        return
+    ok_ids = _confirmed_char_ids(d)
+    target = dict(lst[idx]) if idx >= 0 else {"scene": n}
+    before = len(errs)
+    if "present" in fields:
+        v = fields["present"]
+        if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+            errs.append(f"{where}: present は人物 id の配列にしてください")
+        else:
+            ids = list(dict.fromkeys(x.strip() for x in v if x.strip()))
+            bad = [x for x in ids if x not in ok_ids]
+            if bad:
+                errs.append(f"{where}: 確定（confirmed）の人物ではありません: {', '.join(bad)}")
+            target["present"] = ids
+    if "moves" in fields:
+        v = fields["moves"]
+        if not isinstance(v, list) or len(v) > MAX_MOVES:
+            errs.append(f"{where}: moves は {MAX_MOVES} 件までの配列にしてください")
+        else:
+            out = []
+            for k, m in enumerate(v, 1):
+                lab = f"{where} 移動{k}"
+                if not isinstance(m, dict):
+                    errs.append(f"{lab}: 形式が不正です")
+                    continue
+                kind = m.get("kind") or "to"
+                place = "" if m.get("place") is None else str(m.get("place")).strip()
+                subj = "" if m.get("subject") is None else str(m.get("subject")).strip()
+                if kind not in MOVE_KINDS:
+                    errs.append(f"{lab}: kind は to（行き先）か from（出た場所）です（{kind!r}）")
+                if not place:
+                    errs.append(f"{lab}: 場所を入力してください")
+                elif len(place) > PLACE_MAX or CTRL_RE.search(place):
+                    errs.append(f"{lab}: 場所は改行・制御文字なしの {PLACE_MAX} 字以内にしてください")
+                if subj and subj not in ok_ids:
+                    errs.append(f"{lab}: 人物 {subj!r} は確定（confirmed）の人物ではありません")
+                row = {"subject": subj} if subj else {}
+                row.update({"kind": kind, "place": place})
+                out.append(row)
+            target["moves"] = out
+    if len(errs) > before:
+        return
+    if idx >= 0:
+        lst[idx] = target
+    else:
+        lst.append(target)
+        lst.sort(key=lambda a: a.get("scene", 0) if isinstance(a, dict) else 0)
+
+
+_HANDLERS = {"character": _op_character, "entry": _op_entry, "foreshadowing": _op_foreshadowing, "scene": _op_scene}
 
 
 def apply_ops(doc: LedgerDoc, ops: list, n_scenes: int | None = None) -> dict:

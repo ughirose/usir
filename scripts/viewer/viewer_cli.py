@@ -4,6 +4,11 @@ usage:
   python scripts/viewer/viewer_cli.py build <work_id> <out.html> [--ledger PATH] [--data-root DIR] [--stale-scenes N]
   python scripts/viewer/viewer_cli.py serve <work_id> [--ledger PATH] [--data-root DIR] [--stale-scenes N] [--port N] [--no-browser]
   python scripts/viewer/viewer_cli.py import <text> --data-root DIR [--work ID] [--nishiki PATH] [--encoding ENC] [--title TITLE] [--force] [--serve]
+  python scripts/viewer/viewer_cli.py suggest <work_id> [--ledger PATH] [--data-root DIR] [--out FILE]
+
+suggest: prints the machine-extracted scene annotation candidates (annotation_suggest; person / presence / move) as
+JSON. Read only; the same candidates are shown in the 物語構造 tab and in the 編集 tab (場面注釈), where the author
+confirms them into the ledger (sceneAnnotations).
 
 import: writes <data-root>/<work>/ (text.txt, diagnose.json from `nishiki diagnose`, empty annotations.json / characters.json,
 and title.txt with --title) and checks that the page builds; with --serve it then starts serve on that work.
@@ -375,6 +380,7 @@ def cmd_import(a) -> int:
     print(f"題名: {res['title']}", flush=True)
     if res["ledger_kept"]:
         print(f"既存の台帳はそのまま使います: {res['dir'] / 'characters.yaml'}", flush=True)
+    print("場面注釈: 登場人物・移動は機械抽出の候補として表示します。serve の編集タブ「場面注釈」で確かめて確定できます。", flush=True)
     if not a.serve:
         print(f'開く: python scripts/viewer/viewer_cli.py serve {work} --data-root "{a.data_root}"', flush=True)
         return 0
@@ -389,6 +395,28 @@ def cmd_build(a) -> int:
                                       show_pov_candidates=a.show_pov_candidates), encoding="utf-8")
     print(json.dumps(build_viewer.STATS[a.work], ensure_ascii=False))
     print("wrote", out, out.stat().st_size, "bytes")
+    return 0
+
+
+def cmd_suggest(a) -> int:
+    import annotation_suggest
+    text, scenes = annotation_suggest.load_work(a.work, a.data_root)
+    path = resolve_ledger(a.work, a.data_root, a.ledger)
+    people, names = [], set()
+    if path.exists():
+        people = build_viewer.load_author_ledger(path)["characters"]
+        names = build_viewer.load_scene_annotations(path)[1]
+    elif a.ledger:
+        print(f"台帳ファイルが見つかりません: {path}", file=sys.stderr, flush=True)
+        return 2
+    res = annotation_suggest.suggest(text, scenes, people, names)
+    body = json.dumps(res, ensure_ascii=False, indent=1) + "\n"
+    if a.out:
+        Path(a.out).write_text(body, encoding="utf-8", newline="\n")
+        print(f"wrote {a.out}: 人物候補 {sum(1 for p in res['people'] if not p['confirmed'])} 件、"
+              f"移動候補 {sum(len(r) for r in res['moves'])} 件", flush=True)
+    else:
+        sys.stdout.buffer.write(body.encode("utf-8"))
     return 0
 
 
@@ -446,8 +474,10 @@ def main(argv=None) -> int:
     i.add_argument("--port", type=int, default=8765)
     i.add_argument("--no-browser", action="store_true")
     i.add_argument("--stale-scenes", type=int, default=5)
+    g = sub.add_parser("suggest", parents=[common], help="print machine-extracted scene annotation candidates as JSON (read only)")
+    g.add_argument("--out", default=None, help="write the JSON to this file instead of stdout")
     a = ap.parse_args(argv)
-    return {"build": cmd_build, "serve": cmd_serve, "import": cmd_import}[a.cmd](a)
+    return {"build": cmd_build, "serve": cmd_serve, "import": cmd_import, "suggest": cmd_suggest}[a.cmd](a)
 
 
 if __name__ == "__main__":

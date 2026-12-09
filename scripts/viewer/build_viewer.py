@@ -196,6 +196,26 @@ def load_author_ledger(path: Path) -> dict:
     return {"characters": characters, "entries": entries, "foreshadowings": foreshadowings}
 
 
+def load_scene_annotations(path: Path) -> tuple[dict, set]:
+    """Author-confirmed scene annotations of the ledger ({1-based scene: entry}) and every character name / alias in the
+    ledger whatever its status (machine candidates with these names are not proposed again)."""
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict):
+        return {}, set()
+    out = {}
+    for a in doc.get("sceneAnnotations") or []:
+        if isinstance(a, dict) and isinstance(a.get("scene"), int) and not isinstance(a["scene"], bool):
+            out[a["scene"]] = a
+    names = set()
+    for c in doc.get("characters") or []:
+        if isinstance(c, dict):
+            names.update(t for t in [c.get("name"), *(c.get("aliases") or [])] if isinstance(t, str) and t.strip())
+    return out, names
+
+
+MOVE_KIND_LABEL = {"to": "へ", "from": "を出る"}
+
+
 def extract_scene_excerpts(scenes: list, text: str, keywords: list[str], context_chars: int = 55, max_per_scene: int = 2) -> list[dict]:
     """Return chronological (1-based scene order) context snippets where any keyword matches."""
     kws = _normalize_terms(keywords)
@@ -508,10 +528,39 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     author_ledger = load_author_ledger(resolved_ledger) if resolved_ledger is not None else None
 
     # --- 物語構造
+    # Per scene: the author-confirmed annotation of the ledger (sceneAnnotations) wins per part (present / moves); else the
+    # merged machine annotation (annotations.json); else machine-extracted candidates (annotation_suggest), shown as such.
+    scene_ann, ledger_names = load_scene_annotations(resolved_ledger) if resolved_ledger is not None else ({}, set())
+    conf_names = {c["id"]: c["name"] for c in author_ledger["characters"]} if author_ledger is not None else {}
+
+    def has_machine(i):
+        return i < len(ann) and bool(ann[i])
+
+    def reviewed(i, part):
+        return part in scene_ann.get(i + 1, {})
+
+    sugg = ann_stats = None
+    if editable or any(not has_machine(i) and not (reviewed(i, "present") and reviewed(i, "moves")) for i in range(len(scenes))):
+        import annotation_suggest
+        sugg = annotation_suggest.suggest(text, scenes, author_ledger["characters"] if author_ledger is not None else [], ledger_names)
+        ann_stats = {
+            "people": sum(1 for p in sugg["people"] if not p["confirmed"]),
+            "scenes_with_presence": sum(1 for r in sugg["presence"] if r),
+            "moves": sum(len(r) for r in sugg["moves"])}
+    sugg_name = {p["key"]: p["name"] for p in sugg["people"]} if sugg else {}
+
+    def conf_person(cid):
+        return E(conf_names[cid]) if cid in conf_names else f'<span title="確定以外の人物">{E(cid)}（未確定）</span>'
+
+    def move_text(m, name_of):
+        who = name_of(m["subject"]) if m.get("subject") else "人物未定"
+        return f'{who}→{E(m["place"])}' if m.get("kind", "to") == "to" else f'{who}：{E(m["place"])}を出る'
+
     rows = []
     for i, sc in enumerate(scenes):
         a = ann[i] if i < len(ann) else {}
         m = a.get("scene_meta", {})
+        auth = scene_ann.get(i + 1, {})
         present = "、".join(person(c) for c in m.get("present_character_ids", []))
         moves = [f"{person(f['subject'])}→{E(str(f['object']))}" for f in a.get("fact_updates", []) if f.get("predicate") == "MOVED_TO"]
         ng = m.get("nagare", {})
@@ -519,10 +568,31 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         md = " ".join(x["code"] for x in ng.get("mood_top3", [])[:2])
         body = text[sc["span"]["start"]:sc["span"]["end"]]
         head = body.replace("\r\n", "\n").replace("\r", "\n").strip().replace("\n", " ")[:46]
+        extra = ""
+        meta = present or "登場人物の登録なし"
+        move_line = f'<div>移動の登録：{"、".join(moves) if moves else "なし"}</div>'
+        if "present" in auth:
+            names = "、".join(conf_person(c) for c in auth.get("present") or [] if isinstance(c, str))
+            meta = names or "登場人物なし"
+            extra += f'<div>登場人物（作者確定）：{names or "なし"}</div>'
+        if "moves" in auth:
+            mv = [move_text(x, conf_person) for x in auth.get("moves") or [] if isinstance(x, dict) and x.get("place")]
+            move_line = f'<div>移動（作者確定）：{"、".join(mv) if mv else "なし"}</div>'
+        if sugg is not None and not has_machine(i):
+            cand = []
+            if "present" not in auth and sugg["presence"][i]:
+                ppl = [x["key"] for x in sugg["presence"][i]]
+                shown = [E(sugg_name[k]) + ("" if not k.startswith("cand:") else "＊") for k in ppl[:8]]
+                cand.append("言及された人物 " + "・".join(shown) + (f" ほか{len(ppl) - 8}人" if len(ppl) > 8 else ""))
+            if "moves" not in auth and sugg["moves"][i]:
+                cand.append("移動 " + "、".join(move_text(x, lambda k: E(sugg_name.get(k, k))) for x in sugg["moves"][i]))
+            if cand:
+                extra += (f'<div><span class="tag">候補</span> 機械抽出（未確認）：{"／".join(cand)}'
+                          + ("（＊は台帳に未登録の人物候補）" if "＊" in "".join(cand) else "") + '</div>')
         rows.append(
             f'<details class="scene" id="scene-{i + 1}"><summary><span class="no">場面{i + 1}</span><span class="head">{E(head)}…</span>'
-            f'<span class="meta">{present or "登場人物の登録なし"}</span></summary>'
-            f'<div class="sceneinfo"><div>移動の登録：{"、".join(moves) if moves else "なし"}</div>'
+            f'<span class="meta">{meta}</span></summary>'
+            f'<div class="sceneinfo">{extra}{move_line}'
             f'<div>出来事コード：{E(ev) or "-"}　気分コード：{E(md) or "-"}</div></div><div class="body">{para(body)}</div></details>'
         )
     structure = f'<p class="note">全{len(scenes)}場面。場面名をクリックすると本文を開きます。</p>' + "".join(rows)
@@ -810,6 +880,10 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     }
     if fs_stats is not None:
         STATS[work]["foreshadowing"] = fs_stats
+    if ann_stats is not None:
+        STATS[work]["annotation_candidates"] = ann_stats
+    if scene_ann:
+        STATS[work]["scene_annotations"] = len(scene_ann)
 
     css = """
 :root{color-scheme:light;--bg:#f6f4ef;--fg:#2b2620;--muted:#6c6358;--card:#fffdf8;--line:#dfd8cb;--line2:#e6dfd1;--row:#ece5d8;--quote:#fcfaf4;
@@ -896,6 +970,8 @@ function jumpScene(n){var b=document.querySelector('nav button[data-tab="s1"]');
             "categoryLabel": SETTING_CATEGORY_LABEL,
             "commentNote": (f"台帳ファイルの先頭以外に {n_comments} 行のコメントがあります。保存するとそれらのコメントは失われます（先頭のコメントは残ります）。" if n_comments else ""),
         })
+        import annotation_suggest
+        payload["annot"] = annotation_suggest.edit_payload(text, scenes, sugg, [has_machine(i) for i in range(len(scenes))])
         page = viewer_editor.inject_editor(page, payload, resolved_ledger.name)
         import viewer_dryrun  # read-only 「影響試算」 tab, served pages only
         page = viewer_dryrun.inject_dryrun(page, viewer_dryrun.build_payload(resolved_ledger, len(scenes)))

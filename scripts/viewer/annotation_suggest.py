@@ -1,0 +1,377 @@
+"""Machine-extracted scene annotation candidates (display / editing aid only; never confirmed automatically).
+
+Imported works have no scene annotations, so the 物語構造 tab has no characters or moves. This module proposes
+candidates from the text alone with generic surface patterns (no work-specific vocabulary, no external dictionary):
+
+  person candidates   name + honorific (さん・様・君 …), generic role / kinship nouns (母・女中 …) used as a subject,
+                      a word right before a speech verb (「…」と X は言った), katakana words used as a subject,
+                      kanji words with a given-name ending (…子・…吉・…衛門) followed by a particle
+  presence candidates scenes whose text mentions a confirmed ledger character (name / aliases) or a person candidate
+                      (a mention, not proof of being on stage)
+  move candidates     「<place>へ行く／に着く／を出る」 in one sentence; the subject is the last person marked with
+                      は／が／も before the place in the same sentence, or left open
+
+Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
+candidates are a starting point for the author, not annotations.
+
+The author confirms them in the 編集 tab (sceneAnnotations of the ledger YAML). Nothing here reads or changes
+diagnose.json, calibration values, thresholds or judging logic.
+
+usage: python annotation_suggest.py <work> [--data-root <root>] [--ledger <yaml>]  -> JSON on stdout
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+from text_align import align_text_to_scene_spans  # noqa: E402
+
+VERSION = "annotation_suggest.v1"
+
+KANJI = r"一-龥々〆ヶ"
+KATA = r"ァ-ヴー"
+HONORIFICS = ("さん", "さま", "様", "君", "くん", "氏", "殿", "ちゃん", "先生", "嬢", "はん", "どの")
+# Generic role / kinship nouns (universal vocabulary; not tied to any work).
+ROLE_NOUNS = (
+    "母", "父", "姉", "兄", "妹", "弟", "叔父", "叔母", "伯父", "伯母", "祖母", "祖父", "母親", "父親",
+    "女中", "下女", "下男", "主人", "細君", "妻", "女房", "亭主", "娘", "息子", "老人", "老婆",
+    "医者", "和尚", "番頭", "婆さん", "爺さん", "奥さん", "お母さん", "お父さん", "姉さん", "兄さん",
+    "夫人", "令嬢", "車夫", "巡査",
+)
+# One-character generic nouns accepted only right before a speech verb (「…」と女は言った).
+SPEECH_ROLE_1 = ("男", "女", "母", "父", "姉", "兄", "妹", "弟", "妻", "夫", "娘", "客")
+# R5: endings of given names (generic Japanese name morphology) and common words that share them.
+GIVEN_END = ("子", "郎", "蔵", "吉", "助", "衛門", "兵衛", "太", "介", "枝", "江", "代", "美", "雄", "作", "造",
+             "次", "治", "松", "丸", "平", "夫", "之", "彦", "恵", "乃", "世", "香", "菊")
+COMMON_WITH_GIVEN_END = set("""
+様子 調子 帽子 椅子 菓子 障子 格子 扇子 弟子 男子 女子 王子 拍子 団子 冊子 硝子 茄子 種子 原子 分子 因子 梯子 面子 獅子
+息子 母子 父子 親子 妻子 君子 嫡子 養子 双子 迷子 末子 長子 太子 皇子 赤子 振子 骨子 粒子 精子 金子 銚子 卓子 冊子 杓子
+野郎 新郎 地蔵 土蔵 酒蔵 宝蔵 冷蔵 大吉 不吉 救助 援助 補助 丸太 紹介 厄介 仲介 魚介 媒介 小枝 若枝 入江
+時代 世代 現代 交代 次代 近代 古代 地代 年代 初代 先代 歴代 総代 名代 茶代 宿代 部屋代 当代 身代 永代 御代
+優美 賛美 審美 褒美 華美 甘美 英雄 雌雄 動作 工作 名作 発作 創作 製作 傑作 制作 小作 造作 所作 操作 合作 著作 耕作 無作
+構造 製造 木造 改造 創造 人造 若造 目次 順次 取次 途次 政治 明治 退治 自治 統治 湯治 療治 全治 門松 弾丸
+公平 不平 太平 水平 地平 泰平 工夫 丈夫 人夫 車夫 農夫 漁夫 坑夫 水夫 情夫 鉱夫 大丈夫 知恵 恩恵 智恵
+玉子 浮世 現世 来世 前世 後世 当世 処世 出世 時世 治世 渡世 線香 芳香 一世 二世 中世 近世 辞世 万世 遺作
+""".split())
+SPEECH_VERBS = "言云答叫訊尋問呟囁怒笑聞呼返"
+# Words that take an honorific but are not a person of the story (generic expressions).
+NOT_PERSON = {
+    "皆", "皆様", "誰", "何", "神", "仏", "お客", "客", "苦労", "御苦労", "ご苦労", "馳走", "御馳走", "ご馳走",
+    "世話", "お世話", "御世話", "陰", "お陰", "御陰", "気の毒", "お気の毒", "疲れ", "お疲れ", "左", "斯", "同", "模",
+    "仕", "有", "如何", "何様", "貴方", "あなた", "あんた", "お前", "御前", "此方", "其方", "彼方", "奥", "旦那",
+    "御免", "ご免", "大事", "お大事", "生憎", "王", "殿", "お殿", "上", "お上", "天道", "お天道", "仏様", "神様",
+    "自分", "他", "外", "誰方", "どなた", "皆さん",
+}
+NOT_PLACE = {
+    "気", "手", "目", "耳", "心", "頭", "胸", "話", "用", "口", "顔", "身", "床", "仲間", "世間", "相手", "問題",
+    "自分", "人", "方", "所", "事", "時", "中", "上", "下", "前", "後", "内", "外", "間", "日", "今", "様", "物",
+    "彼", "彼女", "誰", "何", "皆", "私", "僕", "俺", "我", "君", "己", "此処", "其処", "彼処", "最後", "最初",
+    "一緒", "一人", "二人", "独り", "結局", "急", "直", "既", "遂", "終", "仕舞", "傍", "側", "辺", "方角", "先", "跡",
+    "容易", "散歩", "買物", "買い物", "見物", "食事", "相談", "挨拶", "用事", "見舞", "迎え", "気持", "女", "男", "子",
+}
+# A verb stem must be followed by kana (okurigana); transitive forms (入れる・上げる・戻す …) and 行う are excluded.
+MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?!せ|け)|参|移(?!し|さ)|出かけ|出掛|出懸|上(?!げ)|登|降(?!ろ)"
+                 r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|走|急|入(?!れ)|這入)(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
+MOVE_TO_VERBS_HE = r"(?:向(?!け)(?=[ぁ-ん]))"  # 向かう counts only with へ (Xに向って is facing)
+MOVE_FROM_VERBS = r"(?:(?:出(?!し|さ|す|せ)|発|去|離(?!し|さ)|立ち去)(?=[ぁ-ん])|後にし)"
+# Time words that the kanji run before a place may carry (その夜家へ帰る → 家).
+TIME_PREFIX = ("今夜", "今朝", "今日", "昨夜", "昨日", "明日", "翌日", "当日", "翌朝", "今", "夜", "朝", "昼", "晩", "後", "再", "又", "皆", "一同", "時々", "前")
+COUNTER_WORD = re.compile(r"[一二三四五六七八九十百千幾何数]+[度回人日時年月間通遍杯枚本]$")  # 一度・二人 …
+SENT_END = re.compile(r"[。！？!?」』\n]")
+MAX_PERSON_CANDIDATES = 30
+MAX_MOVES_PER_SCENE = 6
+
+
+def scene_texts(text: str, scenes: list) -> list[tuple[int, str]]:
+    return [(sc["span"]["start"], text[sc["span"]["start"]:sc["span"]["end"]]) for sc in scenes]
+
+
+def _word_before(s: str, end: int) -> str:
+    """The kanji or katakana run (optionally with a leading お／御) that ends at `end`."""
+    i = end
+    if i > 0 and re.match(f"[{KANJI}]", s[i - 1]):
+        while i > 0 and re.match(f"[{KANJI}]", s[i - 1]):
+            i -= 1
+    elif i > 0 and re.match(f"[{KATA}]", s[i - 1]):
+        while i > 0 and re.match(f"[{KATA}]", s[i - 1]):
+            i -= 1
+    else:
+        return ""
+    w = s[i:end]
+    if i > 0 and s[i - 1] in "お御" and len(w) <= 3:
+        w = s[i - 1] + w
+    return w
+
+
+def person_candidates(text: str, known: set[str] | None = None) -> list[dict]:
+    """Person candidates from the whole text. `known`: names / aliases already in the ledger (any status) are skipped."""
+    known = known or set()
+    forms: dict[str, Counter] = defaultdict(Counter)
+    rule: dict[str, set] = defaultdict(set)
+    # R1 honorific
+    for m in re.finditer("|".join(map(re.escape, HONORIFICS)), text):
+        suf = m.group(0)
+        after = text[m.end():m.end() + 1]
+        if re.match(f"[{KANJI}]", suf[-1]) and after and re.match(f"[{KANJI}]", after):
+            continue  # 様子・君主 …
+        if suf == "ちゃん" and after == "と":
+            continue  # ちゃんと (properly)
+        w = _word_before(text, m.start())
+        if not w or w in NOT_PERSON or w.lstrip("お御") in NOT_PERSON or COUNTER_WORD.match(w):
+            continue
+        if len(w) == 1 and re.match(f"[{KANJI}]", w) and suf in ("様", "君", "氏", "殿"):
+            continue  # 左様・同君 … single kanji + kanji honorific is usually a compound word
+        forms[w][w + suf] += 1
+        rule[w].add("honorific")
+    # R2 role nouns used as a subject / addressee
+    for r in ROLE_NOUNS:
+        for m in re.finditer(re.escape(r) + "(?=[はがもの、])", text):
+            prev = text[m.start() - 1:m.start()]
+            if prev and (re.match(f"[{KANJI}{KATA}]", prev) or (prev in "お御" and not r.startswith("お"))):
+                continue  # part of a longer word
+            forms[r][r] += 1
+            rule[r].add("role")
+    # R3 speech attribution: (」と|、) X は|が 言った
+    for m in re.finditer(f"([{KANJI}]{{1,4}}|[{KATA}]{{2,8}})(?:は|が)(?:[^。」\\n]{{0,8}})[{SPEECH_VERBS}]", text):
+        w = _word_before(text, m.start(1) + len(m.group(1)))
+        if not w or w in NOT_PERSON or (w in NOT_PLACE and w not in SPEECH_ROLE_1):
+            continue
+        if len(w) < 2 and w not in SPEECH_ROLE_1:
+            continue
+        forms[w][w] += 1
+        rule[w].add("speech")
+    # R4 katakana word used as a subject
+    for m in re.finditer(f"(?<![{KATA}])([{KATA}]{{3,10}})(?=[はがの])", text):
+        w = m.group(1)
+        forms[w][w] += 1
+        rule[w].add("katakana")
+    # R5 kanji word with a given-name ending, followed by a particle
+    for m in re.finditer(f"(?<![{KANJI}])([{KANJI}]{{2,4}})(?=[はがのもとにを、])", text):
+        w = m.group(1)
+        if w in COMMON_WITH_GIVEN_END or not w.endswith(GIVEN_END) or re.match("[一二三四五六七八九十百千幾何]", w):
+            continue
+        forms[w][w] += 1
+        rule[w].add("name_form")
+    # 爺 (from 爺さん) and the role noun 爺さん are one person
+    for w in list(forms):
+        for h in HONORIFICS:
+            stem = w[:-len(h)]
+            if w.endswith(h) and stem in forms and stem != w:
+                forms[stem].update(forms.pop(w))
+                rule[stem] |= rule.pop(w)
+                break
+    out = []
+    for w, c in forms.items():
+        if w in known or any(w + s in known for s in HONORIFICS):
+            continue
+        rules = rule[w]
+        n = sum(c.values())
+        need = 3 if rules <= {"role", "katakana", "name_form"} else 2
+        if len(w) == 1 and rules == {"honorific"}:
+            need = 3
+        if n < need or (rules == {"katakana"} and n < 5):
+            continue
+        display = w
+        if len(w) == 1 or (w[0] in "お御" and len(w) <= 2):
+            honored = [f for f, _k in c.most_common() if f != w]
+            display = honored[0] if honored else w
+        aliases = [f for f in [w, *[f for f, _k in c.most_common()]] if f != display]
+        aliases = list(dict.fromkeys(aliases))[:4]
+        total = len(mention_spans(text, display, aliases))
+        out.append({"name": display, "aliases": aliases, "evidence": sorted(rules), "count": max(total, n)})
+    out.sort(key=lambda x: (-x["count"], x["name"]))
+    # お雪 and 雪 → keep the form with お／御
+    names = {x["name"] for x in out}
+    out = [x for x in out if ("お" + x["name"]) not in names and ("御" + x["name"]) not in names]
+    return out[:MAX_PERSON_CANDIDATES]
+
+
+def match_terms(name: str, aliases: list[str]) -> list[str]:
+    """Terms used to find a person in a scene. A one-character name is only matched with an honorific."""
+    terms = []
+    for t in [name, *aliases]:
+        t = (t or "").strip()
+        if not t:
+            continue
+        if len(t) == 1 and t not in ROLE_NOUNS and t not in SPEECH_ROLE_1:
+            terms.extend(t + h for h in HONORIFICS)
+        else:
+            terms.append(t)
+    return sorted(set(terms), key=len, reverse=True)
+
+
+def mention_spans(s: str, name: str, aliases: list[str]) -> list[tuple[int, int]]:
+    """Mentions of the person in `s`, not inside a longer kanji / katakana word on the left."""
+    spans = []
+    taken = [False] * (len(s) + 1)
+    for t in match_terms(name, aliases):
+        for m in re.finditer(re.escape(t), s):
+            a, b = m.start(), m.end()
+            if any(taken[a:b]):
+                continue
+            prev = s[a - 1:a]
+            if prev and t[0] not in "お御" and (
+                (re.match(f"[{KANJI}]", t[0]) and re.match(f"[{KANJI}]", prev)) or
+                    (re.match(f"[{KATA}]", t[0]) and re.match(f"[{KATA}]", prev))):
+                continue
+            nxt = s[b:b + 1]
+            if re.match(f"[{KATA}]", t[-1]) and nxt and re.match(f"[{KATA}]", nxt):
+                continue
+            if len(t) == 1 and nxt and re.match(f"[{KANJI}]", nxt):
+                continue  # 母 in 母親 …
+            for k in range(a, b):
+                taken[k] = True
+            spans.append((a, b))
+    return sorted(spans)
+
+
+def presence(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[dict]]:
+    """Per scene: [{key, count, first}] for each person mentioned (first = offset in the scene text)."""
+    out = []
+    for _start, s in scene_list:
+        row = []
+        for p in people:
+            sp = mention_spans(s, p["name"], p.get("aliases", []))
+            if sp:
+                row.append({"key": p["key"], "count": len(sp), "first": sp[0][0]})
+        row.sort(key=lambda x: x["first"])
+        out.append(row)
+    return out
+
+
+_PLACE = f"((?:[{KANJI}{KATA}]+の)?[{KANJI}{KATA}]{{1,8}})"
+_GAP = r"(?:と|も|でも|まで)?"
+MOVE_RE = re.compile(_PLACE + r"(?:(へ)" + _GAP + f"(?:{MOVE_TO_VERBS}|{MOVE_TO_VERBS_HE})|(に|まで)" + _GAP + MOVE_TO_VERBS + ")")
+LEAVE_RE = re.compile(_PLACE + r"を" + MOVE_FROM_VERBS)
+SUBJECT_MARK = re.compile("(?:は|が|も)")
+
+
+def _trim_place(p: str) -> str:
+    if "の" in p and re.search("[一二三四五六七八九十百千〇0-9０-９]", p.split("の")[0]):
+        p = p.split("の")[-1]  # 十五里の江戸 → 江戸
+    for t in TIME_PREFIX:
+        if p.startswith(t) and len(p) > len(t) and "の" not in p[:len(t) + 1]:
+            return p[len(t):]
+    return p
+
+
+def _place_ok(p: str, particle: str) -> bool:
+    core = p.split("の")[-1]
+    if core.endswith("生活"):
+        return False  # 新生活に入る …
+    if "何" in p or re.match("[ァィゥェォッャュョヮー]", p) or re.fullmatch(f"[{KATA}]", core):
+        return False
+    if core in NOT_PLACE or p in NOT_PLACE:
+        return False
+    if re.fullmatch(f"[{KANJI}]", core) and particle != "へ":
+        return False  # 見に行く・気に入る … a single kanji before に is rarely a place
+    if re.fullmatch(r"[一二三四五六七八九十百千〇0-9０-９]+[^\s]?", core):
+        return False  # 二時に来る …
+    return True
+
+
+def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[dict]]:
+    """Per scene: move candidates {kind: to|from, place, subject (key or None), excerpt, offset}."""
+    out = []
+    for _start, s in scene_list:
+        mentions = []
+        for p in people:
+            for a, b in mention_spans(s, p["name"], p.get("aliases", [])):
+                mentions.append((a, b, p["key"]))
+        mentions.sort()
+        person_terms = {t for p in people for t in [p["name"], *p.get("aliases", [])]}
+        row, seen = [], set()
+        for kind, rx in (("to", MOVE_RE), ("from", LEAVE_RE)):
+            for m in rx.finditer(s):
+                place = _trim_place(m.group(1))
+                particle = (m.group(2) or m.group(3)) if kind == "to" else "を"
+                if not _place_ok(place, particle) or place in person_terms or place.split("の")[-1] in person_terms:
+                    continue  # 庸三に寄り添う … a person is not a place
+                # sentence that holds the match; the subject is the last person marked with は／が／も before the place
+                a = max((x.end() for x in SENT_END.finditer(s, 0, m.start())), default=0)
+                subj = None
+                for ma, mb, key in mentions:
+                    if a <= ma and mb <= m.start(1) and SUBJECT_MARK.match(s, mb):
+                        subj = key
+                k = (kind, place, subj)
+                if k in seen:
+                    continue
+                seen.add(k)
+                z = SENT_END.search(s, m.end())
+                z = z.end() if z else len(s)
+                ex = s[a:z].strip()
+                if len(ex) > 80:
+                    lo = max(a, m.start() - 40)
+                    ex = ("…" if lo > a else "") + s[lo:m.end() + 20].strip() + "…"
+                row.append({"kind": kind, "place": place, "subject": subj, "excerpt": ex, "offset": m.start()})
+        row.sort(key=lambda x: x["offset"])
+        out.append(row[:MAX_MOVES_PER_SCENE])
+    return out
+
+
+def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, known_names: set[str] | None = None) -> dict:
+    """ledger_people: confirmed characters [{id, name, aliases}]; known_names: every name / alias in the ledger (any
+    status), so rejected names are not proposed again."""
+    ledger_people = ledger_people or []
+    known = set(known_names or set())
+    for c in ledger_people:
+        known.add(c["name"])
+        known.update(c.get("aliases") or [])
+    cands = person_candidates(text, known)
+    people = [{"key": c["id"], "name": c["name"], "aliases": c.get("aliases") or [], "confirmed": True} for c in ledger_people]
+    for k, c in enumerate(cands, 1):
+        people.append({"key": f"cand:{c['name']}", "name": c["name"], "aliases": c["aliases"], "confirmed": False,
+                       "evidence": c["evidence"], "count": c["count"]})
+    sl = scene_texts(text, scenes)
+    return {"version": VERSION, "people": people, "presence": presence(sl, people), "moves": moves(sl, people)}
+
+
+def examples(text: str, person: dict, n: int = 2, width: int = 18) -> list[str]:
+    """Up to n short snippets around the first mentions (shown with a person candidate in the 編集 tab)."""
+    out = []
+    for a, b in mention_spans(text, person["name"], person.get("aliases", []))[:n]:
+        out.append(text[max(0, a - width):b + width].replace("\r", "").replace("\n", " "))
+    return out
+
+
+def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -> dict:
+    """Data for the 場面注釈 view of the 編集 tab (machine candidates only; confirmed data comes from the ledger)."""
+    scene_count = Counter(k["key"] for row in sugg["presence"] for k in row)
+    people = []
+    for p in sugg["people"]:
+        row = {"key": p["key"], "name": p["name"], "aliases": p["aliases"], "confirmed": p["confirmed"], "scenes": scene_count[p["key"]]}
+        if not p["confirmed"]:
+            row.update({"evidence": p["evidence"], "count": p["count"], "examples": examples(text, p)})
+        people.append(row)
+    out = []
+    for i, sc in enumerate(scenes):
+        body = text[sc["span"]["start"]:sc["span"]["end"]]
+        head = body.replace("\r\n", "\n").replace("\r", "\n").strip().replace("\n", " ")[:60]
+        out.append({"n": i + 1, "head": head, "machine": bool(has_machine[i]),
+                    "present": [x["key"] for x in sugg["presence"][i]], "counts": {x["key"]: x["count"] for x in sugg["presence"][i]},
+                    "moves": [{k: m[k] for k in ("kind", "place", "subject", "excerpt")} for m in sugg["moves"][i]]})
+    return {"version": sugg["version"], "people": people, "scenes": out}
+
+
+def load_work(work: str, data_root=None) -> tuple[str, list]:
+    d = (Path(data_root) if data_root else HERE / "data") / work
+    raw = (d / "text.txt").read_bytes().decode("utf-8")
+    scenes = json.loads((d / "diagnose.json").read_text(encoding="utf-8"))["scenes"]
+    return align_text_to_scene_spans(raw, scenes), scenes
+
+
+if __name__ == "__main__":
+    argv = sys.argv[1:]
+    root = argv[argv.index("--data-root") + 1] if "--data-root" in argv else None
+    text, scenes = load_work(argv[0], root)
+    people = []
+    if "--ledger" in argv:
+        import build_viewer
+        people = build_viewer.load_author_ledger(Path(argv[argv.index("--ledger") + 1]))["characters"]
+    print(json.dumps(suggest(text, scenes, people), ensure_ascii=False, indent=1))
