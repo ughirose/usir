@@ -32,7 +32,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v1"
+VERSION = "annotation_suggest.v2"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -76,7 +76,7 @@ NOT_PLACE = {
     "容易", "散歩", "買物", "買い物", "見物", "食事", "相談", "挨拶", "用事", "見舞", "迎え", "気持", "女", "男", "子",
 }
 # A verb stem must be followed by kana (okurigana); transitive forms (入れる・上げる・戻す …) and 行う are excluded.
-MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?!せ|け)|参(?!っ|ら|り|る)|移(?!し|さ)|出かけ|出掛|出懸|上(?=が)|登|降(?!ろ)"
+MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?=[いくかきこ])|参(?!っ|ら|り|る)|移(?!し|さ)|出かけ|出掛|出懸|上(?=が)|登|降(?!ろ)"
                  r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|急|入(?!れ)|這入)(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
 # With へ only: 向かう (Xに向って is facing), 上る (食膳に上る), 走る (思想に走る), 参る as 「参った」 (疲れて参った).
 MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参)(?=[ぁ-ん]))"
@@ -91,6 +91,30 @@ COUNTER_WORD = re.compile(r"[一二三四五六七八九十百千幾何数]+[度
 SENT_END = re.compile(r"[。！？!?」』\n]")
 MAX_PERSON_CANDIDATES = 60
 MAX_MOVES_PER_SCENE = 6
+
+# v2 (2026-12-09): narrator words, quoted speech and non-actual verb endings.
+# First-person words that name the narrator in narration (outside 「」). A ledger character may carry `pronouns`
+# (words that refer to it as a subject in narration, e.g. [自分] or [彼]); a first-person word makes that character the
+# narrator, who is also the default subject of a narration sentence that names nobody else.
+FIRST_PERSON = ("自分", "私", "僕", "余", "俺", "吾輩", "わたくし", "わたし", "あたし", "ぼく", "おれ", "わし")
+THIRD_PERSON = ("彼", "彼女")
+NARRATOR_MIN = 5  # narrator candidate: first-person word used as a subject in narration at least this often
+NARRATOR_KEY = "cand:語り手"
+PRONOUN_NEXT = "はがもの"
+PRONOUN_BAD_NEXT = "女等ら方達共自身"  # 彼女・彼等・彼方 …
+# Verb endings that make the move not (yet) happen in the scene: volition / conjecture, request / command, plan /
+# purpose, wish, negation, condition, experience / habit. Checked on the kana right after the verb stem, up to the
+# end of the clause.
+NOT_ACTUAL = re.compile(
+    r"^[こごそとのぼもろおよ]う(?:と|か|よ|じゃ|ぜ|や|$)|^(?:っ|い|ん)?[てで](?:み|お|ゆ|い|く)?[こごそとのぼもろおよ]う(?:と|か|よ|$)|ましょう|でしょう|だろう|[ろよこ]うか|まいか|まいと"
+    r"|たまえ|なさい|下さい|ください|てくれ(?!た)|ておくれ|てちょうだい|^[けれえい]$|^[ろよ]$|^[るくつむぶう]な$"
+    r"|つもり|^[るくつむぶうすぐ]ため|ことにな|ことにし|ことと|予定|かと思|ようと|うとし|うと思|うと考"
+    r"|^[きぎしちにびみりい]?た(?:い|く(?!さ)|が[らりるっ])|てほし"
+    r"|^[かがさたなばまらわこ]?(?:ない|なかっ|なく|ず|ぬ|ねば|なけれ)|^[きぎしちにびみりい]?ませ"
+    r"|^[けげせてねべめれえ]ば|^っ?たらば|^[るくつむぶう]?なら|^(?:っ|い|ん)?[てで]も(?!ら|う)"
+    r"|こと(?:が|も|は)(?:あ|な)|ものだ|ものであ|とか")
+CLAUSE_END = re.compile(r"[、，,。！？!?」』\n]")
+CLAUSE_SEP = re.compile(r"[、，,]")
 
 
 def scene_texts(text: str, scenes: list) -> list[tuple[int, str]]:
@@ -244,13 +268,73 @@ def mention_spans(s: str, name: str, aliases: list[str]) -> list[tuple[int, int]
     return sorted(spans)
 
 
+def quote_mask(s: str) -> list[bool]:
+    """True inside 「…」 / 『…』 (brackets included). An unclosed quote ends at the line end (defensive)."""
+    mask = [False] * len(s)
+    depth = 0
+    for i, ch in enumerate(s):
+        if ch == "\n":
+            depth = 0
+        if ch in "「『":
+            depth += 1
+        mask[i] = depth > 0
+        if ch in "」』" and depth > 0:
+            depth -= 1
+    return mask
+
+
+def pronoun_spans(s: str, words: list[str], mask: list[bool]) -> list[tuple[int, int]]:
+    """Narration (outside quotes) uses of words such as 自分 / 私 / 彼 followed by は・が・も・の."""
+    spans = []
+    for w in sorted({w for w in words if w}, key=len, reverse=True):
+        for m in re.finditer(re.escape(w), s):
+            a, b = m.start(), m.end()
+            if mask[a] or any(x <= a < y for x, y in spans):
+                continue
+            nxt, prev = s[b:b + 1], s[a - 1:a]
+            if not nxt or nxt not in PRONOUN_NEXT or (nxt in PRONOUN_BAD_NEXT):
+                continue
+            if prev and (re.match(f"[{KANJI}{KATA}]", prev) or (re.match("[ぁ-ん]", w[0]) and re.match("[ぁ-ん]", prev))):
+                continue  # 公私・無私・あわたし …
+            spans.append((a, b))
+    return sorted(spans)
+
+
+def person_spans(s: str, p: dict, mask: list[bool]) -> list[tuple[int, int]]:
+    sp = mention_spans(s, p["name"], p.get("aliases", []))
+    if p.get("pronouns"):
+        taken = set(sp)
+        sp = sorted(sp + [x for x in pronoun_spans(s, p["pronouns"], mask) if x not in taken
+                          and not any(a <= x[0] < b for a, b in sp)])
+    return sp
+
+
+def narrator_candidate(text: str) -> tuple[str, int] | None:
+    """The first-person word most used as a subject in narration, if used at least NARRATOR_MIN times and more
+    often than 彼 / 彼女 as subjects."""
+    mask = quote_mask(text)
+
+    def subj(w):
+        return sum(1 for a, b in pronoun_spans(text, [w], mask) if text[b:b + 1] in "はがも")
+    best = None
+    for w in FIRST_PERSON:
+        n = subj(w)
+        if n >= NARRATOR_MIN and (best is None or n > best[1]):
+            best = (w, n)
+    if best and best[1] <= sum(subj(w) for w in THIRD_PERSON):
+        return None  # 彼は／彼女は dominate: a third-person narration (自分 is then a character's own word)
+    return best
+
+
 def presence(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[dict]]:
-    """Per scene: [{key, count, first}] for each person mentioned (first = offset in the scene text)."""
+    """Per scene: [{key, count, first}] for each person mentioned (first = offset in the scene text). Pronouns of a
+    person (narrator words) count only in narration."""
     out = []
     for _start, s in scene_list:
         row = []
+        mask = quote_mask(s)
         for p in people:
-            sp = mention_spans(s, p["name"], p.get("aliases", []))
+            sp = person_spans(s, p, mask)
             if sp:
                 row.append({"key": p["key"], "count": len(sp), "first": sp[0][0]})
         row.sort(key=lambda x: x["first"])
@@ -263,9 +347,19 @@ _GAP = r"(?:と|も|でも|まで)?"
 MOVE_RE = re.compile(_PLACE + r"(?:(へ)" + _GAP + f"(?:{MOVE_TO_VERBS}|{MOVE_TO_VERBS_HE})|(に|まで)" + _GAP + MOVE_TO_VERBS + ")")
 LEAVE_RE = re.compile(_PLACE + r"を" + MOVE_FROM_VERBS)
 SUBJECT_MARK = re.compile("(?:は|が|も)")
+TOPIC = re.compile(f"[{KANJI}{KATA}]+(?:は|が)")  # 船は … a non-person topic; no default narrator subject
+
+
+def not_actual(s: str, end: int) -> bool:
+    t = s[end:end + 16]
+    z = CLAUSE_END.search(t)
+    t = t[:z.start()] if z else t
+    t = "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in t)  # 往ッた → 往った
+    return bool(NOT_ACTUAL.search(t))
 
 
 def _trim_place(p: str) -> str:
+    p = re.sub(r"^[一二三四五六七八九十幾数]+[度回](?=[^目])", "", p)  # 一度田舎 → 田舎
     if "の" in p and re.search("[一二三四五六七八九十百千〇0-9０-９]", p.split("の")[0]):
         p = p.split("の")[-1]  # 十五里の江戸 → 江戸
     for t in TIME_PREFIX:
@@ -286,7 +380,7 @@ def _place_ok(p: str, particle: str) -> bool:
         return False
     if re.fullmatch(f"[{KANJI}]", core) and particle != "へ":
         return False  # 見に行く・気に入る … a single kanji before に is rarely a place
-    if re.fullmatch(r"[一二三四五六七八九十百千〇0-9０-９]+[時日月年度回人つ個本分歳才里町間]?", core):
+    if re.fullmatch(r"[一二三四五六七八九十百千〇0-9０-９]+(?:[時日月年度回人つ個本分歳才里町間]|度目|回目)?", core):
         return False  # 二時に来る … (二階 is a place)
     return True
 
@@ -294,10 +388,12 @@ def _place_ok(p: str, particle: str) -> bool:
 def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[dict]]:
     """Per scene: move candidates {kind: to|from, place, subject (key or None), excerpt, offset}."""
     out = []
+    narrator = next((p["key"] for p in people if set(p.get("pronouns") or []) & set(FIRST_PERSON)), None)
     for _start, s in scene_list:
+        mask = quote_mask(s)
         mentions = []
         for p in people:
-            for a, b in mention_spans(s, p["name"], p.get("aliases", [])):
+            for a, b in person_spans(s, p, mask):
                 mentions.append((a, b, p["key"]))
         mentions.sort()
         person_terms = {t for p in people for t in [p["name"], *p.get("aliases", [])]}
@@ -308,12 +404,17 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                 particle = (m.group(2) or m.group(3)) if kind == "to" else "を"
                 if not _place_ok(place, particle) or place in person_terms or place.split("の")[-1] in person_terms:
                     continue  # 庸三に寄り添う … a person is not a place
+                if mask[m.start()] or not_actual(s, m.end()):
+                    continue  # quoted speech; 行こう・帰れ・行くつもり・行かない …
                 # sentence that holds the match; the subject is the last person marked with は／が／も before the place
                 a = max((x.end() for x in SENT_END.finditer(s, 0, m.start())), default=0)
                 subj = None
                 for ma, mb, key in mentions:
                     if a <= ma and mb <= m.start(1) and SUBJECT_MARK.match(s, mb):
                         subj = key
+                c0 = max([a] + [x.end() for x in CLAUSE_SEP.finditer(s, a, m.start(1))])
+                if subj is None and narrator and not TOPIC.search(s, c0, m.start(1)):
+                    subj = narrator  # narration sentence with no other subject: the narrator moves
                 k = (kind, place, subj)
                 if k in seen:
                     continue
@@ -339,7 +440,13 @@ def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, kn
         known.add(c["name"])
         known.update(c.get("aliases") or [])
     cands = person_candidates(text, known)
-    people = [{"key": c["id"], "name": c["name"], "aliases": c.get("aliases") or [], "confirmed": True} for c in ledger_people]
+    people = [{"key": c["id"], "name": c["name"], "aliases": c.get("aliases") or [], "confirmed": True,
+               **({"pronouns": c["pronouns"]} if c.get("pronouns") else {})} for c in ledger_people]
+    taken = {w for c in ledger_people for w in c.get("pronouns") or []}
+    nar = narrator_candidate(text)
+    if nar and not taken & set(FIRST_PERSON) and NARRATOR_KEY[5:] not in known:
+        people.append({"key": NARRATOR_KEY, "name": NARRATOR_KEY[5:], "aliases": [], "pronouns": [nar[0]],
+                       "confirmed": False, "evidence": "v", "count": nar[1]})
     for k, c in enumerate(cands, 1):
         people.append({"key": f"cand:{c['name']}", "name": c["name"], "aliases": c["aliases"], "confirmed": False,
                        "evidence": c["evidence"], "count": c["count"]})

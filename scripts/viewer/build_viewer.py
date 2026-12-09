@@ -123,6 +123,9 @@ def load_author_ledger(path: Path) -> dict:
             "summary": str(c.get("summary") or "").strip(),
             "role": str(c.get("role") or "").strip(),
         })
+        pronouns = _normalize_terms(c.get("pronouns"))
+        if pronouns:  # words that refer to the character as a subject in narration (scene annotation candidates only)
+            characters[-1]["pronouns"] = pronouns
 
         for f in c.get("foreshadowings") or []:
             if not isinstance(f, dict):
