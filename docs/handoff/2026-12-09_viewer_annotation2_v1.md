@@ -116,7 +116,7 @@
 - 新規 `python/tests/test_viewer_annotation2.py`: 33件。
   - 対象: 文末の各種類（外す 18 例、残す 6 例）、会話文、着る／着く、回数の接頭辞、語り手の既定と節の主語による抑止、代名詞の境界、語り手候補の一人称／三人称の判定、台帳の pronouns の保存と検証、編集用データ、モード切り替え。
 - ビューア関連のテストは 244 passed / 3 skipped。前回の `test_viewer_annotation.py` 25件も合格。
-- ハーネス（`scripts/harness.py test`）: rebase 前の df4d2ad で 1044 passed / 32 skipped（exit 0）。origin/main（e354850）への rebase 後の結果は §3.4 末尾に追記する。TS の Vitest は node_modules が無いため飛ばされた（既存の挙動）。
+- ハーネス（`scripts/harness.py test`）: rebase 前の df4d2ad で 1044 passed / 32 skipped（exit 0）。origin/main（e354850）への rebase 後は 1051 passed / 32 skipped（exit 0。増えた7件は取り込んだ他作業のテスト）。TS の Vitest は node_modules が無いため飛ばされた（既存の挙動）。
 - 実ページでの確認（Playwright Chromium）:
   - 語り手のフォーム: 新規登録、既存の人物への割り当て、却下の3経路。
   - 幅 1280／390、ライト／ダークで、横はみ出し0件、ページエラー0件。
