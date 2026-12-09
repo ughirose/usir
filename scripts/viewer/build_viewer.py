@@ -49,6 +49,12 @@ QUOTE_KIND_LABEL = {
 }
 
 
+def marker_wording(s: str) -> str:
+    """build_items marks the flagged range with 【】 and its claim/label texts refer to 【】. The page shows that range with
+    a highlight (<mark>) instead, so the page wording refers to the highlight (display only; items keep 【】)."""
+    return s.replace("（【】が", "（印を付けた部分が").replace("【】の", "印を付けた")
+
+
 def para(t):
     norm = t.replace("\r\n", "\n").replace("\r", "\n")
     return "".join(f"<p>{E(x)}</p>" for x in norm.split("\n") if x.strip())
@@ -484,7 +490,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
             claim = claim.replace(f"不整合（{code}）", f"不整合（{label}）")
         for cid in unnamed:
             claim = re.sub(rf"(?<![A-Za-z0-9_]){re.escape(cid)}(?![A-Za-z0-9_])", shown_nm[cid], claim)
-        return claim
+        return marker_wording(claim)
     scenes = diag["scenes"]
     text = align_text_to_scene_spans(raw_text, scenes)
     title = TITLES.get(work, work)
@@ -661,7 +667,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     spans = {f"{l['id']}#{k}": s for l in diag["lenses"] for k, s in enumerate(l["spans"])}
 
     def ctx_html(contexts):
-        return "".join(f'<div class="ctxl">{E(c["label"])}</div><div class="quote">{para(c["text"]).replace("【", "<mark>").replace("】", "</mark>")}</div>' for c in contexts)
+        return "".join(f'<div class="ctxl">{E(marker_wording(c["label"]))}</div><div class="quote">{para(c["text"]).replace("【", "<mark>").replace("】", "</mark>")}</div>' for c in contexts)
 
     def card(n, it, tag, extra=""):
         refs = " ".join(m["ref"] for m in it.get("_members", [it]))

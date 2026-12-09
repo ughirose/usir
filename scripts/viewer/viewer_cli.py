@@ -9,6 +9,7 @@ POST /api/ops applies edit operations (ledger_edit.apply_ops), writes the ledger
 <name>.bak) and answers JSON {ok, errors, cautions}. POST /api/dryrun runs the read-only impact simulation for the
 「影響試算」 tab (viewer_dryrun) and writes nothing. Requests whose Host / Origin is not this server are refused.
 The ledger path is fixed at start; the browser cannot choose which file is written.
+If the default ledger (<data-root>/<work>/characters.yaml) does not exist, serve creates an empty one there first.
 """
 from __future__ import annotations
 
@@ -20,6 +21,8 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+
+import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -202,12 +205,25 @@ def run_dryrun(server: ViewerServer, req) -> tuple[int, dict]:
     }
 
 
+EMPTY_LEDGER = "# 作家登録の設定台帳（viewer_cli.py serve が空の台帳として作成）\ncharacters: []\nentries: []\n"
+
+
 def make_server(work: str, ledger, data_root=None, port: int = 0, stale_scenes: int = 5,
                 show_pov_candidates: bool = False) -> ViewerServer:
+    """A work with no ledger at the default path (<data-root>/<work>/characters.yaml) starts with an empty ledger file there,
+    so a new work can be edited from the page. An existing file is never overwritten; a missing --ledger path is an error."""
     path = resolve_ledger(work, data_root, ledger)
+    created = False
     if not path.exists():
-        raise FileNotFoundError(f"ledger not found: {path}")
-    return ViewerServer(port, work, path, data_root, stale_scenes, show_pov_candidates)
+        if ledger:
+            raise FileNotFoundError(f"台帳ファイルが見つかりません: {path}")
+        if not (path.parent / "diagnose.json").exists():
+            raise FileNotFoundError(f"作品データ（diagnose.json）が見つかりません: {path.parent}")
+        path.write_text(EMPTY_LEDGER, encoding="utf-8", newline="\n")
+        created = True
+    srv = ViewerServer(port, work, path, data_root, stale_scenes, show_pov_candidates)
+    srv.created_ledger = created
+    return srv
 
 
 def cmd_build(a) -> int:
@@ -221,8 +237,20 @@ def cmd_build(a) -> int:
 
 
 def cmd_serve(a) -> int:
-    srv = make_server(a.work, a.ledger, a.data_root, a.port, a.stale_scenes, a.show_pov_candidates)
-    srv.render()  # fail fast before opening the browser
+    try:
+        srv = make_server(a.work, a.ledger, a.data_root, a.port, a.stale_scenes, a.show_pov_candidates)
+    except FileNotFoundError as e:
+        print(f"起動できません: {e}", file=sys.stderr, flush=True)
+        return 2
+    try:
+        srv.render()  # fail fast before opening the browser
+    except (ValueError, yaml.YAMLError) as e:
+        srv.server_close()
+        print(f"起動できません: 台帳ファイル {srv.ledger} を読めません（{e}）。"
+              "台帳は「characters:」「entries:」を持つ YAML にしてください。", file=sys.stderr, flush=True)
+        return 2
+    if srv.created_ledger:
+        print(f"台帳ファイルが無かったため、空の台帳を作成しました: {srv.ledger}", flush=True)
     print(f"serving {a.work} at {srv.url}  (ledger: {srv.ledger})", flush=True)
     print("Ctrl+C で終了", flush=True)
     if not a.no_browser:
