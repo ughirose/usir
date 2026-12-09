@@ -1,0 +1,72 @@
+name: CI
+
+# data/ is not checked out (sparse checkout). It holds evaluation sets and
+# texts that automated runs must not read; tests that need it are left out
+# (python/tests/v5 reads data/ and the untracked data/aozora_cache/).
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A run on main is never cancelled: relay reads the result of every commit it pushes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ts:
+    name: ts (pnpm test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/
+          sparse-checkout-cone-mode: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      # pnpm 12 stops on esbuild's unapproved build script (ERR_PNPM_IGNORED_BUILDS); the script does not run either way
+      - name: Install
+        run: pnpm install --frozen-lockfile --config.strict-dep-builds=false
+
+      # the tests import each package's dist/
+      - name: Build
+        run: pnpm -r run build
+
+      - name: Test
+        run: pnpm test
+
+  python:
+    name: python (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/data/
+          sparse-checkout-cone-mode: false
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+          enable-cache: true
+
+      - name: Test
+        run: uv run --locked pytest -q -p no:cacheprovider --ignore=tests/v5
