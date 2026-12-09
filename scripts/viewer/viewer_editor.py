@@ -121,7 +121,7 @@ var AN=ED.annot||{people:[],scenes:[]},anCur=null,anArm='';
 var AN_EV={narrator:'会話文の外で一人称が主語',honorific:'敬称付きの呼び方',role:'続柄・役割の語',speech:'発話の主語',katakana:'片仮名の主語',name_form:'人名の形の語'};
 function edMode(m){document.querySelectorAll('#ed-mode button').forEach(function(b){b.classList.toggle('primary',b.dataset.m===m);});
 document.getElementById('ed-grid').style.display=m==='led'?'':'none';document.getElementById('an-grid').style.display=m==='ann'?'':'none';
-try{sessionStorage.setItem('edMode',m);}catch(e){}if(m==='ann')anList();}
+try{sessionStorage.setItem('edMode',m);}catch(e){}if(m==='ann'){if(edCur)edCancel();anList();}else if(anCur)anClose();}
 function anConf(){return ED.characters.filter(function(c){return c.status==='confirmed';});}
 function anConfIds(){var o={};anConf().forEach(function(c){o[c.id]=c.name;});return o;}
 function anPerson(k){for(var i=0;i<AN.people.length;i++)if(AN.people[i].key===k)return AN.people[i];return null;}

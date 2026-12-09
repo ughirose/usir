@@ -70,6 +70,8 @@ def test_pronoun_boundaries():
     s = "公私は別だ。私は行く。彼女は来た。彼は来た。「私は」"
     assert A.pronoun_spans(s, ["私"], mask) == [(6, 7)]
     assert A.pronoun_spans(s, ["彼"], mask) == [(17, 18)]
+    s = "ある日私は山へ行った。"
+    assert A.pronoun_spans(s, ["私"], A.quote_mask(s)) == [(3, 4)]
 
 
 def test_narrator_candidate_first_vs_third_person():
@@ -159,3 +161,10 @@ def test_editable_page_offers_narrator_and_uses_ledger_pronouns(work):
     assert pl["annot"]["scenes"][0]["present"] == ["p01"]
     assert pl["characters"][0]["pronouns"] == ["私"]
     assert "function anOpenNarrator" in page and "地の文で指す語" in page
+
+
+def test_mode_switch_clears_the_hidden_form():
+    """Both forms use the same field ids (f-name …); a form left open in the hidden mode was read on save."""
+    import viewer_editor
+    body = viewer_editor.EDITOR_JS.split("function edMode", 1)[1].split("\nfunction ", 1)[0]
+    assert "edCancel()" in body and "anClose()" in body

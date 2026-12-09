@@ -101,6 +101,7 @@ THIRD_PERSON = ("彼", "彼女")
 NARRATOR_MIN = 5  # narrator candidate: first-person word used as a subject in narration at least this often
 NARRATOR_KEY = "cand:語り手"
 PRONOUN_NEXT = "はがもの"
+PRONOUN_OK_PREV = "日夜朝晩時年月頃度今昨"  # a time word right before: ある日私は
 PRONOUN_BAD_NEXT = "女等ら方達共自身"  # 彼女・彼等・彼方 …
 # Verb endings that make the move not (yet) happen in the scene: volition / conjecture, request / command, plan /
 # purpose, wish, negation, condition, experience / habit. Checked on the kana right after the verb stem, up to the
@@ -294,8 +295,8 @@ def pronoun_spans(s: str, words: list[str], mask: list[bool]) -> list[tuple[int,
             nxt, prev = s[b:b + 1], s[a - 1:a]
             if not nxt or nxt not in PRONOUN_NEXT or (nxt in PRONOUN_BAD_NEXT):
                 continue
-            if prev and (re.match(f"[{KANJI}{KATA}]", prev) or (re.match("[ぁ-ん]", w[0]) and re.match("[ぁ-ん]", prev))):
-                continue  # 公私・無私・あわたし …
+            if prev and prev not in PRONOUN_OK_PREV and (re.match(f"[{KANJI}{KATA}]", prev) or (re.match("[ぁ-ん]", w[0]) and re.match("[ぁ-ん]", prev))):
+                continue  # 公私・無私・あわたし … (ある日私は・その晩私は are kept)
             spans.append((a, b))
     return sorted(spans)
 
