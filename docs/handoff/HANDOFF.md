@@ -155,3 +155,8 @@
 - `scripts/viewer/answers_rejudge.py`（status / apply）。現行の指摘文＋抜粋と同一入力への回答だけを有効とし、`<set>/results_current.json` に集計（式は aggregate.py と同一）。旧 answers/・results.json は変更なし。
 - 現状: measure 有効 48（answers 44、answers_A 4）・保留 55、measure_E 保留 38。保留 93 件は判定シート `rejudge_inherit/dedup_sheet_20261209.md` の 75 問に対応。
 - 未完了: 75 問の人手判定 → `rejudge_dedup.py apply` → `answers_rejudge.py apply --expanded ...`。
+
+---
+
+## 2026-12-09 ビューア 移動候補の精度改善と確定作業の負荷
+詳細: `docs/handoff/2026-12-09_viewer-annotation2.md`、レポート `docs/handoff/2026-12-09_viewer_annotation2_v1.md`
