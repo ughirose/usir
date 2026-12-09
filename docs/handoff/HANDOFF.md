@@ -130,3 +130,8 @@
 
 ## 2026-12-09 ビューア取り込みコマンド
 詳細: `docs/handoff/2026-12-09_viewer-import-cmd.md`、レポート `docs/handoff/2026-12-09_viewer_import_cmd_v1.md`
+
+---
+
+## 2026-12-09 ビューア 題名オプションと印のコントラスト
+詳細: `docs/handoff/2026-12-09_viewer-title-contrast.md`、レポート `docs/handoff/2026-12-09_viewer_title_contrast_v1.md`
