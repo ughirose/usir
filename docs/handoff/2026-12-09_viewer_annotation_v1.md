@@ -56,7 +56,7 @@
 - 新規 `python/tests/test_viewer_annotation.py`: 25件、すべて合格。
   - 対象: 抽出規則、除外、台帳の操作と検証、ページ表示の優先順位、編集用データ、serve 経由の保存往復、suggest コマンド。
   - このモジュールは origin/main に無いため、origin/main ではこのテストは動かない。
-- ハーネス（`scripts/harness.py test`）は 80de6be と 891ac0a のどちらでも 998 passed / 32 skipped（exit 0）。TS の Vitest は node_modules が無いため飛ばされた（ハーネスの既存の挙動）。
+- ハーネス（`scripts/harness.py test`）は rebase 前の 80de6be・891ac0a でいずれも 998 passed / 32 skipped（exit 0）。origin/main（28ee6ed）への rebase 後の結果は handoff に記す。TS の Vitest は node_modules が無いため飛ばされた（ハーネスの既存の挙動）。
 
 ### 3.2 内蔵9作品の不変
 - 9作品を origin/main と本ブランチで生成し、HTML と STATS が一致した（000148 は見本台帳付き）。
