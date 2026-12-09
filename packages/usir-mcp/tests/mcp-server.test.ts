@@ -426,17 +426,17 @@ describe('USIR MCP Server & Tool Engine Suite', () => {
     });
 
     it('reports CONVERGED (PASS) when previousAttempt satisfies target phase criteria', () => {
-      const dead01RecordVoid = CLOSED_LOOP_BENCHMARK_CORPUS.find(
-        (r) => r.id === 'DEAD-01' && r.targetPhase === 'III_Void'
+      const dead01RecordCrit = CLOSED_LOOP_BENCHMARK_CORPUS.find(
+        (r) => r.id === 'DEAD-01' && r.targetPhase === 'II_Critical'
       )!;
       const res = compileFeedbackPrompt({
-        originalText: dead01RecordVoid.sourceText,
-        previousAttempt: dead01RecordVoid.rewrittenText,
-        targetPhase: 'III_Void',
+        originalText: dead01RecordCrit.sourceText,
+        previousAttempt: dead01RecordCrit.rewrittenText,
+        targetPhase: 'II_Critical',
         iteration: 2,
       });
 
-      expect(res.targetPhase).toBe('III_Void');
+      expect(res.targetPhase).toBe('II_Critical');
       expect(res.iteration).toBe(2);
       expect(res.prompt).toContain('# USIR Iterative Hamiltonian Feedback (Iteration 2)');
       expect(res.prompt).toContain('CONVERGED (PASS)');
