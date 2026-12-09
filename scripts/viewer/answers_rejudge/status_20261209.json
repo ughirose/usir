@@ -1,0 +1,2120 @@
+{
+ "summary": {
+  "date": "20261209",
+  "sets": {
+   "measure": {
+    "items": 103,
+    "by_source": {
+     "answers": 44,
+     "answers_A": 4,
+     "pending": 55
+    },
+    "pending": 55,
+    "overall": {
+     "S1": {
+      "n": 26,
+      "real": 0,
+      "unclear": 0,
+      "not_real": 26,
+      "strict": 0.0,
+      "lenient": 0.0
+     },
+     "S2": {
+      "n": 16,
+      "real": 0,
+      "unclear": 0,
+      "not_real": 16,
+      "strict": 0.0,
+      "lenient": 0.0
+     },
+     "S3": {
+      "n": 0,
+      "real": 0,
+      "unclear": 0,
+      "not_real": 0,
+      "strict": null,
+      "lenient": null
+     },
+     "C": {
+      "n": 6,
+      "real": 0,
+      "unclear": 0,
+      "not_real": 6,
+      "strict": 0.0,
+      "lenient": 0.0
+     }
+    }
+   },
+   "measure_E": {
+    "items": 38,
+    "by_source": {
+     "pending": 38
+    },
+    "pending": 38,
+    "overall": {
+     "S1": {
+      "n": 0,
+      "real": 0,
+      "unclear": 0,
+      "not_real": 0,
+      "strict": null,
+      "lenient": null
+     },
+     "S2": {
+      "n": 0,
+      "real": 0,
+      "unclear": 0,
+      "not_real": 0,
+      "strict": null,
+      "lenient": null
+     },
+     "S3": {
+      "n": 0,
+      "real": 0,
+      "unclear": 0,
+      "not_real": 0,
+      "strict": null,
+      "lenient": null
+     },
+     "C": {
+      "n": 0,
+      "real": 0,
+      "unclear": 0,
+      "not_real": 0,
+      "strict": null,
+      "lenient": null
+     }
+    }
+   }
+  }
+ },
+ "items": [
+  {
+   "key": "measure:I000",
+   "set": "measure",
+   "id": "I000",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "a2757f211cea0ff58c04c09ce829750c52a4f0c422632f13bd21a27f2d6c16ec",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I001",
+   "set": "measure",
+   "id": "I001",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "d1cbe0e288210091596fb1aaf00cbe0b52900fdc48b80e54df4c6a99ceac77a2",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I002",
+   "set": "measure",
+   "id": "I002",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "1fa5016f5e6066676cd1daa9d6580e49e942cec3b22379a348147e9189bfeccb",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I003",
+   "set": "measure",
+   "id": "I003",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "0fd692c0cbcc21ed4114ce2089fb5432c1e34182773e9f322d5516c3eeb2aeed",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I004",
+   "set": "measure",
+   "id": "I004",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "3100c36e5d9851d3e70b7b2afc9ae9fb664c1d34ff052bb8edf4bdf761fd2781",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I005",
+   "set": "measure",
+   "id": "I005",
+   "stratum": "S1",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "3ccf0a0d6f5de8cd6e60a34bece01e5252d6fbdca6fbc03b4eb46b52a35a9ae3",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I006",
+   "set": "measure",
+   "id": "I006",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "9938c7db400cc4dd2560e4f01b6d9c82f9428c81c1564bf5c61efe332db39d1f",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I007",
+   "set": "measure",
+   "id": "I007",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "fbc086437706712555ad7f0f33e8e8353163de573b90b5cda672f70776cf6133",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I008",
+   "set": "measure",
+   "id": "I008",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "026cc134c784178bae14c3defc2df090e1c08d99de147ce3d9aea9bf45d69f0c",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I009",
+   "set": "measure",
+   "id": "I009",
+   "stratum": "S1",
+   "rule": "quote_bracket",
+   "status": "valid",
+   "source": "answers_A",
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "c0245514f032cdf0105dfdac6e229604392bb0c9153c133f6ba08e5835f92866",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I010",
+   "set": "measure",
+   "id": "I010",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "e13487af80cf1b977bfb17bb9836e0b4859cf2ce8dc28d20490da2fef40a9739",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I011",
+   "set": "measure",
+   "id": "I011",
+   "stratum": "S1",
+   "rule": "quote_bracket",
+   "status": "valid",
+   "source": "answers_A",
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "d6f0ba26e2ba93f994b67417d5f0cd16a84e640fd24cb1d3097b99f45745d4dd",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I012",
+   "set": "measure",
+   "id": "I012",
+   "stratum": "S1",
+   "rule": "quote_bracket",
+   "status": "valid",
+   "source": "answers_A",
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "f0de70b25d8834ba7da6a734db2e4319e53c543a0e320f9b44b4d228058ceefb",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I013",
+   "set": "measure",
+   "id": "I013",
+   "stratum": "S1",
+   "rule": "quote_bracket",
+   "status": "valid",
+   "source": "answers_A",
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "f5081fb4a6f20ec201cccd7451ee3f3c5733869246389ab2a7dd5d18d61ec8f1",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I014",
+   "set": "measure",
+   "id": "I014",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "1b3b871fed214ff6354e9b5f3a45c4d8680013ac02714e9db27a4e6e7bb4837f",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I015",
+   "set": "measure",
+   "id": "I015",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "936f8313037f675c95c756bd338010780b818a37ae9870e6d795f96f8e443c4b",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I016",
+   "set": "measure",
+   "id": "I016",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "a21292a2a20ac7b034bae2c435a1cc747eaefecc7fdea3627f8016de8ccc4d68",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I017",
+   "set": "measure",
+   "id": "I017",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "bc9675acc874f4ab32ab8bb82fc3cbabe266a5fd1b7e8ed081375ac55bcf9b4f",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I018",
+   "set": "measure",
+   "id": "I018",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "b7c4293a4cc6f333aa8936bbb49ea0b19e901261bfd210946a1a978f365c0b4f",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I019",
+   "set": "measure",
+   "id": "I019",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "15003c5f37a505dcdf6c0718df826173281ac968b926b8fe13f18fc4ba4189fa",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I020",
+   "set": "measure",
+   "id": "I020",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "4c1c8c367df86701f879e7ae286d6228a3d8cdbf90714f613cf1c51970c147c9",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I021",
+   "set": "measure",
+   "id": "I021",
+   "stratum": "S1",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "ea6b6118dd8ef81692b2b5106ca52edd16a9d1cc0855c4debc6f8c38e78c766f",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I022",
+   "set": "measure",
+   "id": "I022",
+   "stratum": "S1",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "9b6043f066135511f2287a0ca908ec8567524fc64ad751622c66afe98b1e956f",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I023",
+   "set": "measure",
+   "id": "I023",
+   "stratum": "S1",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "e35bda098835321a3e5d1afd4a69fd14acd96989bd3fd7f64623d54ab7d79f95",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I024",
+   "set": "measure",
+   "id": "I024",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "6a03c38f07c7f51bb570a83b69cf581183c7f96d6fafc35611a73a2047b4d1d7",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I025",
+   "set": "measure",
+   "id": "I025",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "4bcf3db6bfbe73c2f9cc3937f03208beeec8dd0ce1fa5b0f6697ed7f1fcf31e7",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I026",
+   "set": "measure",
+   "id": "I026",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "5113169fc8fa595827b9afba1b5bdb25e6b32dd3006b7b46b6915bd5738dc8f8",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I027",
+   "set": "measure",
+   "id": "I027",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "adce8a20173c9307d4c4003f2d286adcbfd1b4df60403c4c70b5e5944ffccc61",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I028",
+   "set": "measure",
+   "id": "I028",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "c7a3fd8d7f1a5bfb888148fbf70734daeb144bf1e9d7aa4cef14317b72445b49",
+   "question": "Q01",
+   "verdict": null
+  },
+  {
+   "key": "measure:I029",
+   "set": "measure",
+   "id": "I029",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "6010f1d98381f2eaa7dd8043134e6e32d3077d606c53773f8d3d9c312a69a9be",
+   "question": "Q02",
+   "verdict": null
+  },
+  {
+   "key": "measure:I030",
+   "set": "measure",
+   "id": "I030",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "52042a324ba10154f64265d1e4f3a4cd2cd7f6d68faa7bf25cb84f7ca70ea60e",
+   "question": "Q03",
+   "verdict": null
+  },
+  {
+   "key": "measure:I031",
+   "set": "measure",
+   "id": "I031",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "44fa76d65e1b45152ca660ff5164165b5f4c52954b5127428ef77326d619d47b",
+   "question": "Q04",
+   "verdict": null
+  },
+  {
+   "key": "measure:I032",
+   "set": "measure",
+   "id": "I032",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "1b240918b76380649c030ce76cfb6d527ce128afad818404c95f1203bb656f59",
+   "question": "Q05",
+   "verdict": null
+  },
+  {
+   "key": "measure:I033",
+   "set": "measure",
+   "id": "I033",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "a4b2e3cf9ce133e3f3a8f9cb96da19d80a7f585bd0fdf333a8667f85cd596378",
+   "question": "Q06",
+   "verdict": null
+  },
+  {
+   "key": "measure:I034",
+   "set": "measure",
+   "id": "I034",
+   "stratum": "S1",
+   "rule": "place_conflict",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "5e33be71d5a2c834614d066894abc9ce76ce13c00c05afaf84cfeafe184afddd",
+   "question": "Q07",
+   "verdict": null
+  },
+  {
+   "key": "measure:I035",
+   "set": "measure",
+   "id": "I035",
+   "stratum": "S1",
+   "rule": "place_conflict",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "eca0b9e8a967c52ac309cae3233375c9cf508a2a96c7398aedf60386db7dd278",
+   "question": "Q08",
+   "verdict": null
+  },
+  {
+   "key": "measure:I036",
+   "set": "measure",
+   "id": "I036",
+   "stratum": "S1",
+   "rule": "place_conflict",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "96fba641c9cd14ae7250be33cee6e8976882f79e4299d602e6750993d4abf6f0",
+   "question": "Q09",
+   "verdict": null
+  },
+  {
+   "key": "measure:I037",
+   "set": "measure",
+   "id": "I037",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "9acc572895c9dbf134672d2db45b85be8f39a4187a2d2a8db9e0be3ab1c518d3",
+   "question": "Q10",
+   "verdict": null
+  },
+  {
+   "key": "measure:I038",
+   "set": "measure",
+   "id": "I038",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "dbcdab29ab02fde1120ff064ac8381656926480e39e77dfbf36c415184109b8d",
+   "question": "Q11",
+   "verdict": null
+  },
+  {
+   "key": "measure:I039",
+   "set": "measure",
+   "id": "I039",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "2a6842077da28125d1ab87da9fc7085695879ca22f87fba10e11d4db28d6a194",
+   "question": "Q12",
+   "verdict": null
+  },
+  {
+   "key": "measure:I040",
+   "set": "measure",
+   "id": "I040",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "2860fe07f8c05141edf45ae9409358a9a9cbc533724247584b35873ca22972aa",
+   "question": "Q13",
+   "verdict": null
+  },
+  {
+   "key": "measure:I041",
+   "set": "measure",
+   "id": "I041",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "c151a7d38d481e10e0fde0f6520b137c97333a60d0ae22a2a1b9f86bac924cb3",
+   "question": "Q14",
+   "verdict": null
+  },
+  {
+   "key": "measure:I042",
+   "set": "measure",
+   "id": "I042",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "4810234a145638a3b885d1d1ac07b1c4b591e3f314c860e27f4fa3cf76e0f556",
+   "question": "Q15",
+   "verdict": null
+  },
+  {
+   "key": "measure:I043",
+   "set": "measure",
+   "id": "I043",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "212ff4e782ae09f1bea5596e342b39b09c41ffe6487147a5e92f4b869da62d3d",
+   "question": "Q16",
+   "verdict": null
+  },
+  {
+   "key": "measure:I044",
+   "set": "measure",
+   "id": "I044",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "b8be16007496ccbbbacfe56ee4bb93d39af547ce333c703c801e2fb98e78b3c8",
+   "question": "Q17",
+   "verdict": null
+  },
+  {
+   "key": "measure:I045",
+   "set": "measure",
+   "id": "I045",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "8f83cea298990344f421735d6d574f52477a0c03cbb6c4406a20984b7a8da15f",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I046",
+   "set": "measure",
+   "id": "I046",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "2908a60f943479ac55bcece7d4fef1497444c02f1b05c2038221daaf01c7b236",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I047",
+   "set": "measure",
+   "id": "I047",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "859b9ace705ebe9b11cbefea7d9769cb28bde38c28a61c0cd327b9e9eddaa8ec",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I048",
+   "set": "measure",
+   "id": "I048",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "4250333ed57913a9c172eb5b1a4d56d41ed97e91be90390ae83802a1574af6e6",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I049",
+   "set": "measure",
+   "id": "I049",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "5190487ff3994ed4752ff25f92725ef9723cdd8d73953abc0b36062eae99d7e2",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I050",
+   "set": "measure",
+   "id": "I050",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "9eb6fe41f7e56ef7c8bda5e9b4e184f9e438c86496768da0014ca75f72e9da0a",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I051",
+   "set": "measure",
+   "id": "I051",
+   "stratum": "S1",
+   "rule": "off_stage_speaker",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "4ed93b733a6e849cfab8e5efbd13c548d6e089967f443882d44cb99efb156363",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I052",
+   "set": "measure",
+   "id": "I052",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "6228400c3ffd3d07407facfd494f90ef6487894348a05d16aed64c581832dce9",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I053",
+   "set": "measure",
+   "id": "I053",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "c526f521c6595c9c7cdbcc058b7b0119611d36c08e20244ff17783974e158944",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I054",
+   "set": "measure",
+   "id": "I054",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "e9a6fa50fd353cbb0937d10b502a1affae2322d0932ab87ff9568c89b5831173",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I055",
+   "set": "measure",
+   "id": "I055",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "ff5f99c524fa2b10684e615f03e186e95fa8e612801d3fd2969ae24b1810fca1",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I056",
+   "set": "measure",
+   "id": "I056",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "8d7f208ede663c978d4142350b132cb89691206518ce89837565f00a284dd287",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I057",
+   "set": "measure",
+   "id": "I057",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "983dbb5ed0e4119a0ff6ffd18416de0c784bf57b758c083f1c2f316e3a72433c",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I058",
+   "set": "measure",
+   "id": "I058",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "91f58d82362a384c8723954fba1083344f6399f282a078981f463da3a98731d7",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I059",
+   "set": "measure",
+   "id": "I059",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "d645864174e65b7d1a326bbec1087fb0426fed6b6429e5802b4244ec7638f3ac",
+   "question": "Q18",
+   "verdict": null
+  },
+  {
+   "key": "measure:I060",
+   "set": "measure",
+   "id": "I060",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "5b31a2ae6a8713ee17a3f47ee3f611703d629261ba2fc689a9d52681ab465bc3",
+   "question": "Q19",
+   "verdict": null
+  },
+  {
+   "key": "measure:I061",
+   "set": "measure",
+   "id": "I061",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "658b069f2a0dcd9336988e5e984276e57a820eacb36281009424112bd83aef6e",
+   "question": "Q20",
+   "verdict": null
+  },
+  {
+   "key": "measure:I062",
+   "set": "measure",
+   "id": "I062",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "a87701655c91c3b3c34ec1ceb3c03b60c978112a079bf0654c1953bbc027fe28",
+   "question": "Q21",
+   "verdict": null
+  },
+  {
+   "key": "measure:I063",
+   "set": "measure",
+   "id": "I063",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "a87701655c91c3b3c34ec1ceb3c03b60c978112a079bf0654c1953bbc027fe28",
+   "question": "Q21",
+   "verdict": null
+  },
+  {
+   "key": "measure:I064",
+   "set": "measure",
+   "id": "I064",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "5b31a2ae6a8713ee17a3f47ee3f611703d629261ba2fc689a9d52681ab465bc3",
+   "question": "Q19",
+   "verdict": null
+  },
+  {
+   "key": "measure:I065",
+   "set": "measure",
+   "id": "I065",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "3c79aca3703a9838875dd13e6f32e9a43cdc083ab1ff8a998bb0cfc1a309b487",
+   "question": "Q22",
+   "verdict": null
+  },
+  {
+   "key": "measure:I066",
+   "set": "measure",
+   "id": "I066",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "5b31a2ae6a8713ee17a3f47ee3f611703d629261ba2fc689a9d52681ab465bc3",
+   "question": "Q19",
+   "verdict": null
+  },
+  {
+   "key": "measure:I067",
+   "set": "measure",
+   "id": "I067",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "403397df973fabfa3163f10d805c85ed71c55797ecdb370d210ad77185681a9c",
+   "question": "Q23",
+   "verdict": null
+  },
+  {
+   "key": "measure:I068",
+   "set": "measure",
+   "id": "I068",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "85cb0a62b8a5cb359754a9a758da7c8382313bca3654d5392227b5f094bf9084",
+   "question": "Q24",
+   "verdict": null
+  },
+  {
+   "key": "measure:I069",
+   "set": "measure",
+   "id": "I069",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "b7d33eae3e0ee935fdc146b05d789ce61c9836c10f9a1a081779c8129a0ced49",
+   "question": "Q25",
+   "verdict": null
+  },
+  {
+   "key": "measure:I070",
+   "set": "measure",
+   "id": "I070",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "403397df973fabfa3163f10d805c85ed71c55797ecdb370d210ad77185681a9c",
+   "question": "Q23",
+   "verdict": null
+  },
+  {
+   "key": "measure:I071",
+   "set": "measure",
+   "id": "I071",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "c1c99b61528427628242910dc92a110fa5952be3de3c1c1e05c16db19559b4fe",
+   "question": "Q26",
+   "verdict": null
+  },
+  {
+   "key": "measure:I072",
+   "set": "measure",
+   "id": "I072",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "3c79aca3703a9838875dd13e6f32e9a43cdc083ab1ff8a998bb0cfc1a309b487",
+   "question": "Q22",
+   "verdict": null
+  },
+  {
+   "key": "measure:I073",
+   "set": "measure",
+   "id": "I073",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "c1c99b61528427628242910dc92a110fa5952be3de3c1c1e05c16db19559b4fe",
+   "question": "Q26",
+   "verdict": null
+  },
+  {
+   "key": "measure:I074",
+   "set": "measure",
+   "id": "I074",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "72ca6e12b2695f30da27ba6f2efce6dd45388a46bafd48a33edf64626f5b7b03",
+   "question": "Q27",
+   "verdict": null
+  },
+  {
+   "key": "measure:I075",
+   "set": "measure",
+   "id": "I075",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "a192609db31d6c971c234e05440f53e8fe24c4a08aa0fed5eff737e07da8a369",
+   "question": "Q28",
+   "verdict": null
+  },
+  {
+   "key": "measure:I076",
+   "set": "measure",
+   "id": "I076",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "403397df973fabfa3163f10d805c85ed71c55797ecdb370d210ad77185681a9c",
+   "question": "Q23",
+   "verdict": null
+  },
+  {
+   "key": "measure:I077",
+   "set": "measure",
+   "id": "I077",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "403397df973fabfa3163f10d805c85ed71c55797ecdb370d210ad77185681a9c",
+   "question": "Q23",
+   "verdict": null
+  },
+  {
+   "key": "measure:I078",
+   "set": "measure",
+   "id": "I078",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "3c79aca3703a9838875dd13e6f32e9a43cdc083ab1ff8a998bb0cfc1a309b487",
+   "question": "Q22",
+   "verdict": null
+  },
+  {
+   "key": "measure:I079",
+   "set": "measure",
+   "id": "I079",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "b7d33eae3e0ee935fdc146b05d789ce61c9836c10f9a1a081779c8129a0ced49",
+   "question": "Q25",
+   "verdict": null
+  },
+  {
+   "key": "measure:I080",
+   "set": "measure",
+   "id": "I080",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "a192609db31d6c971c234e05440f53e8fe24c4a08aa0fed5eff737e07da8a369",
+   "question": "Q28",
+   "verdict": null
+  },
+  {
+   "key": "measure:I081",
+   "set": "measure",
+   "id": "I081",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "5b31a2ae6a8713ee17a3f47ee3f611703d629261ba2fc689a9d52681ab465bc3",
+   "question": "Q19",
+   "verdict": null
+  },
+  {
+   "key": "measure:I082",
+   "set": "measure",
+   "id": "I082",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "3c79aca3703a9838875dd13e6f32e9a43cdc083ab1ff8a998bb0cfc1a309b487",
+   "question": "Q22",
+   "verdict": null
+  },
+  {
+   "key": "measure:I083",
+   "set": "measure",
+   "id": "I083",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "6adff2352829c6def22030503d7ab92794b267f845d2ed7c65abe734414a6cb7",
+   "question": "Q29",
+   "verdict": null
+  },
+  {
+   "key": "measure:I084",
+   "set": "measure",
+   "id": "I084",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "5b31a2ae6a8713ee17a3f47ee3f611703d629261ba2fc689a9d52681ab465bc3",
+   "question": "Q19",
+   "verdict": null
+  },
+  {
+   "key": "measure:I085",
+   "set": "measure",
+   "id": "I085",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "c1c99b61528427628242910dc92a110fa5952be3de3c1c1e05c16db19559b4fe",
+   "question": "Q26",
+   "verdict": null
+  },
+  {
+   "key": "measure:I086",
+   "set": "measure",
+   "id": "I086",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "3c79aca3703a9838875dd13e6f32e9a43cdc083ab1ff8a998bb0cfc1a309b487",
+   "question": "Q22",
+   "verdict": null
+  },
+  {
+   "key": "measure:I087",
+   "set": "measure",
+   "id": "I087",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "3c79aca3703a9838875dd13e6f32e9a43cdc083ab1ff8a998bb0cfc1a309b487",
+   "question": "Q22",
+   "verdict": null
+  },
+  {
+   "key": "measure:I088",
+   "set": "measure",
+   "id": "I088",
+   "stratum": "S3",
+   "rule": "presence_unconfirmed",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "3c79aca3703a9838875dd13e6f32e9a43cdc083ab1ff8a998bb0cfc1a309b487",
+   "question": "Q22",
+   "verdict": null
+  },
+  {
+   "key": "measure:I089",
+   "set": "measure",
+   "id": "I089",
+   "stratum": "C",
+   "rule": "control",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "51598202d732f59929bbf7a123779d280335adc1e295246d9fe6c7089fd8a3e3",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I090",
+   "set": "measure",
+   "id": "I090",
+   "stratum": "C",
+   "rule": "control",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "7ad5dd667f9dc229118f2686d08adfd232eb83ae077998ad6562f0797ba21b70",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I091",
+   "set": "measure",
+   "id": "I091",
+   "stratum": "C",
+   "rule": "control",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "6a3c74a3bfae44af2e7a48f6d80cafedb8b11a1e0150c1f0e59da330b09a9054",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I092",
+   "set": "measure",
+   "id": "I092",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "25a97b7ceaeef34ec9b10c433e92b25cc660ffc521803a9baa42d9ae64045520",
+   "question": "Q30",
+   "verdict": null
+  },
+  {
+   "key": "measure:I093",
+   "set": "measure",
+   "id": "I093",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "576e7fcfdf1e5f7b8299cb95d38fddc04b32e5ad96bd6f42ef0717276119267e",
+   "question": "Q31",
+   "verdict": null
+  },
+  {
+   "key": "measure:I094",
+   "set": "measure",
+   "id": "I094",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "6248ea54a8ed78fa5ac63bfc8488fa03807a99757743e74b9a14519a8ad72806",
+   "question": "Q32",
+   "verdict": null
+  },
+  {
+   "key": "measure:I095",
+   "set": "measure",
+   "id": "I095",
+   "stratum": "C",
+   "rule": "control",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "44eabd7a9530df19bafa14b66ea0a42d5b1edb46de6502017f2aee97df18fb35",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I096",
+   "set": "measure",
+   "id": "I096",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "bf96674492a50ba58e922d1b7026a8634f350b0b153e83a9da7560a7c31e514e",
+   "question": "Q33",
+   "verdict": null
+  },
+  {
+   "key": "measure:I097",
+   "set": "measure",
+   "id": "I097",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "b086e662a0e6c0cd5fe7d86213925b425cfbd7f069e02070d352caf1a4d784a4",
+   "question": "Q34",
+   "verdict": null
+  },
+  {
+   "key": "measure:I098",
+   "set": "measure",
+   "id": "I098",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "dccbc0f2c6dedb0a7b4a595ecac1bd8f6a3f0c15a31ac65e366d1e23c9d08ca2",
+   "question": "Q35",
+   "verdict": null
+  },
+  {
+   "key": "measure:I099",
+   "set": "measure",
+   "id": "I099",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "c854ad5f61c0ebd9e29aa01c6d4729075d5904470923dff8a926f375c8f47ee0",
+   "question": "Q36",
+   "verdict": null
+  },
+  {
+   "key": "measure:I100",
+   "set": "measure",
+   "id": "I100",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "0e17dcc37ac33932f48a0a9a7028998bde6e9b26208779b66ac4243109bc68e8",
+   "question": "Q37",
+   "verdict": null
+  },
+  {
+   "key": "measure:I101",
+   "set": "measure",
+   "id": "I101",
+   "stratum": "C",
+   "rule": "control",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "ccf490cba6026e6a96a60eb011ade37d1cc4c83a26841dc072a42751e7b40915",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure:I102",
+   "set": "measure",
+   "id": "I102",
+   "stratum": "C",
+   "rule": "control",
+   "status": "valid",
+   "source": "answers",
+   "stale_sources": [],
+   "current_input_sha256": "829df5db2f3cc5b97cda2fcc39a3a440380d46079c7f0bfd2504350005d3fb06",
+   "question": null,
+   "verdict": "not_real"
+  },
+  {
+   "key": "measure_E:I000",
+   "set": "measure_E",
+   "id": "I000",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "2a41ee158a9e9491ed5d3e71ded998fd7c258b2f4ac1542b48ddd0e7e88839f3",
+   "question": "Q38",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I001",
+   "set": "measure_E",
+   "id": "I001",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "44d7ce66e38406b622fc4e1d8825b004a1597cd4e1602a8f62de124082cc0244",
+   "question": "Q39",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I002",
+   "set": "measure_E",
+   "id": "I002",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "27a99fe7d8e29e6776beb60c7e72c1c97cd95061fce1e765a17f750a008ecef4",
+   "question": "Q40",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I003",
+   "set": "measure_E",
+   "id": "I003",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "89475be706a2676d888144dc993cf6d478f7ae160d829a65f3649489716a5c83",
+   "question": "Q41",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I004",
+   "set": "measure_E",
+   "id": "I004",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "cb58cbce3fbba19536ed6de8b1624c5f5dd34c44f3fabca7c587f0bb9eb23929",
+   "question": "Q42",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I005",
+   "set": "measure_E",
+   "id": "I005",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "70b9f7d3e62a61180f0ea5141f1597da5f3ce088f7876f5eb01ae2e006d10a5e",
+   "question": "Q43",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I006",
+   "set": "measure_E",
+   "id": "I006",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "4e3e7f984b3dc1f8f6a1a520462883c355fb1c741b25eb87cc4f06b9f8dd1cc2",
+   "question": "Q44",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I007",
+   "set": "measure_E",
+   "id": "I007",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "d0913f2346289359234324ffc26f1c6c53c11b16ee1f473af70cce37cce4bc44",
+   "question": "Q45",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I008",
+   "set": "measure_E",
+   "id": "I008",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "98f96706bf01b039d4b8a366702234aeea64f8a7a5f2f09336c8edda50dc3b50",
+   "question": "Q46",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I009",
+   "set": "measure_E",
+   "id": "I009",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "822ea2fbfa298b67b377c3ff7a6f1422e1609a694bb735c0acd89caae5de278e",
+   "question": "Q47",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I010",
+   "set": "measure_E",
+   "id": "I010",
+   "stratum": "S1",
+   "rule": "move_destination_mismatch",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "8821211c4a5cccb504de0469283003f2a7dbf5174264794e0050e429299e6313",
+   "question": "Q48",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I011",
+   "set": "measure_E",
+   "id": "I011",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "f66693dc0733e027f9f1a14990e33abb4b3f14f67f48b5bd3e55c371bb8408e5",
+   "question": "Q49",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I012",
+   "set": "measure_E",
+   "id": "I012",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "1be6ad30aa1ad179022da15d16489373da32fa8b3dc1f0248898c29e4f431170",
+   "question": "Q50",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I013",
+   "set": "measure_E",
+   "id": "I013",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "0d3c1bbec906ac67cea526fcab1d7093b65981e60fcf9f59d06f7d8b8d66d53c",
+   "question": "Q51",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I014",
+   "set": "measure_E",
+   "id": "I014",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "92e82541b6937ab201ab00ec627f7773ceee1e6fce38ae10c9896162f0b0ad3f",
+   "question": "Q52",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I015",
+   "set": "measure_E",
+   "id": "I015",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "50afd4ea94578544dbf0c2b721f0de2dd379f96ced8ee68c617c3ffc758b668a",
+   "question": "Q53",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I016",
+   "set": "measure_E",
+   "id": "I016",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "eb849465f5a4c341be23a3b25ac1e698c736e262a49d2554f9437aa770d3e2e7",
+   "question": "Q54",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I017",
+   "set": "measure_E",
+   "id": "I017",
+   "stratum": "S1",
+   "rule": "pov_contamination",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "dfd2590dc062ef60f3860e2bc8eee4ebc2809493b98e7bb383707a702e9b435f",
+   "question": "Q55",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I018",
+   "set": "measure_E",
+   "id": "I018",
+   "stratum": "S1",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "1afd4554548edf6410f1d02b83fb86fac4117203c7badedf9dfd3b5c3696c241",
+   "question": "Q56",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I019",
+   "set": "measure_E",
+   "id": "I019",
+   "stratum": "S1",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "45e54f843a4812b948e087c5e7a3c36476b6b130ccaa9df88055eb0e5c3720da",
+   "question": "Q57",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I020",
+   "set": "measure_E",
+   "id": "I020",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "52a50c51cb11dfecb656ed1e9d0e509801372aa4ccf47c7b5ee8f15b05d3a7bd",
+   "question": "Q58",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I021",
+   "set": "measure_E",
+   "id": "I021",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "07ebe8c4b1737fd285e971fab5f926f938b608fe76c994d6a443dce6e263e9ec",
+   "question": "Q59",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I022",
+   "set": "measure_E",
+   "id": "I022",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "ef223bd67f83f654e1eddc8bb7a3b27ed4078793e9bb43bfd7090d8925bc4a4f",
+   "question": "Q60",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I023",
+   "set": "measure_E",
+   "id": "I023",
+   "stratum": "S2",
+   "rule": "awase_irony",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "7f9d98bece35e496fb045617a92856c4b4c45cd9a264b9ca9a75fbbb16f80103",
+   "question": "Q61",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I024",
+   "set": "measure_E",
+   "id": "I024",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "372c7b5b257d5289f0998a1d58688a1116317487e0bc15bf2715d108465752b9",
+   "question": "Q62",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I025",
+   "set": "measure_E",
+   "id": "I025",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "e1c01d87a0116a4a12d78bd84a5972accda67df670cd2186a69aee7d2d3da96a",
+   "question": "Q63",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I026",
+   "set": "measure_E",
+   "id": "I026",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "d2a69164f8b9fe257cd3e643156b16b2aea7769820399e200bf5757c2a53c7b9",
+   "question": "Q64",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I027",
+   "set": "measure_E",
+   "id": "I027",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "c1f36c9cb8693ef7af1e78b071625fbfa98eab1b5d917b411aed81bb61e3208f",
+   "question": "Q65",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I028",
+   "set": "measure_E",
+   "id": "I028",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "720c838cc4f145d7e2f2fbec16854187505db59305e4116cc068d34dfa7d2e6d",
+   "question": "Q66",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I029",
+   "set": "measure_E",
+   "id": "I029",
+   "stratum": "S2",
+   "rule": "awase_detachment",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "c297ff7473bdceb20f1d3661632e55cc81de28ac5a602a11661c21bba8472778",
+   "question": "Q67",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I030",
+   "set": "measure_E",
+   "id": "I030",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "033025d4963af0857bacdd73233123b75122098860fa4c756729223d4abe475c",
+   "question": "Q68",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I031",
+   "set": "measure_E",
+   "id": "I031",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "83b479bde299085ba4b08d2d687aa0b73e8bfe36ab6113f38104b4092bc03bcc",
+   "question": "Q69",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I032",
+   "set": "measure_E",
+   "id": "I032",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "6efd1378b900d5d8c081f18af5a295a7f4a59f48cdd61f55a90b7644d0194ea3",
+   "question": "Q70",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I033",
+   "set": "measure_E",
+   "id": "I033",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "5a3fd736e5dca67ba64d8378413a8dbae9540c4fe7902583158caafd0723559f",
+   "question": "Q71",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I034",
+   "set": "measure_E",
+   "id": "I034",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "675375d0fb2c05ac6bb88a6862e81a8bd85c1863457a07c3dfc1230fff50bead",
+   "question": "Q72",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I035",
+   "set": "measure_E",
+   "id": "I035",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "75e2e196e510927a4374bba298a5c91f53259ecfe218aabd0f3aad80335d058d",
+   "question": "Q73",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I036",
+   "set": "measure_E",
+   "id": "I036",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "0937e675c6c8ee7e443f3ba38233e48dcdea3f73ff59526895c4c0b4bf90d942",
+   "question": "Q74",
+   "verdict": null
+  },
+  {
+   "key": "measure_E:I037",
+   "set": "measure_E",
+   "id": "I037",
+   "stratum": "C",
+   "rule": "control",
+   "status": "pending",
+   "source": null,
+   "stale_sources": [
+    "answers"
+   ],
+   "current_input_sha256": "96e07591319a53699b454d30a8eb63941ee9c9a83266bf7ecc8c6a7793c9cbbb",
+   "question": "Q75",
+   "verdict": null
+  }
+ ]
+}

@@ -1,0 +1,274 @@
+{
+ "generated_by": "scripts/viewer/answers_rejudge.py",
+ "date": "20261209",
+ "basis": "only answers whose judged claim+excerpt equals the current items.json",
+ "pending": [
+  "I028",
+  "I029",
+  "I030",
+  "I031",
+  "I032",
+  "I033",
+  "I034",
+  "I035",
+  "I036",
+  "I037",
+  "I038",
+  "I039",
+  "I040",
+  "I041",
+  "I042",
+  "I043",
+  "I044",
+  "I059",
+  "I060",
+  "I061",
+  "I062",
+  "I063",
+  "I064",
+  "I065",
+  "I066",
+  "I067",
+  "I068",
+  "I069",
+  "I070",
+  "I071",
+  "I072",
+  "I073",
+  "I074",
+  "I075",
+  "I076",
+  "I077",
+  "I078",
+  "I079",
+  "I080",
+  "I081",
+  "I082",
+  "I083",
+  "I084",
+  "I085",
+  "I086",
+  "I087",
+  "I088",
+  "I092",
+  "I093",
+  "I094",
+  "I096",
+  "I097",
+  "I098",
+  "I099",
+  "I100"
+ ],
+ "sources": {
+  "answers_rejudge": {
+   "judged_input": "judged_input_sha256 recorded per answer (rejudge_dedup plan)"
+  },
+  "answers_A": {
+   "judged_input": "scripts/viewer/measure/batches_A at a81b385",
+   "commit": "a81b385"
+  },
+  "answers": {
+   "judged_input": "scripts/viewer/measure/batches at 318a6d4",
+   "commit": "318a6d4"
+  }
+ },
+ "missing": [
+  "I028",
+  "I029",
+  "I030",
+  "I031",
+  "I032",
+  "I033",
+  "I034",
+  "I035",
+  "I036",
+  "I037",
+  "I038",
+  "I039",
+  "I040",
+  "I041",
+  "I042",
+  "I043",
+  "I044",
+  "I059",
+  "I060",
+  "I061",
+  "I062",
+  "I063",
+  "I064",
+  "I065",
+  "I066",
+  "I067",
+  "I068",
+  "I069",
+  "I070",
+  "I071",
+  "I072",
+  "I073",
+  "I074",
+  "I075",
+  "I076",
+  "I077",
+  "I078",
+  "I079",
+  "I080",
+  "I081",
+  "I082",
+  "I083",
+  "I084",
+  "I085",
+  "I086",
+  "I087",
+  "I088",
+  "I092",
+  "I093",
+  "I094",
+  "I096",
+  "I097",
+  "I098",
+  "I099",
+  "I100"
+ ],
+ "overall": {
+  "S1": {
+   "n": 26,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 26,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "S2": {
+   "n": 16,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 16,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "S3": {
+   "n": 0,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 0,
+   "strict": null,
+   "lenient": null
+  },
+  "C": {
+   "n": 6,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 6,
+   "strict": 0.0,
+   "lenient": 0.0
+  }
+ },
+ "by_work_S1": {
+  "000035_000301": {
+   "n": 6,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 6,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "000050_003586": {
+   "n": 5,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 5,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "000081_000456": {
+   "n": 2,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 2,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "000129_000689": {
+   "n": 4,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 4,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "001383_056643": {
+   "n": 4,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 4,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "001798_056779": {
+   "n": 4,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 4,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "001801_001786": {
+   "n": 1,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 1,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "001875_059897": {
+   "n": 0,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 0,
+   "strict": null,
+   "lenient": null
+  }
+ },
+ "by_rule_S1": {
+  "awase_detachment": {
+   "n": 4,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 4,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "move_destination_mismatch": {
+   "n": 5,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 5,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "off_stage_speaker": {
+   "n": 1,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 1,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "pov_contamination": {
+   "n": 12,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 12,
+   "strict": 0.0,
+   "lenient": 0.0
+  },
+  "quote_bracket": {
+   "n": 4,
+   "real": 0,
+   "unclear": 0,
+   "not_real": 4,
+   "strict": 0.0,
+   "lenient": 0.0
+  }
+ }
+}
