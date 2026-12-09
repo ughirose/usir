@@ -160,3 +160,8 @@
 
 ## 2026-12-09 ビューア 移動候補の精度改善と確定作業の負荷
 詳細: `docs/handoff/2026-12-09_viewer-annotation2.md`、レポート `docs/handoff/2026-12-09_viewer_annotation2_v1.md`
+
+---
+
+## 2026-12-09 ビューア 移動候補から習慣・比喩を外す v3
+詳細: `docs/handoff/2026-12-09_viewer-annotation3.md`、レポート `docs/handoff/2026-12-09_viewer_annotation3_v1.md`
