@@ -297,22 +297,29 @@ describe('Workstream 3: 60fps Cinematic Visual Simulator & Multimodal Storyboard
 
     it('writes --ar matching imagePrompt.aspectRatio (16:9 and 21:9) in promptString', () => {
       const texts = [
-        '国境の長いトンネルを抜けると雪国であった。\n\n夜の底が白くなった。\n\n信号所に汽車が止まった。',
+        // 合成テキストのみ（既刊作品の引用は使わない）
         '突然、路地の角から黒い影が走り抜け、呼子笛が鳴り響いた。\n\n尖塔の鐘が乱打され、破片が石畳を跳ねる。\n\n炎が空を焦がした。',
-        'He looked across the sea and knew how alone he was now.\n\nThe clouds rose like mountains.\n\nThe coast was a long green line.',
         '当社は革新的なソリューションを提供します。\n\n包括的なシナジーを推進します。\n\n持続可能な成長を目指します。',
         '無\n\n閃\n\n静',
+        '港の灯りは静かに揺れた。\n\n船はゆっくりと岸を離れた。\n\n波の音だけが残った。',
+        '朝になった。雨が降った。道は濡れた。人は歩いた。\n\n夜になった。風が吹いた。窓は鳴った。人は眠った。',
+        'The river was quiet. The bridge was empty.\n\nA lamp flickered twice and then went out.\n\nNobody came.',
+        '雷が落ち、扉が砕け、叫び声が階段を駆け上がった。\n\n静寂。\n\nまるで夜そのものが裂けたように、硝子が降った。',
       ];
+      const seen = new Set<string>();
       for (const t of texts) {
         const sb = generateMultimodalStoryboard(t, t);
         for (const row of sb.rows) {
           const ar = row.imagePrompt.aspectRatio;
+          seen.add(ar);
           expect(['16:9', '21:9']).toContain(ar);
           expect(row.imagePrompt.promptString).toContain(`--ar ${ar}`);
           const other = ar === '16:9' ? '21:9' : '16:9';
           expect(row.imagePrompt.promptString).not.toContain(`--ar ${other}`);
         }
       }
+      expect(seen.has('16:9')).toBe(true);
+      expect(seen.has('21:9')).toBe(true);
     });
   });
 
