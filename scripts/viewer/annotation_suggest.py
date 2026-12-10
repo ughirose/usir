@@ -18,6 +18,8 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v5: not 帰ることに決めた・行くのを見合せ・帰る身, 帰ったらいい, 帝大を出た (graduate)
                       v6 (recall): 縁側へ出た, 部屋の前・茶の間・門の外 (place + positional noun), 駈けて行った, 著いた,
                       分け入る, まで + 走って出た, 門を這入る (to), 表の方から来る (from); not 母の方へ向いた
+                      v7 (recall): やって来た, 辿り着いた, 乗り込んだ, へ近づいた・躍りでた・でた, 家をでた,
+                      Xの中を出た, 家／門を出る (single-kanji place before を)
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -41,7 +43,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v6"
+VERSION = "annotation_suggest.v7"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -88,19 +90,23 @@ NOT_PLACE = {
     "平気", "素直", "大急ぎ", "一斉", "一時", "一度", "非常", "本当", "真直", "真先", "最早",
     # v6: 仕事から帰る・戦争から帰る・電話へ出る (answer the phone)・世の中へ出る are not places
     "仕事", "戦争", "電話", "世の中",
+    # v7: purpose nouns before に + やって来る (参詣にやって来る・加勢に来た)
+    "参詣", "見物", "加勢",
 }
 # A verb stem must be followed by kana (okurigana); transitive forms (入れる・上げる・戻す …) and 行う are excluded.
 # v4: 行われる (be carried out), 行き渡る (spread) and 着かえる (change clothes) are not moves.
 MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う|わ|き渡|きわた)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?=[いくきこ]|か(?!え))|参(?!っ|ら|り|る)|移(?!し|さ)|出かけ|出掛|出懸|上(?=が)|登|降(?!ろ)"
-                 r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|急|入(?!れ)|這入|著(?=[いくきこ])|分け入|わけ入|分入)(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
+                 r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|急|入(?!れ)|這入|著(?=[いくきこ])|分け入|わけ入|分入|やって来|辿り[着つ]|たどり[着つ]|乗り?[込こ])(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
 # With へ only: 向かう (Xに向って is facing), 上る (食膳に上る), 走る (思想に走る), 参る as 「参った」 (疲れて参った).
-MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参|駈|駆|馳|出(?!し|さ|す|せ|来))(?=[ぁ-ん]))"  # v6: 縁側へ出た・井戸へ駈けて行った
+MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参|駈|駆|馳|出(?!し|さ|す|せ|来)|近[づ付]|躍り[出で])(?=[ぁ-ん])|で(?=[たて]))"  # v7: 近づいた・躍りでて・道へでて  # v6: 縁側へ出た・井戸へ駈けて行った
 # Place words that are not places: times / periods, adjectival -的, a person with an honorific.
 # v6: positional nouns that make a place after Xの (部屋の前・門の外・茶の間・敷居の上・表の方)
+# v7: single-kanji places that Xを出る may take (家を出る・門を出た)
+PLACE1 = {"家", "門", "宿", "城", "寺", "店", "村", "町", "港", "駅", "里", "京", "館", "寮", "庵", "島", "船"}
 POSITION = {"前", "外", "上", "下", "中", "内", "間", "奥", "裏", "後", "傍", "側", "辺", "先", "方"}
 NOT_PLACE_END = ("期", "季", "節", "的", "先生", "さん", "様", "君", "見学", "時代")
 SCHOOL = ("学校", "大学", "学院", "女学校", "中学", "帝大", "東大", "早大", "京大", "文科", "法科", "医科", "理科", "工科", "学部", "師範")  # Xを出る = to graduate (v5: 帝大・文科 …)
-MOVE_FROM_VERBS = r"(?:(?:出(?!し|さ|す|せ)|発(?=[っちつた])|去|離(?!し|さ)|立ち去)(?=[ぁ-ん])|後にし)"  # 発つ, not 発する
+MOVE_FROM_VERBS = r"(?:(?:出(?!し|さ|す|せ)|発(?=[っちつた])|去|離(?!し|さ)|立ち去)(?=[ぁ-ん])|後にし|で(?=[たて][^らま]))"  # v7: 家をでた  # 発つ, not 発する
 # Time words that the kanji run before a place may carry (その夜家へ帰る → 家).
 TIME_PREFIX = ("今夜", "今朝", "今日", "昨夜", "昨日", "明日", "翌日", "当日", "翌朝", "今", "夜", "朝", "昼", "晩", "後", "再", "又", "皆", "一同", "時々", "前")
 TIME_LIKE = TIME_PREFIX + ("時", "瞬間", "日", "際", "頃", "途端", "度")
@@ -451,7 +457,7 @@ def _place_ok(p: str, particle: str) -> bool:
     core = p.split("の")[-1]
     if core.endswith("生活") or core.endswith(NOT_PLACE_END):
         return False  # 新生活に入る・梅雨期に入る・先生に来て …
-    if particle == "を" and core.endswith(SCHOOL):
+    if particle == "を" and core.endswith(SCHOOL) and not ("の" in p and core in POSITION):  # v7: 熊笹の中を出た
         return False  # 学校を出る (graduate)
     if "何" in p or re.match("[ァィゥェォッャュョヮー]", p) or re.fullmatch(f"[{KATA}]", core):
         return False
@@ -461,7 +467,7 @@ def _place_ok(p: str, particle: str) -> bool:
         head = p.split("の")[0]
         if not ("の" in p and core in POSITION and head not in NOT_PLACE):
             return False  # v6: 部屋の前・門の外・茶の間・敷居の上 stay (a positional noun after a place)
-    if re.fullmatch(f"[{KANJI}]", core) and particle != "へ":
+    if re.fullmatch(f"[{KANJI}]", core) and particle != "へ" and not (particle == "を" and (core in PLACE1 or ("の" in p and core in POSITION))):
         return False  # 見に行く・気に入る … a single kanji before に is rarely a place
     if re.fullmatch(r"[一二三四五六七八九十百千〇0-9０-９]+(?:[時日月年度回人つ個本分歳才里町間]|度目|回目)?", core):
         return False  # 二時に来る … (二階 is a place)
