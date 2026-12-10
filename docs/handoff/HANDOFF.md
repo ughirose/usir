@@ -183,3 +183,5 @@
 
 ## 2026-12-10 ビューア 移動候補の精度改善 v4・v5
 詳細: `docs/handoff/2026-12-10_viewer-next.md`、レポート `docs/handoff/2026-12-10_viewer_next_v1.md`
+
+- 2026-12-10 viewer next2: 移動候補 v6/v7（再現率）。未使用作品で再現率 6/23→10/23。main は未取り込み。詳細 docs/handoff/2026-12-10_viewer-next2.md
