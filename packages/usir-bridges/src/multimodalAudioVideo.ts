@@ -159,7 +159,7 @@ export function generateVoronoiGenesisArtifact(
   _language: 'ja' | 'en' = 'ja',
   seedIndex?: number
 ): VoronoiGenesisArtifact {
-  const z = Array.from(z24);
+  const z = Array.from(z24).map((v) => (Number.isFinite(v) ? v : 0.0));
   const q = new Array<number>(12);
   const p = new Array<number>(12);
   for (let i = 0; i < 12; i++) {
@@ -397,21 +397,23 @@ export function computeMusicStats(
     };
   }
 
+  const sortedNotes = [...melodyNotes].sort((a, b) => a.startTime - b.startTime);
+
   // 1. Velocity statistics
   let sumVel = 0;
-  for (const n of melodyNotes) sumVel += n.velocity;
-  const meanVelocity = sumVel / melodyNotes.length;
+  for (const n of sortedNotes) sumVel += n.velocity;
+  const meanVelocity = sumVel / sortedNotes.length;
 
   let sumSqDiff = 0;
-  for (const n of melodyNotes) {
+  for (const n of sortedNotes) {
     sumSqDiff += (n.velocity - meanVelocity) ** 2;
   }
-  const velocityStd = Number(Math.sqrt(sumSqDiff / melodyNotes.length).toFixed(4));
+  const velocityStd = Number(Math.sqrt(sumSqDiff / sortedNotes.length).toFixed(4));
 
   // 2. Inter-Onset-Interval (IOI) variance
   const iois: number[] = [];
-  for (let i = 0; i < melodyNotes.length - 1; i++) {
-    iois.push(melodyNotes[i + 1]!.startTime - melodyNotes[i]!.startTime);
+  for (let i = 0; i < sortedNotes.length - 1; i++) {
+    iois.push(sortedNotes[i + 1]!.startTime - sortedNotes[i]!.startTime);
   }
   let ioiVariance = 0;
   if (iois.length > 1) {
@@ -422,17 +424,16 @@ export function computeMusicStats(
 
   // 3. Max Interval Leap between successive melody notes
   let maxIntervalLeap = 0;
-  for (let i = 0; i < melodyNotes.length - 1; i++) {
-    const leap = Math.abs(melodyNotes[i + 1]!.pitch - melodyNotes[i]!.pitch);
+  for (let i = 0; i < sortedNotes.length - 1; i++) {
+    const leap = Math.abs(sortedNotes[i + 1]!.pitch - sortedNotes[i]!.pitch);
     if (leap > maxIntervalLeap) maxIntervalLeap = leap;
   }
 
   // 4. Exact Rest Ratio (silence fraction in [0, 1])
-  const intervals = melodyNotes.map((n) => ({
+  const intervals = sortedNotes.map((n) => ({
     start: n.startTime,
-    end: n.startTime + n.duration,
+    end: n.startTime + Math.max(0, n.duration),
   }));
-  intervals.sort((a, b) => a.start - b.start);
 
   let activeSoundTime = 0;
   let currentStart = intervals[0]!.start;
@@ -450,13 +451,14 @@ export function computeMusicStats(
   }
   activeSoundTime += currentEnd - currentStart;
 
-  const totalEffectiveTime = Math.max(
-    totalDuration,
-    intervals[intervals.length - 1]!.end
-  );
-  const restRatio = Number(
-    Math.max(0.0, Math.min(1.0, 1.0 - activeSoundTime / totalEffectiveTime)).toFixed(4)
-  );
+  const safeTotalDuration = Number.isFinite(totalDuration) ? totalDuration : 0;
+  const totalEffectiveTime = Math.max(safeTotalDuration, currentEnd);
+  const restRatio =
+    !(totalEffectiveTime > 0)
+      ? 1.0
+      : Number(
+          Math.max(0.0, Math.min(1.0, 1.0 - activeSoundTime / totalEffectiveTime)).toFixed(4)
+        );
 
   return {
     restRatio,
@@ -464,7 +466,7 @@ export function computeMusicStats(
     meanVelocity: Number(meanVelocity.toFixed(2)),
     ioiVariance,
     maxIntervalLeap,
-    notesCount: melodyNotes.length,
+    notesCount: sortedNotes.length,
   };
 }
 
@@ -480,7 +482,7 @@ export function synthesizeMusicFromUsir24d(
   mode?: UsirAcousticRegime,
   durationSec: number = 16.0
 ): UsirMusicComposition {
-  const z = Array.from(z24);
+  const z = Array.from(z24).map((v) => (Number.isFinite(v) ? v : 0.0));
   const q = new Array<number>(12);
   const p = new Array<number>(12);
   for (let i = 0; i < 12; i++) {
@@ -900,12 +902,15 @@ function generateCrystallineComposition(
  * Encodes an integer into MIDI Variable-Length Quantity (VLQ) bytes.
  */
 export function encodeVlq(value: number): number[] {
-  let v = Math.max(0, Math.floor(value));
+  if (!Number.isFinite(value) || value <= 0) {
+    return [0x00];
+  }
+  let v = Math.min(0xffffffff, Math.floor(value)) >>> 0;
   const buffer: number[] = [v & 0x7f];
-  v = v >> 7;
+  v = v >>> 7;
   while (v > 0) {
     buffer.unshift((v & 0x7f) | 0x80);
-    v = v >> 7;
+    v = v >>> 7;
   }
   return buffer;
 }
@@ -915,7 +920,8 @@ export function encodeVlq(value: number): number[] {
  */
 export function encodeCompositionToMidiBytes(comp: UsirMusicComposition): Uint8Array {
   const division = 480; // 480 ticks per quarter note
-  const ticksPerSecond = 8 * comp.bpm; // (480 / 60) * bpm
+  const safeBpm = Number.isFinite(comp.bpm) && comp.bpm > 0 ? comp.bpm : 120;
+  const ticksPerSecond = 8 * safeBpm; // (480 / 60) * bpm
 
   // Helper to convert string to byte array
   const strToBytes = (s: string): number[] => {
@@ -933,18 +939,31 @@ export function encodeCompositionToMidiBytes(comp: UsirMusicComposition): Uint8A
   const seqNameBytes = strToBytes(comp.title || 'USIR Master');
   conductorEvents.push(0x00, 0xff, 0x03, ...encodeVlq(seqNameBytes.length), ...seqNameBytes);
 
-  // Time Signature: nn=4, dd=2 (2^2=4), cc=24, bb=8
-  conductorEvents.push(0x00, 0xff, 0x58, 0x04, comp.timeSignature[0] ?? 4, 2, 24, 8);
+  // Time Signature: nn, dd (denominator = 2^dd, default dd=2 for /4), cc=24, bb=8
+  const rawTsNum = comp.timeSignature?.[0];
+  const tsNum =
+    typeof rawTsNum === 'number' && Number.isFinite(rawTsNum) && rawTsNum >= 1
+      ? Math.min(255, Math.round(rawTsNum))
+      : 4;
+  const rawTsDenom = comp.timeSignature?.[1];
+  let tsDenomExp = 2;
+  if (typeof rawTsDenom === 'number' && Number.isInteger(rawTsDenom) && rawTsDenom >= 1) {
+    const exp = Math.log2(rawTsDenom);
+    if (Number.isInteger(exp) && exp >= 0 && exp <= 255 && 2 ** exp === rawTsDenom) {
+      tsDenomExp = exp;
+    }
+  }
+  conductorEvents.push(0x00, 0xff, 0x58, 0x04, tsNum, tsDenomExp, 24, 8);
 
   // Set Tempo: microseconds per quarter note = round(60,000,000 / bpm)
-  const usPerQuarter = Math.round(60_000_000 / comp.bpm);
+  const usPerQuarter = Math.max(1, Math.min(0xffffff, Math.round(60_000_000 / safeBpm)));
   conductorEvents.push(
     0x00,
     0xff,
     0x51,
     0x03,
-    (usPerQuarter >> 16) & 0xff,
-    (usPerQuarter >> 8) & 0xff,
+    (usPerQuarter >>> 16) & 0xff,
+    (usPerQuarter >>> 8) & 0xff,
     usPerQuarter & 0xff
   );
 
@@ -958,9 +977,9 @@ export function encodeCompositionToMidiBytes(comp: UsirMusicComposition): Uint8A
   const conductorLen = conductorEvents.length;
   trackChunks.push([
     0x4d, 0x54, 0x72, 0x6b, // 'MTrk'
-    (conductorLen >> 24) & 0xff,
-    (conductorLen >> 16) & 0xff,
-    (conductorLen >> 8) & 0xff,
+    (conductorLen >>> 24) & 0xff,
+    (conductorLen >>> 16) & 0xff,
+    (conductorLen >>> 8) & 0xff,
     conductorLen & 0xff,
     ...conductorEvents,
   ]);
@@ -973,8 +992,9 @@ export function encodeCompositionToMidiBytes(comp: UsirMusicComposition): Uint8A
     trackEvents.push(0x00, 0xff, 0x03, ...encodeVlq(trackNameBytes.length), ...trackNameBytes);
 
     // Program Change: at delta 0
-    const ch = (track.channel ?? 0) & 0x0f;
-    trackEvents.push(0x00, 0xc0 | ch, (track.program ?? 0) & 0x7f);
+    const ch = (Number.isFinite(track.channel) ? Math.round(track.channel) : 0) & 0x0f;
+    const program = (Number.isFinite(track.program) ? Math.round(track.program) : 0) & 0x7f;
+    trackEvents.push(0x00, 0xc0 | ch, program);
 
     // Convert notes into NoteOn and NoteOff events
     interface MidiEvent {
@@ -986,20 +1006,28 @@ export function encodeCompositionToMidiBytes(comp: UsirMusicComposition): Uint8A
     const events: MidiEvent[] = [];
 
     for (const note of track.notes) {
-      const startTick = Math.max(0, Math.round(note.startTime * ticksPerSecond));
-      const durTicks = Math.max(1, Math.round(note.duration * ticksPerSecond));
+      const safeStart = Number.isFinite(note.startTime) ? note.startTime : 0;
+      const safeDuration = Number.isFinite(note.duration) ? note.duration : 0;
+      const startTick = Math.max(0, Math.round(safeStart * ticksPerSecond));
+      const durTicks = Math.max(1, Math.round(safeDuration * ticksPerSecond));
       const endTick = startTick + durTicks;
+      const pitch = Number.isFinite(note.pitch)
+        ? Math.max(0, Math.min(127, Math.round(note.pitch)))
+        : 60;
+      const velocity = Number.isFinite(note.velocity)
+        ? Math.max(1, Math.min(127, Math.round(note.velocity)))
+        : 64;
 
       events.push({
         tick: startTick,
         type: 'on',
-        pitch: Math.max(0, Math.min(127, note.pitch)),
-        velocity: Math.max(1, Math.min(127, note.velocity)),
+        pitch,
+        velocity,
       });
       events.push({
         tick: endTick,
         type: 'off',
-        pitch: Math.max(0, Math.min(127, note.pitch)),
+        pitch,
         velocity: 0,
       });
     }
@@ -1031,9 +1059,9 @@ export function encodeCompositionToMidiBytes(comp: UsirMusicComposition): Uint8A
     const tLen = trackEvents.length;
     trackChunks.push([
       0x4d, 0x54, 0x72, 0x6b, // 'MTrk'
-      (tLen >> 24) & 0xff,
-      (tLen >> 16) & 0xff,
-      (tLen >> 8) & 0xff,
+      (tLen >>> 24) & 0xff,
+      (tLen >>> 16) & 0xff,
+      (tLen >>> 8) & 0xff,
       tLen & 0xff,
       ...trackEvents,
     ]);

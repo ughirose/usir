@@ -330,4 +330,242 @@ describe('Workstream 2: Voronoi Genesis Generator & Web Audio / MIDI Synthesizer
     const compGen = synthesizeMusicFromUsir24d(zGenesis);
     expect(compGen.mode).toBe('Genesis');
   });
+
+  // ============================================================================
+  // 7. Regression Tests: computeMusicStats, MIDI Encoding, and Voronoi Sanitization
+  // ============================================================================
+  it('sorts notes by startTime for IOI/leap stats, uses max end time, clamps negative durations, and avoids NaN on non-positive effective time', () => {
+    // 1. Unsorted notes: should sort by startTime without mutating caller array
+    const unsortedNotes = [
+      { pitch: 60, startTime: 2.0, duration: 0.5, velocity: 80 },
+      { pitch: 72, startTime: 0.0, duration: 0.5, velocity: 80 },
+      { pitch: 64, startTime: 1.0, duration: 0.5, velocity: 80 },
+    ];
+    const statsUnsorted = computeMusicStats(unsortedNotes, 3.0);
+    // Chronological order: (0.0, 72) -> (1.0, 64) -> (2.0, 60)
+    expect(statsUnsorted.ioiVariance).toBe(0);
+    expect(statsUnsorted.maxIntervalLeap).toBe(8);
+    expect(statsUnsorted.restRatio).toBe(0.5);
+    expect(statsUnsorted.notesCount).toBe(3);
+    // Original input array remains unmutated
+    expect(unsortedNotes[0]!.startTime).toBe(2.0);
+    expect(unsortedNotes[1]!.startTime).toBe(0.0);
+
+    // 2. Long sustained note overlapping a shorter later note: totalEffectiveTime uses currentEnd (8.0), not last interval end (4.0)
+    const sustainedNotes = [
+      { pitch: 60, startTime: 2.0, duration: 6.0, velocity: 80 }, // [2, 8]
+      { pitch: 64, startTime: 3.0, duration: 1.0, velocity: 80 }, // [3, 4]
+    ];
+    const statsSustained = computeMusicStats(sustainedNotes, 4.0);
+    expect(statsSustained.restRatio).toBe(0.25);
+
+    // 3. Negative duration is clamped to 0 instead of reducing activeSoundTime
+    const negativeDurationNotes = [
+      { pitch: 60, startTime: 0.0, duration: 1.0, velocity: 70 },
+      { pitch: 62, startTime: 2.0, duration: -1.5, velocity: 70 },
+    ];
+    const statsNegDur = computeMusicStats(negativeDurationNotes, 4.0);
+    expect(statsNegDur.restRatio).toBe(0.75);
+
+    // 4. Non-positive totalEffectiveTime avoids 0 / 0 NaN
+    const zeroDurationNotes = [
+      { pitch: 60, startTime: 0.0, duration: 0.0, velocity: 64 },
+      { pitch: 64, startTime: 0.0, duration: -2.0, velocity: 64 },
+    ];
+    const statsZero = computeMusicStats(zeroDurationNotes, 0.0);
+    const statsNegTotal = computeMusicStats(zeroDurationNotes, -5.0);
+    expect(Number.isFinite(statsZero.restRatio)).toBe(true);
+    expect(statsZero.restRatio).toBe(1.0);
+    expect(Number.isFinite(statsNegTotal.restRatio)).toBe(true);
+    expect(statsNegTotal.restRatio).toBe(1.0);
+  });
+
+  it('guards encodeVlq against non-finite/negative inputs and handles values >= 2^31 via unsigned shift', () => {
+    expect(encodeVlq(Number.NaN)).toEqual([0x00]);
+    expect(encodeVlq(Number.POSITIVE_INFINITY)).toEqual([0x00]);
+    expect(encodeVlq(Number.NEGATIVE_INFINITY)).toEqual([0x00]);
+    expect(encodeVlq(-42)).toEqual([0x00]);
+    expect(encodeVlq(0x0fffffff)).toEqual([0xff, 0xff, 0xff, 0x7f]);
+    expect(encodeVlq(0x80000000)).toEqual([0x88, 0x80, 0x80, 0x80, 0x00]);
+    expect(encodeVlq(0xffffffff)).toEqual([0x8f, 0xff, 0xff, 0xff, 0x7f]);
+  });
+
+  it('encodes MIDI time signature dd exponent, falls back on invalid bpm, and rounds pitch/velocity', () => {
+    const baseComp = synthesizeMusicFromUsir24d(new Array(24).fill(0.1), 'V_Deadzone', 2.0);
+
+    const findTimeSignatureMeta = (bytes: Uint8Array): [number, number, number, number] | null => {
+      for (let i = 0; i < bytes.length - 6; i++) {
+        if (bytes[i] === 0xff && bytes[i + 1] === 0x58 && bytes[i + 2] === 0x04) {
+          return [bytes[i + 3]!, bytes[i + 4]!, bytes[i + 5]!, bytes[i + 6]!];
+        }
+      }
+      return null;
+    };
+
+    const findTempoUsPerQuarter = (bytes: Uint8Array): number | null => {
+      for (let i = 0; i < bytes.length - 5; i++) {
+        if (bytes[i] === 0xff && bytes[i + 1] === 0x51 && bytes[i + 2] === 0x03) {
+          return (bytes[i + 3]! << 16) | (bytes[i + 4]! << 8) | bytes[i + 5]!;
+        }
+      }
+      return null;
+    };
+
+    // 1. Valid power-of-2 time signature denominators
+    expect(
+      findTimeSignatureMeta(encodeCompositionToMidiBytes({ ...baseComp, timeSignature: [6, 8] }))
+    ).toEqual([6, 3, 24, 8]);
+    expect(
+      findTimeSignatureMeta(encodeCompositionToMidiBytes({ ...baseComp, timeSignature: [7, 16] }))
+    ).toEqual([7, 4, 24, 8]);
+    expect(
+      findTimeSignatureMeta(encodeCompositionToMidiBytes({ ...baseComp, timeSignature: [2, 2] }))
+    ).toEqual([2, 1, 24, 8]);
+    expect(
+      findTimeSignatureMeta(encodeCompositionToMidiBytes({ ...baseComp, timeSignature: [3, 1] }))
+    ).toEqual([3, 0, 24, 8]);
+
+    // 2. Invalid denominators fall back to dd = 2 (/4)
+    for (const badDenom of [0, -8, 3, 6, 4.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(
+        findTimeSignatureMeta(
+          encodeCompositionToMidiBytes({ ...baseComp, timeSignature: [5, badDenom] })
+        )
+      ).toEqual([5, 2, 24, 8]);
+    }
+
+    // 3. Non-positive / non-finite BPM falls back to 120 BPM (500,000 us/quarter)
+    for (const badBpm of [0, -120, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const bytes = encodeCompositionToMidiBytes({ ...baseComp, bpm: badBpm });
+      expect(findTempoUsPerQuarter(bytes)).toBe(500_000);
+    }
+
+    // 4. Pitch and velocity are rounded and clamped into valid MIDI ranges
+    const singleNoteComp = {
+      ...baseComp,
+      title: 'RoundTest',
+      bpm: 0, // also exercises fallback ticksPerSecond = 8 * 120 = 960
+      tracks: [
+        {
+          name: 'Lead',
+          program: 0,
+          channel: 0,
+          instrumentType: 'sine' as const,
+          notes: [
+            { pitch: 60.6, startTime: 0.5, duration: 0.5, velocity: 80.7, channel: 0 },
+            { pitch: 127.9, startTime: 1.5, duration: 0.25, velocity: 0.2, channel: 0 },
+          ],
+        },
+      ],
+    };
+    const midi = encodeCompositionToMidiBytes(singleNoteComp);
+
+    // Locate second MTrk chunk (instrument track)
+    let mtrkCount = 0;
+    let instStart = -1;
+    let instEnd = -1;
+    for (let i = 14; i < midi.length - 8; i++) {
+      if (
+        midi[i] === 0x4d &&
+        midi[i + 1] === 0x54 &&
+        midi[i + 2] === 0x72 &&
+        midi[i + 3] === 0x6b
+      ) {
+        const len =
+          ((midi[i + 4]! << 24) | (midi[i + 5]! << 16) | (midi[i + 6]! << 8) | midi[i + 7]!) >>> 0;
+        mtrkCount++;
+        if (mtrkCount === 2) {
+          instStart = i + 8;
+          instEnd = instStart + len;
+          break;
+        }
+        i += 7 + len;
+      }
+    }
+    expect(instStart).toBeGreaterThan(14);
+
+    let cursor = instStart;
+    const readVlq = (): number => {
+      let val = 0;
+      while (cursor < instEnd) {
+        const b = midi[cursor++]!;
+        val = (val << 7) | (b & 0x7f);
+        if ((b & 0x80) === 0) break;
+      }
+      return val;
+    };
+
+    const noteOnEvents: Array<{ delta: number; pitch: number; velocity: number }> = [];
+    const noteOffEvents: Array<{ delta: number; pitch: number }> = [];
+    while (cursor < instEnd) {
+      const delta = readVlq();
+      const status = midi[cursor++]!;
+      if (status === 0xff) {
+        cursor++; // meta type
+        const metaLen = readVlq();
+        cursor += metaLen;
+      } else if ((status & 0xf0) === 0xc0) {
+        cursor += 1; // program byte
+      } else if ((status & 0xf0) === 0x90) {
+        const pitch = midi[cursor++]!;
+        const velocity = midi[cursor++]!;
+        noteOnEvents.push({ delta, pitch, velocity });
+      } else if ((status & 0xf0) === 0x80) {
+        const pitch = midi[cursor++]!;
+        cursor += 1; // release velocity
+        noteOffEvents.push({ delta, pitch });
+      }
+    }
+    expect(cursor).toBe(instEnd);
+    expect(noteOnEvents).toEqual([
+      { delta: 480, pitch: 61, velocity: 81 },
+      { delta: 480, pitch: 127, velocity: 1 },
+    ]);
+    expect(noteOffEvents).toEqual([
+      { delta: 480, pitch: 61 },
+      { delta: 240, pitch: 127 },
+    ]);
+  });
+
+  it('normalizes non-finite z24 entries to 0.0 in generateVoronoiGenesisArtifact', () => {
+    const zWithNonFinite = new Array(24).fill(0.2);
+    zWithNonFinite[0] = Number.NaN;
+    zWithNonFinite[2] = Number.POSITIVE_INFINITY;
+    zWithNonFinite[7] = Number.NEGATIVE_INFINITY;
+    zWithNonFinite[8] = Number.NaN;
+    zWithNonFinite[10] = 0.85;
+    zWithNonFinite[12 + 7] = Number.POSITIVE_INFINITY;
+    zWithNonFinite[12 + 8] = Number.NaN;
+    zWithNonFinite[12 + 11] = Number.NEGATIVE_INFINITY;
+
+    const zNormalized = new Array(24).fill(0.2);
+    zNormalized[0] = 0.0;
+    zNormalized[2] = 0.0;
+    zNormalized[7] = 0.0;
+    zNormalized[8] = 0.0;
+    zNormalized[10] = 0.85;
+    zNormalized[12 + 7] = 0.0;
+    zNormalized[12 + 8] = 0.0;
+    zNormalized[12 + 11] = 0.0;
+
+    const artNonFinite = generateVoronoiGenesisArtifact(zWithNonFinite, 'ja', 7);
+    const artFloat64 = generateVoronoiGenesisArtifact(new Float64Array(zWithNonFinite), 'ja', 7);
+    const artNormalized = generateVoronoiGenesisArtifact(zNormalized, 'ja', 7);
+
+    expect(artNonFinite).toEqual(artNormalized);
+    expect(artFloat64).toEqual(artNormalized);
+
+    for (const elem of artNonFinite.dominantElements) {
+      expect(Number.isFinite(elem.value)).toBe(true);
+    }
+    expect(Number.isFinite(artNonFinite.moleculeProfile.yugen)).toBe(true);
+    expect(Number.isFinite(artNonFinite.moleculeProfile.wabi)).toBe(true);
+    expect(Number.isFinite(artNonFinite.moleculeProfile.qiyun)).toBe(true);
+    expect(Number.isFinite(artNonFinite.moleculeProfile.iki)).toBe(true);
+    expect(Number.isFinite(artNonFinite.hamiltonianDirective.targetCvL)).toBe(true);
+    expect(Number.isFinite(artNonFinite.hamiltonianDirective.targetVoidPauseRatio)).toBe(true);
+    expect(Number.isFinite(artNonFinite.hamiltonianDirective.syntaxHopDistance)).toBe(true);
+    expect(artNonFinite.hamiltonianDirective.instructionsJa).not.toContain('NaN');
+    expect(artNonFinite.hamiltonianDirective.instructionsEn).not.toContain('NaN');
+  });
 });
