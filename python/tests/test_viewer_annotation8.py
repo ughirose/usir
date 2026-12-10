@@ -15,7 +15,7 @@ def _moves(text):
 
 
 def test_version():
-    assert A.VERSION >= "annotation_suggest.v8"
+    assert int(A.VERSION.rsplit(".v", 1)[1]) >= 8
 
 
 @pytest.mark.parametrize("text, move", [

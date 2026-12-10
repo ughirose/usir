@@ -23,6 +23,7 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v8 (recall): へ + adverb + verb (ツカツカと入って), hiragana verbs after へ (かえった・おりて),
                       外へ出た, Xを降りた (from), Xから … Yへ (from X)
                       v9: Xへ Yに行く (to X), 駈出した・飛び出した, に出て来た; not 銃火をくぐった, not an animal topic
+                      v10: Xの所へ行った, へ廻った・歩き出した, Xを訪れた, Xから飛び出した; 狸の子は (animal), ヒョッコリ応接間 → 応接間
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -46,7 +47,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v9"
+VERSION = "annotation_suggest.v10"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -103,19 +104,19 @@ NOT_PLACE = {
 MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う|わ|き渡|きわた)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?=[いくきこ]|か(?!え))|参(?!っ|ら|り|る)|移(?!し|さ)|出かけ|出掛|出懸|上(?=が)|登|降(?!ろ)"
                  r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|急|入(?!れ)|這入|著(?=[いくきこ])|分け入|わけ入|分入|やって来|辿り[着つ]|たどり[着つ]|乗り?[込こ]|出て[来き])(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
 # With へ only: 向かう (Xに向って is facing), 上る (食膳に上る), 走る (思想に走る), 参る as 「参った」 (疲れて参った).
-MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参|駈|駆|馳|出(?!し|さ|す|せ|来)|近[づ付]|躍り[出で]|[駈駆馳]け?出|飛び?出)(?=[ぁ-ん])|で(?=[たて]))"  # v7: 近づいた・躍りでて・道へでて  # v6: 縁側へ出た・井戸へ駈けて行った
+MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参|駈|駆|馳|出(?!し|さ|す|せ|来)|近[づ付]|躍り[出で]|[駈駆馳]け?出|飛び?出|[廻回](?=[っりるら])|歩(?=[いきくけ]))(?=[ぁ-ん])|で(?=[たて]))"  # v7: 近づいた・躍りでて・道へでて  # v6: 縁側へ出た・井戸へ駈けて行った
 # Place words that are not places: times / periods, adjectival -的, a person with an honorific.
 # v6: positional nouns that make a place after Xの (部屋の前・門の外・茶の間・敷居の上・表の方)
 # v7: single-kanji places that Xを出る may take (家を出る・門を出た)
 # v8: paths walked down, not places left (階段を降りた・梯子を下りて)
 PATH = ("階段", "梯子", "梯子段", "石段", "石階", "段々", "坂", "坂道")
 PLACE1 = {"家", "門", "宿", "城", "寺", "店", "村", "町", "港", "駅", "里", "京", "館", "寮", "庵", "島", "船"}
-POSITION = {"前", "外", "上", "下", "中", "内", "間", "奥", "裏", "後", "傍", "側", "辺", "先", "方"}
+POSITION = {"所", "処", "許", "前", "外", "上", "下", "中", "内", "間", "奥", "裏", "後", "傍", "側", "辺", "先", "方"}
 NOT_PLACE_END = ("期", "季", "節", "的", "先生", "さん", "様", "君", "見学", "時代")
 SCHOOL = ("学校", "大学", "学院", "女学校", "中学", "帝大", "東大", "早大", "京大", "文科", "法科", "医科", "理科", "工科", "学部", "師範")  # Xを出る = to graduate (v5: 帝大・文科 …)
 MOVE_FROM_VERBS = r"(?:(?:出(?!し|さ|す|せ)|発(?=[っちつた])|去|離(?!し|さ)|立ち去)(?=[ぁ-ん])|後にし|で(?=[たて][^らま])|[降下]り(?=[たてる]))"  # v8: 二階を降りた  # v7: 家をでた  # 発つ, not 発する
 # Time words that the kanji run before a place may carry (その夜家へ帰る → 家).
-TIME_PREFIX = ("今夜", "今朝", "今日", "昨夜", "昨日", "明日", "翌日", "当日", "翌朝", "今", "夜", "朝", "昼", "晩", "後", "再", "又", "皆", "一同", "時々", "前")
+TIME_PREFIX = ("早速", "無事", "一旦", "直ちに", "今夜", "今朝", "今日", "昨夜", "昨日", "明日", "翌日", "当日", "翌朝", "今", "夜", "朝", "昼", "晩", "後", "再", "又", "皆", "一同", "時々", "前")
 TIME_LIKE = TIME_PREFIX + ("時", "瞬間", "日", "際", "頃", "途端", "度")
 COUNTER_WORD = re.compile(r"[一二三四五六七八九十百千幾何数]+[度回人日時年月間通遍杯枚本]$")  # 一度・二人 …
 SENT_END = re.compile(r"[。！？!?」』\n]")
@@ -403,17 +404,19 @@ _ADV = r"(?:(?:[ァ-ヴ]{2,6}|[ぁ-ん]{2}り)と|そっと|すぐ(?:に)?|急�
 _HIRA_HE = r"(?:かえ[っるりら]|もど[っるりら]|おり[てたる]|のぼ[っるりら]|いっ[てた]|ゆ[くき]|はい[っる])"
 # v6: まで takes the へ verbs too (門の外まで走って出た); Xを這入る／くぐる is entering X (門を這入ると)
 MOVE_RE = re.compile(_PLACE + r"(?:(へ|まで)" + _GAP + _ADV + f"(?:{MOVE_TO_VERBS}|{MOVE_TO_VERBS_HE}|{_HIRA_HE})|(に)" + _GAP + MOVE_TO_VERBS
-                     + r"|(を)(?:這入|はい(?=[っッるりら])|くぐ|潜(?=[っりるら]))(?=[ぁ-んァ-ヶ]))")
+                     + r"|(を)(?:這入|はい(?=[っッるりら])|くぐ|潜(?=[っりるら])|訪[れね])(?=[ぁ-んァ-ヶ]))")  # v10: 丸山家を訪れた
 # v6: Xから来る／帰る／出る … is a move from X (表の方から来ると)
-FROM_RE = re.compile(_PLACE + r"から" + r"(?:(?:来|帰(?!し|さ)|戻(?!し|さ)|出(?!し|さ|す|せ|来)|下り|降り|上が|現れ|引き揚げ|引揚げ)(?=[ぁ-んァ-ヶ]))")
+FROM_RE = re.compile(_PLACE + r"から" + r"(?:(?:来|帰(?!し|さ)|戻(?!し|さ)|出(?!し|さ|す|せ|来)|下り|降り|上が|現れ|引き揚げ|引揚げ|飛び?出|[駈駆]け?出|逃げ出|抜け出)(?=[ぁ-んァ-ヶ]))")
 LEAVE_RE = re.compile(_PLACE + r"を" + MOVE_FROM_VERBS)
 # v9: Xへ Yに行く — the purpose Y is dropped (v4) and X is the destination (温泉地へ遊びに出かけた)
 PURPOSE_RE = re.compile(_PLACE + r"へ" + f"(?:[{KANJI}]{{1,4}}[ぁ-ん]?)に" + r"(?:行|往|来|出かけ|出掛|参|やって来)(?=[ぁ-ん])")
 # v9: Xをくぐる is entering X only for a gate-like X (門をくぐった; not 銃火をくぐった・声の下をくぐって)
+# v10: person words that Xを訪ねる may take (友達を訪ねた・杉山書記官を訪ねた)
+PERSON_END = ("友達", "友人", "馴染", "作家", "書記官", "博士", "氏", "守", "医者", "医師", "主人", "夫人", "母", "父", "兄", "姉", "弟", "妹", "子", "女", "男", "人")
 GATE = ("門", "戸", "口", "暖簾", "鳥居", "木戸", "垣", "橋", "トンネル", "隧道", "林", "森", "藪")
 # v9: a sentence whose topic before the place is an animal is not a person's move (雀は樋竹の中へ這入った)
-ANIMAL = ("雀", "鳥", "犬", "猫", "蝶", "虫", "魚", "燕", "鳩", "烏", "鶏", "蛇", "鼠", "牛", "狐", "狸", "猿", "蜂", "蛙", "鷹", "鶴", "雁")
-ANIMAL_TOPIC = re.compile(f"[{KANJI}{KATA}]*(?:{'|'.join(ANIMAL)})(?:たち|共|ども)?(?:は|が|も)")
+ANIMAL = ("雀", "鳥", "犬", "猫", "蝶", "虫", "魚", "燕", "鳩", "烏", "鶏", "蛇", "鼠", "牛", "狐", "狸", "猿", "蜂", "蛙", "鷹", "鶴", "雁", "ねずみ", "かっこう")
+ANIMAL_TOPIC = re.compile(f"[{KANJI}{KATA}ぁ-ん]*?(?:{'|'.join(ANIMAL)})(?:の(?:子|親|こども|お母さん|おっかさん))?(?:たち|共|ども)?(?:は|が|も)")  # v10: 狸の子は
 # v8: Xから directly before a へ move in the same clause (配電室から線路伝いに詰所へ戻る); no comma, no verb ending between
 FROM_BEFORE = re.compile(_PLACE + r"から(?=[^、。「」たるてだいうくすつぬむぶぐ]{0,14}$)")
 SUBJECT_MARK = re.compile("(?:は|が|も)")
@@ -464,6 +467,7 @@ def habitual_or_figurative(s: str, a: int, start: int, end: int) -> bool:
 
 
 def _trim_place(p: str) -> str:
+    p = re.sub(r"^[ァ-ヴ]{2,5}リ(?=[一-龥])", "", p)  # v10: ヒョッコリ応接間 → 応接間
     p = re.sub(r"^[一二三四五六七八九十幾数]+[度回](?=[^目])", "", p)  # 一度田舎 → 田舎
     if "の" in p and re.search("[一二三四五六七八九十百千〇0-9０-９]", p.split("の")[0]):
         p = p.split("の")[-1]  # 十五里の江戸 → 江戸
@@ -519,6 +523,8 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                     continue  # quoted speech; 行こう・帰れ・行くつもり・行かない …
                 # sentence that holds the match; the subject is the last person marked with は／が／も before the place
                 a = max((x.end() for x in SENT_END.finditer(s, 0, m.start())), default=0)
+                if particle == "を" and rx is MOVE_RE and re.match(r"を訪", s[m.end(1):]) and place.split("の")[-1].endswith(PERSON_END):
+                    continue  # v10: 友達を訪ねた — a person visited, not a place
                 if particle == "を" and rx is MOVE_RE and re.match(r"を(?:くぐ|潜)", s[m.end(1):]) and not place.endswith(GATE):
                     continue  # v9: 銃火をくぐった — figurative
                 if ANIMAL_TOPIC.search(s, a, m.start(1)) and not any(a <= ma < m.start(1) for ma, _mb, _k in mentions):
