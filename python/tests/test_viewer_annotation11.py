@@ -38,3 +38,9 @@ def test_v11_keeps(text, place):
 ])
 def test_v11_drops(text):
     assert _places(text) == []
+
+
+def test_v12_thing_word_that_is_a_person_name_is_kept():
+    people = [{"key": "yuki", "name": "雪", "aliases": []}]
+    out = A.moves([(0, "秀麿は戸口を這入った雪を見た。")], people)[0]
+    assert [m["place"] for m in out] == ["戸口"]
