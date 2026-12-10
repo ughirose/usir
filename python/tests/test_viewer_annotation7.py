@@ -28,6 +28,6 @@ def test_v6_v7_keeps(text, place):
     assert place in _places(text)
 
 
-@pytest.mark.parametrize("text", ["彼は母の方へ向いた。", "彼は仕事から帰ってきた。", "寺へ参詣にやって来た。"])
+@pytest.mark.parametrize("text", ["彼は母の方へ向いた。", "彼は仕事から帰ってきた。", "皆が参詣にやって来た。"])
 def test_v6_v7_drops(text):
     assert _places(text) == []
