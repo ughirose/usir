@@ -224,6 +224,36 @@ export function determinePhaseFromState(res: Usir24dResult): UsirPhase {
   return 'II_Critical';
 }
 
+const MIN_SLIDER_VALUE = 0.0;
+const MAX_SLIDER_VALUE = 2.0;
+const DEFAULT_SLIDER_VALUE = 1.0;
+
+const DEFAULT_SLIDERS: Readonly<PlotailorEqualizerSliders> = {
+  flux: DEFAULT_SLIDER_VALUE,
+  lattice: DEFAULT_SLIDER_VALUE,
+  void: DEFAULT_SLIDER_VALUE,
+  shock: DEFAULT_SLIDER_VALUE,
+};
+
+function normalizeSliderValue(value: number | undefined, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.max(MIN_SLIDER_VALUE, Math.min(MAX_SLIDER_VALUE, value));
+}
+
+function normalizeSliders(
+  sliders: Partial<PlotailorEqualizerSliders> | undefined,
+  fallback: Readonly<PlotailorEqualizerSliders> = DEFAULT_SLIDERS
+): PlotailorEqualizerSliders {
+  return {
+    flux: normalizeSliderValue(sliders?.flux, fallback.flux),
+    lattice: normalizeSliderValue(sliders?.lattice, fallback.lattice),
+    void: normalizeSliderValue(sliders?.void, fallback.void),
+    shock: normalizeSliderValue(sliders?.shock, fallback.shock),
+  };
+}
+
 /**
  * Creates the complete non-intrusive Docked Atelier Drawer State.
  */
@@ -241,12 +271,7 @@ export function createPlotailorDrawerState(
     autoInterruptTyping: false,
   };
 
-  const sliders: PlotailorEqualizerSliders = {
-    flux: options?.initialSliders?.flux ?? 1.0,
-    lattice: options?.initialSliders?.lattice ?? 1.0,
-    void: options?.initialSliders?.void ?? 1.0,
-    shock: options?.initialSliders?.shock ?? 1.0,
-  };
+  const sliders: PlotailorEqualizerSliders = normalizeSliders(options?.initialSliders);
 
   const extraction = extractUsir24d(text);
   const phase = determinePhaseFromState(extraction);
@@ -348,15 +373,7 @@ export class PlotailorEqualizerController {
   }
 
   public setSliders(sliders: Partial<PlotailorEqualizerSliders>): PlotailorDrawerState {
-    const nextSliders: PlotailorEqualizerSliders = {
-      ...this.state.sliders,
-      ...sliders,
-    };
-    // Clip sliders strictly into [0.0, 2.0]
-    nextSliders.flux = Math.max(0.0, Math.min(2.0, nextSliders.flux));
-    nextSliders.lattice = Math.max(0.0, Math.min(2.0, nextSliders.lattice));
-    nextSliders.void = Math.max(0.0, Math.min(2.0, nextSliders.void));
-    nextSliders.shock = Math.max(0.0, Math.min(2.0, nextSliders.shock));
+    const nextSliders = normalizeSliders(sliders, this.state.sliders);
 
     const gains: EqualizerGains = {
       alpha_flux: nextSliders.flux,
