@@ -242,6 +242,80 @@ describe('Workstream 3: 60fps Cinematic Visual Simulator & Multimodal Storyboard
     });
   });
 
+  describe('3b. Regression: renderer coordinate bounds and --ar consistency', () => {
+    it('keeps all particle arcs finite, within [0, width) and inside the letterbox for negative panVelocity', () => {
+      const { ctx, calls } = createMockCanvasContext();
+      const base = computeCinematicShaderState(OBSIDIAN_VOID_MU);
+      const state: CinematicShaderState = {
+        ...base,
+        particleCount: 240,
+        panVelocity: [-3.0, -2.5],
+      };
+      const width = 1920;
+      const height = 1080;
+      const letterbox = Math.floor(height * (state.negativeSpaceRatio * 0.22));
+
+      for (const f of [0, 1, 30, 600, 6000, 60000]) {
+        renderCinematicFrame(ctx, state, f, width, height);
+      }
+
+      const arcs = calls.filter((c) => c.method === 'arc');
+      expect(arcs.length).toBeGreaterThan(0);
+      for (const a of arcs) {
+        const [x, y, r] = a.args as [number, number, number];
+        expect(Number.isFinite(x)).toBe(true);
+        expect(Number.isFinite(y)).toBe(true);
+        expect(Number.isFinite(r)).toBe(true);
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThan(width);
+        expect(y).toBeGreaterThanOrEqual(letterbox);
+        expect(y).toBeLessThanOrEqual(height - letterbox);
+      }
+    });
+
+    it('does not throw or emit NaN when width or height is <= 0', () => {
+      const state = computeCinematicShaderState(AMBER_CRITICAL_MU);
+      const sizes: [number, number][] = [
+        [0, 0],
+        [0, 1080],
+        [1920, 0],
+        [-100, 1080],
+        [1920, -50],
+        [-1, -1],
+      ];
+      for (const [w, h] of sizes) {
+        const { ctx, calls } = createMockCanvasContext();
+        expect(() => renderCinematicFrame(ctx, state, 60, w, h)).not.toThrow();
+        for (const c of calls) {
+          for (const v of c.args) {
+            if (typeof v === 'number') expect(Number.isNaN(v)).toBe(false);
+          }
+        }
+        expect(calls.filter((c) => c.method === 'arc')).toHaveLength(0);
+      }
+    });
+
+    it('writes --ar matching imagePrompt.aspectRatio (16:9 and 21:9) in promptString', () => {
+      const texts = [
+        '国境の長いトンネルを抜けると雪国であった。\n\n夜の底が白くなった。\n\n信号所に汽車が止まった。',
+        '突然、路地の角から黒い影が走り抜け、呼子笛が鳴り響いた。\n\n尖塔の鐘が乱打され、破片が石畳を跳ねる。\n\n炎が空を焦がした。',
+        'He looked across the sea and knew how alone he was now.\n\nThe clouds rose like mountains.\n\nThe coast was a long green line.',
+        '当社は革新的なソリューションを提供します。\n\n包括的なシナジーを推進します。\n\n持続可能な成長を目指します。',
+        '無\n\n閃\n\n静',
+      ];
+      for (const t of texts) {
+        const sb = generateMultimodalStoryboard(t, t);
+        for (const row of sb.rows) {
+          const ar = row.imagePrompt.aspectRatio;
+          expect(['16:9', '21:9']).toContain(ar);
+          expect(row.imagePrompt.promptString).toContain(`--ar ${ar}`);
+          const other = ar === '16:9' ? '21:9' : '16:9';
+          expect(row.imagePrompt.promptString).not.toContain(`--ar ${other}`);
+        }
+      }
+    });
+  });
+
   describe('4. Real-World Literary Stress Testing (Rule 3: Real-World Stress Testing)', () => {
     it('accurately distinguishes Hemingway apophatic void from AI Deadzone corporate report', () => {
       const hemingway = `

@@ -222,6 +222,13 @@ function clamp(val: number, minVal: number, maxVal: number): number {
   return Math.min(maxVal, Math.max(minVal, val));
 }
 
+/** Modulo whose result is always in [0, m) for m > 0 (JS `%` keeps the dividend's sign). */
+function positiveMod(val: number, m: number): number {
+  const r = ((val % m) + m) % m;
+  // Guard against r === m from floating point rounding of tiny negative values
+  return r >= m ? 0 : r;
+}
+
 export function detectDominantMode(z24: number[] | Float64Array): string {
   const z = Array.from(z24);
   const q = z.slice(0, 12);
@@ -798,7 +805,7 @@ export function generateMultimodalStoryboard(
       shader.lensFocalLength,
       lightingDesc,
       negativeSpaceDesc,
-      `photorealistic 8k UHD, masterwork --ar 21:9 --style raw`,
+      `photorealistic 8k UHD, masterwork --ar ${aspectRatio} --style raw`,
     ].join(', ');
 
     const negativePrompt =
@@ -915,6 +922,11 @@ export function renderCinematicFrame(
   width: number,
   height: number
 ): void {
+  // Guard: non-positive or non-finite canvas size would produce NaN / negative coordinates
+  if (!(width > 0) || !(height > 0) || !Number.isFinite(width) || !Number.isFinite(height)) {
+    return;
+  }
+
   const t = frameIndex / 60.0; // Elapsed time in seconds
 
   // 1. Clear & Background Fill
@@ -977,8 +989,8 @@ export function renderCinematicFrame(
       const baseY = Math.abs(seedY - Math.floor(seedY)) * height;
 
       // Particle motion
-      const px = (baseX + t * vx + Math.sin(t + i) * 6.0) % width;
-      const py = (baseY + t * vy + Math.cos(t * 0.7 + i) * 4.0) % height;
+      const px = positiveMod(baseX + t * vx + Math.sin(t + i) * 6.0, width);
+      const py = positiveMod(baseY + t * vy + Math.cos(t * 0.7 + i) * 4.0, height);
 
       const normY = py < letterboxHeight || py > height - letterboxHeight ? 0 : 1;
       if (normY === 0) continue;
