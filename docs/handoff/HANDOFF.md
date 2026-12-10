@@ -186,3 +186,4 @@
 
 - 2026-12-10 viewer next2: 移動候補 v6/v7（再現率）。未使用作品で再現率 6/23→10/23。main は未取り込み。詳細 docs/handoff/2026-12-10_viewer-next2.md
 - 2026-12-10 viewer next3/next4: 移動候補 v8〜v10。未使用作品で v9 7/21→10/21、v10 6/19→9/19。main e7ae8ca。詳細 docs/handoff/2026-12-10_viewer-next4.md、レポート docs/handoff/2026-12-10_viewer_next4_v1.md
+- 2026-12-10 viewer next5: 移動候補 v11・v12（願望・問いかけ・物の移動の除外、Xに出る、数字を含む場所名の切り出し修正）。未使用作品の再現率は v10 と同じ（8/16、10/17）、作品全体の増加は大半が正。main f5906e7。詳細 docs/handoff/2026-12-10_viewer-next5.md、レポート docs/handoff/2026-12-10_viewer_next5_v1.md
