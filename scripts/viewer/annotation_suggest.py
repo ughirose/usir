@@ -53,7 +53,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v15"
+VERSION = "annotation_suggest.v16"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -548,6 +548,28 @@ def _place_ok(p: str, particle: str) -> bool:
     return True
 
 
+def _covers(x: dict, y: dict) -> bool:
+    """v16: x says everything y says (same kind; the subject of y is x's or none; the place of y is x's, or x's
+    without the 「…の」 modifier: 彼女の部屋 covers 部屋). A bare positional word (前・なか) never counts."""
+    if x["kind"] != y["kind"] or (y["subject"] is not None and y["subject"] != x["subject"]):
+        return False
+    if x["place"] == y["place"]:
+        return True
+    return x["place"].endswith("の" + y["place"]) and y["place"] not in POSITION and y["place"] not in HIRA_POS
+
+
+def _drop_redundant(row: list[dict]) -> list[dict]:
+    """v16: only in a scene over the limit, drop candidates another one covers (the latest first) until it fits."""
+    row = list(row)
+    while len(row) > MAX_MOVES_PER_SCENE:
+        k = next((i for i in range(len(row) - 1, -1, -1)
+                  if any(j != i and _covers(x, row[i]) for j, x in enumerate(row))), None)
+        if k is None:
+            break
+        del row[k]
+    return row
+
+
 def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[dict]]:
     """Per scene: move candidates {kind: to|from, place, subject (key or None), excerpt, offset}."""
     out = []
@@ -632,7 +654,7 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                             seen.add(("from", fp, subj))
                             row.append({"kind": "from", "place": fp, "subject": subj, "excerpt": ex, "offset": f.start()})
         row.sort(key=lambda x: x["offset"])
-        out.append(row[:MAX_MOVES_PER_SCENE])
+        out.append(_drop_redundant(row)[:MAX_MOVES_PER_SCENE])
     return out
 
 
