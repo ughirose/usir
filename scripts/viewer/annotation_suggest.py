@@ -16,6 +16,8 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v3: not a habit (いつも奥へ這入る・行っては・はいると、いつも・ことが多い) or a simile (往ったような)
                       v4: not 行かれなかった, 小学へはいった (enrolment), Xへ御礼に行く (purpose), 登るたび, 行われる, 不意に
                       v5: not 帰ることに決めた・行くのを見合せ・帰る身, 帰ったらいい, 帝大を出た (graduate)
+                      v6 (recall): 縁側へ出た, 部屋の前・茶の間・門の外 (place + positional noun), 駈けて行った, 著いた,
+                      分け入る, まで + 走って出た, 門を這入る (to), 表の方から来る (from); not 母の方へ向いた
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -39,7 +41,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v5"
+VERSION = "annotation_suggest.v6"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -84,14 +86,18 @@ NOT_PLACE = {
     # v4: adverbial nouns read as a place before に (不意に帰った・元気に帰って行った・簡単に行われた)
     "不意", "同時", "元気", "簡単", "真実", "正直", "丁寧", "無事", "自然", "偶然", "突然", "次第", "順番", "交互",
     "平気", "素直", "大急ぎ", "一斉", "一時", "一度", "非常", "本当", "真直", "真先", "最早",
+    # v6: 仕事から帰る・戦争から帰る・電話へ出る (answer the phone)・世の中へ出る are not places
+    "仕事", "戦争", "電話", "世の中",
 }
 # A verb stem must be followed by kana (okurigana); transitive forms (入れる・上げる・戻す …) and 行う are excluded.
 # v4: 行われる (be carried out), 行き渡る (spread) and 着かえる (change clothes) are not moves.
 MOVE_TO_VERBS = (r"(?:(?:行(?![わなっ]う|わ|き渡|きわた)|往|来|帰(?!し|さ)|戻(?!し|さ)|着(?=[いくきこ]|か(?!え))|参(?!っ|ら|り|る)|移(?!し|さ)|出かけ|出掛|出懸|上(?=が)|登|降(?!ろ)"
-                 r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|急|入(?!れ)|這入)(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
+                 r"|下(?!げ|ろ|さ)|寄(?!せ)|渡(?!し|さ)|越(?!し|さ)|引越|引き移|急|入(?!れ)|這入|著(?=[いくきこ])|分け入|わけ入|分入)(?=[ぁ-んァ-ヶ])|はい(?=[っッるりられ]|ろう))")
 # With へ only: 向かう (Xに向って is facing), 上る (食膳に上る), 走る (思想に走る), 参る as 「参った」 (疲れて参った).
-MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参)(?=[ぁ-ん]))"
+MOVE_TO_VERBS_HE = r"(?:(?:向(?!け)|上(?!げ)|走|参|駈|駆|馳|出(?!し|さ|す|せ|来))(?=[ぁ-ん]))"  # v6: 縁側へ出た・井戸へ駈けて行った
 # Place words that are not places: times / periods, adjectival -的, a person with an honorific.
+# v6: positional nouns that make a place after Xの (部屋の前・門の外・茶の間・敷居の上・表の方)
+POSITION = {"前", "外", "上", "下", "中", "内", "間", "奥", "裏", "後", "傍", "側", "辺", "先", "方"}
 NOT_PLACE_END = ("期", "季", "節", "的", "先生", "さん", "様", "君", "見学", "時代")
 SCHOOL = ("学校", "大学", "学院", "女学校", "中学", "帝大", "東大", "早大", "京大", "文科", "法科", "医科", "理科", "工科", "学部", "師範")  # Xを出る = to graduate (v5: 帝大・文科 …)
 MOVE_FROM_VERBS = r"(?:(?:出(?!し|さ|す|せ)|発(?=[っちつた])|去|離(?!し|さ)|立ち去)(?=[ぁ-ん])|後にし)"  # 発つ, not 発する
@@ -378,7 +384,11 @@ def presence(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list
 
 _PLACE = f"((?:[{KANJI}{KATA}]+の)?[{KANJI}{KATA}]{{1,8}})"
 _GAP = r"(?:と|も|でも|まで)?"
-MOVE_RE = re.compile(_PLACE + r"(?:(へ)" + _GAP + f"(?:{MOVE_TO_VERBS}|{MOVE_TO_VERBS_HE})|(に|まで)" + _GAP + MOVE_TO_VERBS + ")")
+# v6: まで takes the へ verbs too (門の外まで走って出た); Xを這入る／くぐる is entering X (門を這入ると)
+MOVE_RE = re.compile(_PLACE + r"(?:(へ|まで)" + _GAP + f"(?:{MOVE_TO_VERBS}|{MOVE_TO_VERBS_HE})|(に)" + _GAP + MOVE_TO_VERBS
+                     + r"|(を)(?:這入|はい(?=[っッるりら])|くぐ|潜(?=[っりるら]))(?=[ぁ-んァ-ヶ]))")
+# v6: Xから来る／帰る／出る … is a move from X (表の方から来ると)
+FROM_RE = re.compile(_PLACE + r"から" + r"(?:(?:来|帰(?!し|さ)|戻(?!し|さ)|出(?!し|さ|す|せ|来)|下り|降り|上が|現れ|引き揚げ|引揚げ)(?=[ぁ-んァ-ヶ]))")
 LEAVE_RE = re.compile(_PLACE + r"を" + MOVE_FROM_VERBS)
 SUBJECT_MARK = re.compile("(?:は|が|も)")
 TOPIC = re.compile(f"[{KANJI}{KATA}]+(?:は|が)")  # 船は … a non-person topic; no default narrator subject
@@ -445,8 +455,12 @@ def _place_ok(p: str, particle: str) -> bool:
         return False  # 学校を出る (graduate)
     if "何" in p or re.match("[ァィゥェォッャュョヮー]", p) or re.fullmatch(f"[{KATA}]", core):
         return False
-    if core in NOT_PLACE or p in NOT_PLACE:
+    if p in NOT_PLACE:
         return False
+    if core in NOT_PLACE:
+        head = p.split("の")[0]
+        if not ("の" in p and core in POSITION and head not in NOT_PLACE):
+            return False  # v6: 部屋の前・門の外・茶の間・敷居の上 stay (a positional noun after a place)
     if re.fullmatch(f"[{KANJI}]", core) and particle != "へ":
         return False  # 見に行く・気に入る … a single kanji before に is rarely a place
     if re.fullmatch(r"[一二三四五六七八九十百千〇0-9０-９]+(?:[時日月年度回人つ個本分歳才里町間]|度目|回目)?", core):
@@ -467,10 +481,10 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
         mentions.sort()
         person_terms = {t for p in people for t in [p["name"], *p.get("aliases", [])]}
         row, seen = [], set()
-        for kind, rx in (("to", MOVE_RE), ("from", LEAVE_RE)):
+        for kind, rx in (("to", MOVE_RE), ("from", LEAVE_RE), ("from", FROM_RE)):
             for m in rx.finditer(s):
                 place = _trim_place(m.group(1))
-                particle = (m.group(2) or m.group(3)) if kind == "to" else "を"
+                particle = (m.group(2) or m.group(3) or m.group(4)) if rx is MOVE_RE else ("から" if rx is FROM_RE else "を")
                 if not _place_ok(place, particle) or place in person_terms or place.split("の")[-1] in person_terms:
                     continue  # 庸三に寄り添う … a person is not a place
                 if mask[m.start()] or not_actual(s, m.end()):
@@ -479,6 +493,8 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                 a = max((x.end() for x in SENT_END.finditer(s, 0, m.start())), default=0)
                 if habitual_or_figurative(s, a, m.start(1), m.end()):
                     continue  # いつも奥へ這入る・行っては・往ったような …
+                if place.split("の")[-1] in POSITION and re.match(r"(?:へ|まで)(?:と|も|でも)?向", s[m.start(1) + len(m.group(1)):]):
+                    continue  # v6: 母の方へ向いた — turning to face, not a move
                 if enrolment_or_purpose(s, a, m, place, particle):
                     continue  # 小学へはいった・天理様へ御礼に行った
                 subj = None
