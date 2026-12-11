@@ -189,3 +189,4 @@
 - 2026-12-10 viewer next5: 移動候補 v11・v12（願望・問いかけ・物の移動の除外、Xに出る、数字を含む場所名の切り出し修正）。未使用作品の再現率は v10 と同じ（8/16、10/17）、作品全体の増加は大半が正。main f5906e7。詳細 docs/handoff/2026-12-10_viewer-next5.md、レポート docs/handoff/2026-12-10_viewer_next5_v1.md
 - 2026-12-10 viewer next6: 移動候補 v13〜v15（へ進んだ・Xのなか、漕ぎ出した・飛び込んだ・引き払って、Xへ V-て行く／来る）。未使用作品の再現率は 12/30（v12 は 11）、11/21（v13 も 11）、10/24（v14 も 10）。main 3211e3e。詳細 docs/handoff/2026-12-10_viewer-next6.md、レポート docs/handoff/2026-12-10_viewer_next6_v1.md
 - 2026-12-11 ロードマップ v3 確定と段A: DEC-148〜151、注釈候補 v16〜v18 不採用・v19 保留。詳細 docs/handoff/2026-12-11_roadmap-v3-stage-a.md、正本 docs/reports/2026-12-11_roadmap_v3.md
+- 2026-12-11 viewer v19 取込: feat/viewer-recall-v1 を main へ（ffb7680、CI 成功）。段Aの「v19 保留」は解除、v16〜v18 は不採用のまま。超過場面の効果は小さい（上限内 66→67）。レポート docs/reports/2026-12-11_viewer_v19_merge_v1.md
