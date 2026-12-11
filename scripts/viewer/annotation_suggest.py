@@ -30,6 +30,9 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v13: へ進んだ・歩み寄った・通った, Xに上った (二階・屋上庭園), 都に出られた, 庭から; not 東京に出て、…になりたい (a wish after the comma)
                       v14: へ漕ぎ出した・押し上がった・飛び込んだ・曲った・隠れた・移転した・忍び入った, 銀座へ出、, 甲板の上に出て, 貴賓席に上り込んで, 寺を引き払って; not 断片に帰する, not 右・彼方此方
                       v15: Xへ V-て行く／来る for any verb (溯って行った・漕いで行った・運んで行った), not 浮んで来た・響いて来た; へ避難した・引上げ・踊り出て・逃げて
+                      v18: not a time word, a state or a book as a place (土曜日の午後・花の満開・絵本), not a bath
+                           (風呂を出る・風呂へはいる); 明くる日嵯峨 → 嵯峨; not a habit told in non-past sentences
+                           (常例としては…出かけて・散歩の道筋は極まっていた。…降りて…ぶらつく・毎朝…上って行く)
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -53,7 +56,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v15"
+VERSION = "annotation_suggest.v18"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -128,7 +131,7 @@ NOT_PLACE_END = ("期", "季", "節", "的", "先生", "さん", "様", "君", "
 SCHOOL = ("学校", "大学", "学院", "女学校", "中学", "帝大", "東大", "早大", "京大", "文科", "法科", "医科", "理科", "工科", "学部", "師範")  # Xを出る = to graduate (v5: 帝大・文科 …)
 MOVE_FROM_VERBS = r"(?:(?:出(?!し|さ|す|せ)|発(?=[っちつた])|去|離(?!し|さ)|立ち去|引き払|引払)(?=[ぁ-ん])|後にし|で(?=[たて][^らま])|[降下]り(?=[たてる]))"  # v8: 二階を降りた  # v7: 家をでた  # 発つ, not 発する
 # Time words that the kanji run before a place may carry (その夜家へ帰る → 家).
-TIME_PREFIX = ("到頭", "一人", "二人", "早速", "無事", "一旦", "直ちに", "今夜", "今朝", "今日", "昨夜", "昨日", "明日", "翌日", "当日", "翌朝", "今", "夜", "朝", "昼", "晩", "後", "再", "又", "皆", "一同", "時々", "前")
+TIME_PREFIX = ("夕方", "到頭", "一人", "二人", "早速", "無事", "一旦", "直ちに", "今夜", "今朝", "今日", "昨夜", "昨日", "明日", "翌日", "当日", "翌朝", "今", "夜", "朝", "昼", "晩", "後", "再", "又", "皆", "一同", "時々", "前")
 TIME_LIKE = TIME_PREFIX + ("時", "瞬間", "日", "際", "頃", "途端", "度")
 COUNTER_WORD = re.compile(r"[一二三四五六七八九十百千幾何数]+[度回人日時年月間通遍杯枚本]$")  # 一度・二人 …
 SENT_END = re.compile(r"[。！？!?」』\n]")
@@ -168,13 +171,30 @@ CLAUSE_SEP = re.compile(r"[、，,]")
 # - ては・ことが多い・のが常 right after the verb; a conditional と followed by a habit adverb (はいると、いつも)
 # - こと(が|も) + habit adverb + ある, or ことが多い, later in the sentence (入って…食べることもたびたびあった)
 # - a simile right after the verb (往ったような・入ったように・来ているような)
-HABIT_WORDS = r"いつも(?!の)|毎[日朝晩夜年週月度]|時々|時時|ときどき|しばしば|屡|たびたび|度々|度度|常に|いつでも|折々|折折|きまって|決って"
+HABIT_WORDS = r"例年|常例|毎食|毎夕|或る時は|ある時は|(?<![^、。\n　])時には|いつも(?!の)|毎[日朝晩夜年週月度]|時々|時時|ときどき|しばしば|屡|たびたび|度々|度度|常に|いつでも|折々|折折|きまって|決って"
 HABIT_BEFORE = re.compile(HABIT_WORDS)
 HABIT_GAP_VERB = re.compile(f"[てで]|[るたいだ][{KANJI}{KATA}]")
 HABIT_TAIL = re.compile(r"^(?:っ|い|ん)?[てで]は|こと(?:が|も)多|のが(?:常|例|習)"
                         r"|^[^、。]{0,4}?(?:たび|度に|度毎|たんび|ごとに|毎に)|^[^、。]{0,5}?ついで")  # v4: 登るたび・行ったついでに
+HABIT_ALT = re.compile(r"[ぁ-ん]{0,3}?[てで]みたり")
+HABIT_ALT_ANY = re.compile(r"[てで]みたり")
 HABIT_AFTER_COND = re.compile(f"[るうくつむぶすぐ]と[、，,]?(?:{HABIT_WORDS})")
 HABIT_SENT = re.compile(f"こと(?:が|も)(?:(?:{HABIT_WORDS})(?:あ|多)|多)|方が多")
+# v18 (2026-12-11): a habit may be told in a whole non-past sentence (毎日…駅へ行く: the routine word before the move,
+# anywhere in the sentence), or over a paragraph after a sentence that names the routine (常例・道筋・習慣・ことにして
+# ある): the non-past sentences that follow it are the routine too, until a past sentence or a particular day.
+ROUTINE = re.compile(r"例年|常例|毎(?:日々?|朝|晩|夜|年|週|月|食|夕)(?!の)|或る時は|ある時は|(?<![^、。\n　])時には|きまって|極って|極まって|のが(?:常|例)")
+ROUTINE_FRAME = re.compile(r"常例|道筋[^。]{0,8}(?:きまって|極って|極まって)|習慣|のが(?:常|例)|ことにして(?:ある|あります|いる|います)")
+PARTICULAR = re.compile(r"(?:或る|ある)(?:日|晩|夜|朝)(?!は)|この日|その日|その晩|今日は|今夜は|今朝は")
+PAST_END = re.compile(r"(?:た|[いん]だ)(?:の(?:だ|です|である)|ん(?:だ|です)|そうだ)?(?:が|けれども?|よ|ね|わ|か)?$")
+# v18: words that are not places
+TIME_END = ("午後", "午前", "曜日", "日曜", "夕方", "明け方", "夜中", "夜半", "時分", "上旬", "中旬", "下旬")
+STATE_END = ("満開",)
+BOOK_END = ("絵本", "書物", "雑誌")  # 絵本から抜け出して
+BATH_ENTER = re.compile(r"(?:へ|に|まで)(?:と|も|でも|は)?(?:入|はい|這入)")
+BATH_LEAVE = re.compile(r"を|から(?:出|上が|あが)")  # 風呂を出る・風呂から上がる (風呂から帰る is a move)
+DAY_AFTER = re.compile(r"(?:明くる|あくる|その|この|或る|ある)$")  # 明くる日嵯峨 → 嵯峨
+
 # v4 (2026-12-10): entering a school (小学へはいった・女学校へ上っていた) is enrolment, not a move, unless the
 # verb goes on to て行く／て来る (学校へ入って行った); Xへ Yに行く／来る: Y is the purpose (天理様へ御礼に行って).
 SCHOOL_ENTRY = ("学校", "小学", "中学", "大学", "女学校", "学院", "高校", "幼稚園", "学習院", "師範")
@@ -495,6 +515,9 @@ def habitual_or_figurative(s: str, a: int, start: int, end: int) -> bool:
         if not HABIT_GAP_VERB.search(s[h.end():start]):
             return True
     t = _tail(s, end)
+    z = SENT_END.search(s, end)
+    if HABIT_ALT.match(s, end) and len(HABIT_ALT_ANY.findall(s, a, z.start() if z else len(s))) >= 2:
+        return True  # v18: 支那へ行ってみたり、欧洲へ行ってみたり (not a single へも往ってみたりしました)
     if HABIT_TAIL.search(t) or SIMILE_TAIL.search(t):
         return True
     k = re.match("[ぁ-ゖ]*", s[end:end + 16]).end()
@@ -502,6 +525,34 @@ def habitual_or_figurative(s: str, a: int, start: int, end: int) -> bool:
         return True  # はいると、いつも …
     z = SENT_END.search(s, end)
     return bool(HABIT_SENT.search(s, end, z.start() if z else len(s)))
+
+
+def habit_ranges(s: str, mask: list[bool]) -> list[tuple[int, int]]:
+    """v18: (from, to) of narration in `s` that tells a routine in the non-past: from the routine word to the end of
+    its sentence, or the whole sentence after one that names the routine."""
+    out = []
+    run = False
+    for m in re.finditer(r"[^。！？!?\n]*[。！？!?]?\n?|\n", s):
+        a, b = m.start(), m.end()
+        body = "".join(" " if mask[i] else c for i, c in enumerate(m.group(0), a))  # quoted speech blanked
+        text = body.strip(" 　\r\n」』）)")
+        if text:
+            frame = bool(ROUTINE_FRAME.search(body))
+            past = bool(PAST_END.search(text.rstrip("。！？!?")))
+            mark = ROUTINE.search(body)
+            if PARTICULAR.search(text[:12]):  # at the head of the sentence
+                run = False
+            elif text[-1] in "。！？!?" and not past:  # a sentence cut by a quotation is not judged
+                if run:
+                    out.append((a, b))
+                elif mark:
+                    out.append((a + mark.start(), b))
+                run = run or frame
+            else:
+                run = frame
+        if "\n" in m.group(0):
+            run = False
+    return out
 
 
 def _trim_place(p: str) -> str:
@@ -527,6 +578,10 @@ def _place_ok(p: str, particle: str) -> bool:
         head = p[:-len(core) - 1].split("の")[-1]
         if not head or head in NOT_PLACE or head.endswith(CONTAINER_END):
             return False
+    if core.endswith(TIME_END + STATE_END):
+        return False  # v18: 土曜日の午後から・花の満開に
+    if particle in ("を", "から") and core.endswith(BOOK_END):
+        return False  # v18: 絵本から抜け出して
     if core.endswith("生活") or core.endswith(NOT_PLACE_END):
         return False  # 新生活に入る・梅雨期に入る・先生に来て …
     if core.endswith("頃"):
@@ -559,15 +614,24 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
             for a, b in person_spans(s, p, mask):
                 mentions.append((a, b, p["key"]))
         mentions.sort()
+        routine = habit_ranges(s, mask)
         person_terms = {t for p in people for t in [p["name"], *p.get("aliases", [])]}
         row, seen = [], set()
         for kind, rx in (("to", MOVE_RE), ("to", PURPOSE_RE), ("to", INTRUDE_RE), ("from", LEAVE_RE), ("from", FROM_RE)):
             for m in rx.finditer(s):
                 place = _trim_place(m.group(1))
+                if place.startswith("日") and len(place) > 2 and DAY_AFTER.search(s, max(0, m.start(1) - 4), m.start(1)):
+                    place = place[1:]  # v18: 明くる日嵯峨から
                 particle = (m.group(2) or m.group(3) or m.group(4)) if rx is MOVE_RE else {FROM_RE: "から", PURPOSE_RE: "へ", INTRUDE_RE: "に"}.get(rx, "を")
                 particle = "まで" if particle == "迄" else particle  # v11: 玄関迄出て
                 if not _place_ok(place, particle) or place in person_terms or place.split("の")[-1] in person_terms:
                     continue  # 庸三に寄り添う … a person is not a place
+                if place.endswith("風呂") and rx is MOVE_RE and BATH_ENTER.match(s, m.end(1)):
+                    continue  # v18: 風呂へはいって is bathing (風呂へ行く stays)
+                if place.endswith("風呂") and rx in (LEAVE_RE, FROM_RE) and BATH_LEAVE.match(s, m.end(1)):
+                    continue  # v18: 風呂を出る・風呂から上がる
+                if any(x <= m.start(1) < y for x, y in routine):
+                    continue  # v18: a routine told in the non-past
                 if mask[m.start()] or not_actual(s, m.end()):
                     continue  # quoted speech; 行こう・帰れ・行くつもり・行かない …
                 z0 = SENT_END.search(s, m.end())
@@ -628,7 +692,7 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                     f = FROM_BEFORE.search(s, a, m.start(1))
                     if f:
                         fp = _trim_place(f.group(1))
-                        if _place_ok(fp, "から") and fp not in person_terms and fp != place and ("from", fp, subj) not in seen:
+                        if not any(x <= f.start(1) < y for x, y in routine) and _place_ok(fp, "から") and fp not in person_terms and fp != place and ("from", fp, subj) not in seen:
                             seen.add(("from", fp, subj))
                             row.append({"kind": "from", "place": fp, "subject": subj, "excerpt": ex, "offset": f.start()})
         row.sort(key=lambda x: x["offset"])
