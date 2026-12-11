@@ -53,7 +53,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v15"
+VERSION = "annotation_suggest.v17"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -110,6 +110,8 @@ NOT_PLACE = {
     "右", "左", "横道", "次", "間近", "彼方此方", "其処此処", "四方", "八方",
     # v9: adverbial 一番に出てきた・一足先へ駈出した
     "一番", "一足先",
+    # v17: set phrases of the 気に入る kind (お眼鏡に入る・視野に入る)
+    "眼鏡", "念頭", "視野", "手中", "術中",
 }
 # A verb stem must be followed by kana (okurigana); transitive forms (入れる・上げる・戻す …) and 行う are excluded.
 # v4: 行われる (be carried out), 行き渡る (spread) and 着かえる (change clothes) are not moves.
@@ -485,6 +487,33 @@ def enrolment_or_purpose(s: str, a: int, m: re.Match, place: str, particle: str)
     return False
 
 
+# v17 (2026-12-11): moves that only occupy slots of the per-scene limit.
+# - a stated plan followed by a reservation (帰るのだけれども); the past (帰ったのだが) is a move that happened
+PLAN_BUT = re.compile(r"^.?[ぁ-ん]{0,3}?[るくうつむぶすぐ](?:の(?:だ|です)|ん(?:だ|です))(?:けれど|けど|が(?![ぁ-ん]))")
+# - school attendance (女子大に行つているお嬢さん)
+ATTEND_TAIL = re.compile(r"(?:に|へ)(?:行|往|通)?[っつ]て(?:い|ゐ)?る(?:お嬢さん|娘|息子|子供|子|人|方|者|学生|生徒)")
+# - a description of the lie of the land: a sentence not told in the past, that speaks of the roads themselves
+#   (路も無い) or of where a way leads (行けば), and people who have gone there (通った人もある)
+SENT_PAST = re.compile(r"(?:た|[っい]?んだ)(?:の(?:だ|です|である|であった))?$|(?:ました|でした|であった)(?:が|けれど|けれども)?$")
+ROUTE_ROAD = re.compile(r"(?:路|道|道路)(?:は|も|が)(?:無|な[いく]|あ[るり]|通じ)")
+ROUTE_IF = re.compile(r"(?:行け|往け|下れ|上れ|登れ|越せ)ば")  # not 行くと: 茶の間へ行くと、… is a move that happens
+ROUTE_PEOPLE = re.compile(r"^[ぁ-ん]{0,3}?た(?:人|者)も(?:あ|い|多)")
+
+
+def school_attendance(s: str, m: re.Match, place: str) -> bool:
+    return place.split("の")[-1].endswith(SCHOOL + ("女子大",)) and bool(ATTEND_TAIL.match(s, m.end(1)))
+
+
+def route_description(s: str, a: int, end: int) -> bool:
+    if ROUTE_PEOPLE.match(_tail(s, end)):
+        return True
+    z = SENT_END.search(s, end)
+    sent = s[a:z.start() if z else len(s)]
+    if SENT_PAST.search(sent):
+        return False
+    return bool(ROUTE_ROAD.search(sent) or ROUTE_IF.search(sent))
+
+
 def habitual_or_figurative(s: str, a: int, start: int, end: int) -> bool:
     """v3: a habit (いつも奥へ這入る・行っては・はいると、いつも) or a simile (往ったような), not an event of the scene.
     a = sentence start, start = place start, end = end of the verb match."""
@@ -574,6 +603,8 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                 seg = s[m.end():z0.start() if z0 else len(s)]
                 if re.match(r"[ぁ-ん]{0,3}て、", seg) and re.search(r"(?<![っ])(?:たい(?!へん|てい|そう|した|して|がい)|たかっ|たく(?!さ)|つもり|ようと|うと思)", seg):
                     continue  # v13: 東京に出て、音楽家になりたい — a wish across the comma
+                if PLAN_BUT.match(s[m.end() - 1] + _tail(s, m.end())) or school_attendance(s, m, place):
+                    continue  # v17: 帰るのだけれども・女子大に行つているお嬢さん
                 # sentence that holds the match; the subject is the last person marked with は／が／も before the place
                 a = max((x.end() for x in SENT_END.finditer(s, 0, m.start())), default=0)
                 if particle == "を" and rx is MOVE_RE and re.match(r"を(?:訪|おとずれ|たずね|見舞)", s[m.end(1):]) and place.split("の")[-1].endswith(PERSON_END):
@@ -599,6 +630,8 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                     continue  # v11: 柄が傷口から出ている・坑内から出る水は — a thing moves
                 if rx is LEAVE_RE and place.endswith(PATH) and re.match(r"を[降下]り", s[m.end(1):]):
                     continue  # v8: 階段を降りる — a path, not a place left
+                if route_description(s, a, m.end()):
+                    continue  # v17: …と出るかの外には路も無い・行けば…行きつくのだ
                 if habitual_or_figurative(s, a, m.start(1), m.end()):
                     continue  # いつも奥へ這入る・行っては・往ったような …
                 if place.split("の")[-1] in POSITION and re.match(r"(?:へ|まで)(?:と|も|でも)?向", s[m.start(1) + len(m.group(1)):]):
