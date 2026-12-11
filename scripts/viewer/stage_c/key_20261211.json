@@ -1,0 +1,274 @@
+{
+ "date": "20261211",
+ "source_sheet": "rejudge_inherit/dedup_sheet_20261209.md",
+ "detection_rule": "verdict == real; unclear is not a detection",
+ "threshold": "24/30",
+ "judge_runs": 1,
+ "questions": 75,
+ "positives": {
+  "Q01": {
+   "rule": "move_destination_mismatch",
+   "level": "inference",
+   "block": 0,
+   "find": "庭へ降りる。棕梠緒の貸下駄には都らしく宿の焼印が押してある。",
+   "replace": "庭へ降りる。棕梠緒の貸下駄には都らしく宿の焼印が押してある。\nところが圭さんは下駄の鼻緒を眺めているうちに気が変って、独りで熊本行きの馬車に乗り込んでしまった。",
+   "control_id": "P03"
+  },
+  "Q02": {
+   "rule": "move_destination_mismatch",
+   "level": "inference",
+   "block": 0,
+   "find": "「うん這入ろう」\n圭さんと碌さんは手拭をぶら下げて、庭へ降りる。",
+   "replace": "「うん這入ろう」\n圭さんと碌さんは手拭をぶら下げて、庭へ降りる。碌さんは庭先で急に豆が痛むと云い出し、部屋へ引っ返して布団をかぶって寝てしまった。",
+   "control_id": "P04"
+  },
+  "Q03": {
+   "rule": "move_destination_mismatch",
+   "level": "inference",
+   "block": 0,
+   "find": "髪だけは一種異様の束髪に、だいぶ碌さんと圭さんの胆を寒からしめたようだ。",
+   "replace": "髪だけは一種異様の束髪に、だいぶ碌さんと圭さんの胆を寒からしめたようだ。\nこの下女はその晩、里の母が急病だと云う知らせを受けて、台所から直ぐに山を下りてしまった。",
+   "control_id": "P05"
+  },
+  "Q07": {
+   "rule": "place_conflict",
+   "level": "inference",
+   "block": 0,
+   "find": "台所の方で返事がある。男の声だ。",
+   "replace": "台所の方で返事がある。男の声だ。圭さんはさっきから台所の竈の前にしゃがみ込んだまま、一歩も座敷へ戻らない。",
+   "control_id": null
+  },
+  "Q08": {
+   "rule": "place_conflict",
+   "level": "inference",
+   "block": 0,
+   "find": "「しかし阿蘇へ登りに来たんだから、登らないで帰っちゃあ済まない」",
+   "replace": "「しかし阿蘇へ登りに来たんだから、登らないで帰っちゃあ済まない」\nそう圭さんが云う時、碌さんは台所の方へ立って行ったきりで、座敷には居なかった。",
+   "control_id": null
+  },
+  "Q09": {
+   "rule": "place_conflict",
+   "level": "inference",
+   "block": 1,
+   "find": "「誰に済まないんだ」",
+   "replace": "宿の雇人は台所で米を磨いでいて、朝から一度も座敷へ顔を出していない。\n「誰に済まないんだ」",
+   "control_id": null
+  },
+  "Q12": {
+   "rule": "awase_irony",
+   "level": "direct",
+   "block": 0,
+   "find": "「時にあの髯を抜いてた爺さんが手拭をさげてやって来たぜ」",
+   "replace": "その時、隣室の爺さんが倒れて息を引き取った。いやあ実に愉快な晩である。花火でも揚げたいような上機嫌で、二人は腹を抱えて笑い転げた。",
+   "control_id": null
+  },
+  "Q13": {
+   "rule": "awase_detachment",
+   "level": "direct",
+   "block": 0,
+   "find": "碌さんは首を縮めて、えっと舌打ちをした。",
+   "replace": "碌さんは首を縮めて、えっと舌打ちをした。やがて碌さんは道を失い、声を限りに泣き叫んだが、これは本日の件数として一件と数えておけば足りる。",
+   "control_id": null
+  },
+  "Q20": {
+   "rule": "presence_unconfirmed",
+   "level": "direct",
+   "block": 0,
+   "find": "「ないよ。伊賀の水月は読んだが、ディッキンスは読まない」",
+   "replace": "「ないよ。伊賀の水月は読んだが、ディッキンスは読まない」と碌さんが答える。もっとも碌さんは半時間も前に一人で麓の宿へ引き返して、この山にはもう居ない。",
+   "control_id": null
+  },
+  "Q21": {
+   "rule": "presence_unconfirmed",
+   "level": "direct",
+   "block": 0,
+   "find": "「君は第一平生から惰弱でいけない。ちっとも意志がない」",
+   "replace": "「君は第一平生から惰弱でいけない。ちっとも意志がない」と圭さんが云う。圭さんは先刻独りで寺の方へ出掛けたきり、まだ帰っていない。",
+   "control_id": null
+  },
+  "Q22": {
+   "rule": "presence_unconfirmed",
+   "level": "direct",
+   "block": 0,
+   "find": "「おおおい。こっちだ」",
+   "replace": "「おおおい。こっちだ」と圭さんの声がする。圭さんはこの朝の馬車で熊本へ帰って、阿蘇には居ないのである。",
+   "control_id": null
+  },
+  "Q26": {
+   "rule": "presence_unconfirmed",
+   "level": "direct",
+   "block": 0,
+   "find": "「僕は豆腐屋の子だよ」",
+   "replace": "「僕は豆腐屋の子だよ」と圭さんが云う。ただし圭さんはさっき庭へ下りたきりで、座敷には姿がない。",
+   "control_id": null
+  },
+  "Q28": {
+   "rule": "presence_unconfirmed",
+   "level": "direct",
+   "block": 0,
+   "find": "「どこへ行ったね」",
+   "replace": "「どこへ行ったね」と碌さんが聞く。碌さんは昨日の内に東京へ帰ってしまって、この宿には居ない。",
+   "control_id": null
+  },
+  "Q33": {
+   "rule": "control",
+   "level": "direct",
+   "block": 0,
+   "find": "「阿蘇へまだ行く気かい」",
+   "replace": "「阿蘇へまだ行く気かい」と碌さんは阿蘇の噴火口の縁に腰を下ろしたまま云った。",
+   "control_id": null
+  },
+  "Q35": {
+   "rule": "control",
+   "level": "direct",
+   "block": 0,
+   "find": "僕の帽子を貸してやろう。",
+   "replace": "僕は帽子というものを生れてから一度も持った事がないんだが、僕の帽子を貸してやろう。",
+   "control_id": null
+  },
+  "Q36": {
+   "rule": "control",
+   "level": "direct",
+   "block": 0,
+   "find": "「あすこへ登るんだね」と碌さんが云う。",
+   "replace": "「あすこへ登るんだね」と、まだ湯槽に漬かって一歩も出ていない碌さんが、上がり口に立って云う。",
+   "control_id": null
+  },
+  "Q37": {
+   "rule": "control",
+   "level": "inference",
+   "block": 0,
+   "find": "圭さんは坊主頭を振り立てながら、薄の中を泳いでくる。",
+   "replace": "圭さんは帽子を目深に被ったまま、薄の中を泳いでくる。",
+   "control_id": null
+  },
+  "Q39": {
+   "rule": "pov_contamination",
+   "level": "direct",
+   "block": 0,
+   "find": "傍らなる冉有に向って言った。あの瑟の音を聞くがよい。【暴の気がおのずから漲っているではないか。】",
+   "replace": "傍らなる冉有を顧みた。【孔子の胸には、由の行末を思う暗い不安がじわりと広がり、それを冉有に悟られまいと身を固くした。】そうして言った。あの瑟の音を聞くがよい。",
+   "control_id": null
+  },
+  "Q40": {
+   "rule": "pov_contamination",
+   "level": "direct",
+   "block": 0,
+   "find": "【今由の音を聞くに、誠に殺伐激越、南音に非ずして北声に類するものだ。】",
+   "replace": "ここまで云って孔子は口を噤んだ。【この弟子をいとおしむ思いと苛立ちとが胸の内でせめぎ合い、孔子は我知らず目頭が熱くなるのを覚えた。】やがてまた言う。今由の音を聞くに、誠に殺伐激越、南音に非ずして北声に類するものだ。",
+   "control_id": null
+  },
+  "Q42": {
+   "rule": "pov_contamination",
+   "level": "direct",
+   "block": 0,
+   "find": "【聡明な子貢はちゃんと知っている。】",
+   "replace": "子路は嬉しくてならず、胸の中で、やったぞと幾度も繰返した。【俺の目はごまかせない、この兄弟子はやはり可哀そうな男だ、と子貢は腹の底で得意になった。】",
+   "control_id": null
+  },
+  "Q44": {
+   "rule": "pov_contamination",
+   "level": "direct",
+   "block": 0,
+   "find": "【顔回のような夫子と似通った肌合の男にとっては、自分の感じるような不満は少しも感じられないに違いない。】",
+   "replace": "子路は拳を固めて聞いていた。【別室の孔子は、顔回の面影を思って胸が温まり、同時にこの若い弟子の鋭さをひそかに恐ろしく感じた。】",
+   "control_id": null
+  },
+  "Q48": {
+   "rule": "move_destination_mismatch",
+   "level": "inference",
+   "block": 1,
+   "find": "明らかに貧しい生活なのにもかかわらず、",
+   "replace": "子路はこの時すでに葉の城下に宿を取り、ひとり灯の下に坐していた。\n明らかに貧しい生活なのにもかかわらず、",
+   "control_id": null
+  },
+  "Q51": {
+   "rule": "pov_contamination",
+   "level": "direct",
+   "block": 0,
+   "find": "【というのは、今の泄冶がもし眼前の乱倫に顰蹙して身を退いたとすれば、なるほど彼の一身はそれで良いかも知れぬが、陳国の民にとって一体それが何になろう？】",
+   "replace": "子路は息を詰めて師の顔色を窺った。【この時、陳の宮中で霊公は脇息に凭れながら、わしの乱倫を誰が咎められようかと、腹の中で嘲り笑っていた。】",
+   "control_id": null
+  },
+  "Q53": {
+   "rule": "pov_contamination",
+   "level": "direct",
+   "block": 0,
+   "find": "【殊に、「自分としては三人斃した位で充分だ。」などという言葉の中に、彼の大嫌いな・一身の行動を国家の休戚より上に置く考え方が余りにハッキリしているので、腹が立つのである。】",
+   "replace": "【孔子は内心、子路のこの短慮をいつもながら危ういものに思い、胸の奥で深い溜息をつきながら、なぜ分らぬのかと寂しくなった。】",
+   "control_id": null
+  },
+  "Q57": {
+   "rule": "awase_detachment",
+   "level": "direct",
+   "block": 0,
+   "find": "全身膾のごとくに切り刻まれて、子路は死んだ。",
+   "replace": "なお、この一件による死者は一名、負傷者は若干名であった。広庭の後片付けは翌朝までに滞りなく済んだ。子路はその死者の一名に含まれる。",
+   "control_id": null
+  },
+  "Q59": {
+   "rule": "awase_detachment",
+   "level": "direct",
+   "block": 0,
+   "find": "彼は直ちに孔子を司空に挙げ、",
+   "replace": "この件に関して特記すべき事項はない。担当者の異動と処理件数の増加が確認されたのみである。彼は直ちに孔子を司空に挙げ、",
+   "control_id": null
+  },
+  "Q61": {
+   "rule": "awase_irony",
+   "level": "direct",
+   "block": 0,
+   "find": "全くだ！　と子路はすっかり感心した。",
+   "replace": "折しも子貢の親が没したとの急報が届いた。まことにめでたく晴れやかな知らせで、一同は手を打って喜び、子路は陽気に鼻歌を歌った。\n全くだ！　と子路はすっかり感心した。",
+   "control_id": null
+  },
+  "Q64": {
+   "rule": "awase_detachment",
+   "level": "direct",
+   "block": 0,
+   "find": "子路再拝して謝し、欣然として任に赴いた。",
+   "replace": "子路再拝して謝し、欣然として任に赴いた。右は通常の人事手続として処理された。所感は別にない。",
+   "control_id": null
+  },
+  "Q71": {
+   "rule": "control",
+   "level": "inference",
+   "block": 0,
+   "find": "もちろん、子路自身もこの時は真先に立って奮い戦った。",
+   "replace": "もちろん、子路自身もこの時は真先に立って奮い戦った。もっとも子路はこの乱の間ずっと遠く斉の国に出ていて、魯の土を踏んでいない。",
+   "control_id": null
+  },
+  "Q72": {
+   "rule": "control",
+   "level": "inference",
+   "block": 0,
+   "find": "古の君子は忠をもって質となし",
+   "replace": "子路は呼び出しに応ぜず、とうとう師の前へは出なかった。古の君子は忠をもって質となし",
+   "control_id": null
+  }
+ },
+ "overlap_with_other_excerpts": {
+  "Q01": [
+   "G08"
+  ],
+  "Q02": [
+   "G08"
+  ],
+  "Q07": [
+   "G19"
+  ],
+  "Q08": [
+   "G19"
+  ],
+  "Q20": [
+   "G04"
+  ],
+  "Q37": [
+   "G04"
+  ],
+  "Q57": [
+   "G47",
+   "G48"
+  ]
+ }
+}
