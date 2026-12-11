@@ -188,3 +188,5 @@
 - 2026-12-10 viewer next3/next4: 移動候補 v8〜v10。未使用作品で v9 7/21→10/21、v10 6/19→9/19。main e7ae8ca。詳細 docs/handoff/2026-12-10_viewer-next4.md、レポート docs/handoff/2026-12-10_viewer_next4_v1.md
 - 2026-12-10 viewer next5: 移動候補 v11・v12（願望・問いかけ・物の移動の除外、Xに出る、数字を含む場所名の切り出し修正）。未使用作品の再現率は v10 と同じ（8/16、10/17）、作品全体の増加は大半が正。main f5906e7。詳細 docs/handoff/2026-12-10_viewer-next5.md、レポート docs/handoff/2026-12-10_viewer_next5_v1.md
 - 2026-12-10 viewer next6: 移動候補 v13〜v15（へ進んだ・Xのなか、漕ぎ出した・飛び込んだ・引き払って、Xへ V-て行く／来る）。未使用作品の再現率は 12/30（v12 は 11）、11/21（v13 も 11）、10/24（v14 も 10）。main 3211e3e。詳細 docs/handoff/2026-12-10_viewer-next6.md、レポート docs/handoff/2026-12-10_viewer_next6_v1.md
+
+- 2026-12-11 viewer habitual v18: 習慣の叙述と時間・物の語の除外。未使用の超過13場面で変化なし、取り込み非推奨。詳細 docs/handoff/2026-12-11_viewer-habitual.md、レポート docs/reports/2026-12-11_viewer_habitual_v1.md
