@@ -22,7 +22,7 @@
 - 次の評価では `docs/viewer/eval_used_works_v21.md` の800作品も使用済みとして除く。この一覧は本ブランチにしかない。
 
 ## 未完了
-- v20（`feat/viewer-recall-v2`）の取込判断（ユーザー）。
+- なし（v20 `feat/viewer-recall-v2` も 2026-12-12 に不採用で閉じた）。
 - 評価台本・正解は一時フォルダ `C:/Users/user/AppData/Local/Temp/claude/s/738652244703/scratchpad/` にのみある（消える可能性あり）。
 - ブラウザでの表示確認は未実施（内蔵9作品に超過場面がなく、差分が出ないため）。
 
