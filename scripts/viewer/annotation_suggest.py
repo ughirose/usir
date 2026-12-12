@@ -32,6 +32,7 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v15: Xへ V-て行く／来る for any verb (溯って行った・漕いで行った・運んで行った), not 浮んで来た・響いて来た; へ避難した・引上げ・踊り出て・逃げて
                       v19 (recall): Xを経て・経由し・通り過ぎ・通って・渡って・越え・遡って, Xに上陸し・到着し・入港し (Sino verbs),
                       Xで一泊し, Xへついた, Xに出で, Xから引き返し・出かけ; new patterns other than へ take only a place-like X
+                      v20: a presence whose every mention in the scene is inside 「」 is marked quoteOnly (not pre-checked)
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -55,7 +56,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v19"
+VERSION = "annotation_suggest.v20"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -396,7 +397,8 @@ def narrator_candidate(text: str) -> tuple[str, int] | None:
 
 def presence(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[dict]]:
     """Per scene: [{key, count, first}] for each person mentioned (first = offset in the scene text). Pronouns of a
-    person (narrator words) count only in narration."""
+    person (narrator words) count only in narration. quoteOnly: every mention in the scene is inside 「」 (someone
+    talked about, or only called by name), so the edit form does not pre-check the person."""
     out = []
     for _start, s in scene_list:
         row = []
@@ -404,7 +406,8 @@ def presence(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list
         for p in people:
             sp = person_spans(s, p, mask)
             if sp:
-                row.append({"key": p["key"], "count": len(sp), "first": sp[0][0]})
+                row.append({"key": p["key"], "count": len(sp), "first": sp[0][0],
+                            **({"quoteOnly": True} if all(mask[a] for a, _b in sp) else {})})
         row.sort(key=lambda x: x["first"])
         out.append(row)
     return out
@@ -700,6 +703,7 @@ def narration_examples(text: str, words: list[str], n: int = 2, width: int = 18)
 def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -> dict:
     """Data for the 場面注釈 view of the 編集 tab (machine candidates only; confirmed data comes from the ledger)."""
     scene_count = Counter(k["key"] for row in sugg["presence"] for k in row)
+    quoted_count = Counter(k["key"] for row in sugg["presence"] for k in row if k.get("quoteOnly"))
     people = []
     for p in sugg["people"]:
         row = {"key": p["key"], "name": p["name"], "aliases": p["aliases"], "confirmed": p["confirmed"], "scenes": scene_count[p["key"]]}
@@ -707,7 +711,8 @@ def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -
             row["pronouns"] = p["pronouns"]
         if not p["confirmed"]:
             ex = narration_examples(text, p["pronouns"]) if p["key"] == NARRATOR_KEY else examples(text, p)
-            row.update({"evidence": p["evidence"], "count": p["count"], "examples": ex})
+            row.update({"evidence": p["evidence"], "count": p["count"], "examples": ex,
+                        "quoteOnly": 0 < quoted_count[p["key"]] == scene_count[p["key"]]})
         people.append(row)
     out = []
     for i, sc in enumerate(scenes):
@@ -715,6 +720,7 @@ def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -
         head = body.replace("\r\n", "\n").replace("\r", "\n").strip().replace("\n", " ")[:60]
         out.append({"n": i + 1, "head": head, "machine": bool(has_machine[i]),
                     "present": [x["key"] for x in sugg["presence"][i]], "counts": {x["key"]: x["count"] for x in sugg["presence"][i]},
+                    "quoted": [x["key"] for x in sugg["presence"][i] if x.get("quoteOnly")],
                     "moves": [{k: m[k] for k in ("kind", "place", "subject", "excerpt")} for m in sugg["moves"][i]]})
     return {"version": sugg["version"], "people": people, "scenes": out}
 

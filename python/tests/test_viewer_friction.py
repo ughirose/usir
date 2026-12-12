@@ -1,10 +1,13 @@
 """U-004 (Aozora notation at import), U-005 (automatic character id), U-006 (scene text in the annotation form).
 Synthetic text only; the stand-in nishiki of test_viewer_import is used."""
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "viewer"))
+import annotation_suggest  # noqa: E402
 import ledger_edit  # noqa: E402
+import measure_annotations  # noqa: E402
 import viewer_cli  # noqa: E402
 import viewer_editor  # noqa: E402
 from test_viewer_import import fake_nishiki  # noqa: E402,F401  (fixture)
@@ -85,3 +88,33 @@ def test_typed_id_and_other_kinds_keep_their_rules(tmp_path):
 def test_scene_form_shows_the_scene_text():
     js = viewer_editor.EDITOR_JS
     assert "document.querySelector('#scene-'+n+' .body')" in js and 'class="an-body"' in js
+
+
+def test_quote_only_presence_is_marked_and_not_counted(tmp_path):
+    text = "「花子はどこだ」と太郎は言った。\n花子は庭にいた。\n"
+    cut = text.index("\n") + 1
+    scenes = [{"span": {"start": 0, "end": cut}}, {"span": {"start": cut, "end": len(text)}}]
+    people = [{"id": "taro", "name": "太郎"}, {"id": "hanako", "name": "花子"}]
+    sugg = annotation_suggest.suggest(text, scenes, people)
+    rows = [{x["key"]: x.get("quoteOnly", False) for x in r} for r in sugg["presence"]]
+    assert rows == [{"hanako": True, "taro": False}, {"hanako": False}]
+    pl = annotation_suggest.edit_payload(text, scenes, sugg, [False, False])
+    assert [s["quoted"] for s in pl["scenes"]] == [["hanako"], []]
+    assert pl["scenes"][0]["present"] == ["hanako", "taro"]  # the mention itself is kept
+
+    d = tmp_path / "w"
+    d.mkdir()
+    (d / "text.txt").write_bytes(text.encode("utf-8"))
+    (d / "diagnose.json").write_text(json.dumps({"scenes": scenes}), encoding="utf-8")
+    (d / "characters.yaml").write_text(
+        "characters:\n- {id: taro, name: 太郎, status: confirmed}\n- {id: hanako, name: 花子, status: confirmed}\n"
+        "entries: []\nsceneAnnotations:\n- {scene: 1, present: [taro]}\n", encoding="utf-8")
+    res = measure_annotations.measure_work("w", tmp_path, annotation_suggest)
+    assert res["presence"] == {"tp": 1, "candidates": 1, "gold": 1}
+
+
+def test_candidate_seen_only_in_quotes_is_flagged():
+    text = "「お星さまは寒いね」と言った。「お星さまは遠いね」\n"
+    scenes = [{"span": {"start": 0, "end": len(text)}}]
+    pl = annotation_suggest.edit_payload(text, scenes, annotation_suggest.suggest(text, scenes), [False])
+    assert {p["name"]: p["quoteOnly"] for p in pl["people"]} == {"お星さま": True}

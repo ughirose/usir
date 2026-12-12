@@ -130,7 +130,7 @@ function anPerson(k){for(var i=0;i<AN.people.length;i++)if(AN.people[i].key===k)
 function anAuth(n){var a=ED.sceneAnnotations||[];for(var i=0;i<a.length;i++)if(a[i].scene===n)return a[i];return null;}
 function anDone(n){var a=anAuth(n);return !!(a&&('present' in a)&&('moves' in a));}
 function anPending(s){var a=anAuth(s.n)||{};return !('present' in a)||(!('moves' in a)&&s.moves.length>0);}
-function anCandPresent(s){var ok=anConfIds();return s.present.filter(function(k){return ok[k]!==undefined;});}
+function anCandPresent(s){var ok=anConfIds();return s.present.filter(function(k){return ok[k]!==undefined&&s.quoted.indexOf(k)<0;});}
 function anSub(s){var a=anAuth(s.n);if(anDone(s.n))return '確定済み（登場'+(a.present||[]).length+'人・移動'+(a.moves||[]).length+'件）';
 var t=[];if(a)t.push(('present' in a)?'登場人物は確定済み':'移動は確定済み');if(s.machine)t.push('機械注釈あり');
 if(a&&('present' in a)&&!s.moves.length)t.push('移動の候補なし');else t.push('候補 登場'+anCandPresent(s).length+'人・移動'+s.moves.length+'件');return t.join('・');}
@@ -138,7 +138,7 @@ function anItem(kind,id,title,sub){var on=anCur&&anCur.kind===kind&&anCur.id===i
 return '<button type="button" class="ed-item'+(on?' on':'')+'" data-kind="'+kind+'" data-id="'+h(id)+'" onclick="anOpen(this.dataset.kind,this.dataset.id)">'+h(title)+'<small>'+h(sub)+'</small></button>';}
 function anList(){var q=(document.getElementById('an-q').value||'').trim(),only=document.getElementById('an-open').checked;
 var cands=AN.people.filter(function(p){return !p.confirmed;});var a='<h3>人物の候補（機械抽出 '+cands.length+'件）</h3>',k=0;
-cands.forEach(function(p){if(q&&p.name.indexOf(q)<0&&p.aliases.join(' ').indexOf(q)<0)return;k++;a+=anItem('p',p.key,p.name,'言及'+p.count+'回・'+p.scenes+'場面');});
+cands.forEach(function(p){if(q&&p.name.indexOf(q)<0&&p.aliases.join(' ').indexOf(q)<0)return;k++;a+=anItem('p',p.key,p.name,'言及'+p.count+'回・'+p.scenes+'場面'+(p.quoteOnly?'・会話文の中だけ':''));});
 if(!k)a+='<p class="note">'+(cands.length?'絞り込みに合う候補はありません。':'候補はありません（台帳に登録済みか却下済みの名前は出しません）。')+'</p>';
 var b='<h3>場面（'+AN.scenes.length+'）</h3>';AN.scenes.forEach(function(s){if(only&&!anPending(s))return;
 if(q&&String(s.n)!==q&&s.head.indexOf(q)<0)return;b+=anItem('s',String(s.n),'場面'+s.n+'　'+s.head.slice(0,16),anSub(s));});
@@ -150,7 +150,7 @@ for(var k=1;;k++){var n='p'+(k<10?'0':'')+k;if(!ids[n])return n;}}
 function anActions(main,extra){return '<div class="ed-actions"><button type="submit" class="ed-btn primary"'+(ED_ONLINE?'':' disabled')+'>'+main+'</button>'+extra+'<span class="sp"></span><button type="button" class="ed-btn" onclick="anClose()">取消</button></div>';}
 function anClose(){anCur=null;document.getElementById('an-form').innerHTML='<p class="note">左の一覧から人物の候補か場面を選んでください。</p>';anList();}
 function anOpenPerson(p){if(!p){anClose();return;}if(p.key==='cand:語り手'){anOpenNarrator(p);return;}var ev=(p.evidence||[]).map(function(e){return AN_EV[e]||e;}).join('・');
-var f='<h3>人物の候補：'+h(p.name)+'</h3><p class="note">機械抽出の候補です（根拠：'+h(ev)+'。本文での言及 '+p.count+' 回・'+p.scenes+' 場面）。人物なら名前と別名を確かめて登録してください。人物でなければ「人物ではない」で却下すると、次から候補に出ません。</p>';
+var f='<h3>人物の候補：'+h(p.name)+'</h3><p class="note">機械抽出の候補です（根拠：'+h(ev)+'。本文での言及 '+p.count+' 回・'+p.scenes+' 場面'+(p.quoteOnly?'。どの場面でも会話文の中にしか出ません':'')+'）。人物なら名前と別名を確かめて登録してください。人物でなければ「人物ではない」で却下すると、次から候補に出ません。</p>';
 f+='<div class="ed-field"><label>本文での例</label>'+(p.examples||[]).map(function(x){return '<div class="an-ex">…'+h(x)+'…</div>';}).join('')+'</div>';
 f+=fText('id','id',anNewId(),{hint:'半角英数字・-・_。空欄なら自動（保存後は変更不可）'})+fText('name','名前',p.name)+fText('aliases','別名',list(p.aliases),{hint:'「、」区切り。場面の照合に使う（1字の名は敬称付きの形だけで照合）'})+fText('role','役割','');
 f+=anActions('人物として登録','<button type="button" class="ed-btn" onclick="anReject()"'+(ED_ONLINE?'':' disabled')+'>人物ではない（却下）</button>');
@@ -179,8 +179,8 @@ function anOpenScene(n){var s=AN.scenes[n-1];if(!s){anClose();return;}var au=anA
 var body=document.querySelector('#scene-'+n+' .body');
 var f='<h3>場面'+n+'の注釈</h3><div class="an-body" tabindex="0" role="region" aria-label="場面'+n+'の本文">'+(body?body.innerHTML:'<p>'+h(s.head)+'…</p>')+'</div><p class="an-head"><a href="#scene-'+n+'" onclick="jumpScene('+n+');return false;">本文を開く</a></p>';
 if(s.machine)f+='<p class="note">この場面には機械注釈（annotations.json）があります。ここで確定した部分は、物語構造タブで作者確定の内容に置き換わります。</p>';
-f+='<div class="ed-field"><label>登場人物<span class="hint">'+(('present' in au)?'作者確定済み':'チェックは本文で名前が出た人物（機械抽出の候補・未確認）')+'</span></label><div class="an-checks">';
-conf.forEach(function(c){var k=s.counts[c.id];f+='<label class="an-ck"><input type="checkbox" name="an-p" value="'+h(c.id)+'"'+(pres.indexOf(c.id)>=0?' checked':'')+'> '+h(c.name)+(k?'<small>（'+k+'回）</small>':'')+'</label>';});
+f+='<div class="ed-field"><label>登場人物<span class="hint">'+(('present' in au)?'作者確定済み':'チェックは地の文に名前が出た人物（機械抽出の候補・未確認）。会話文の中だけの人物は、その場にいればチェックしてください')+'</span></label><div class="an-checks">';
+conf.forEach(function(c){var k=s.counts[c.id],q=s.quoted.indexOf(c.id)>=0;f+='<label class="an-ck"><input type="checkbox" name="an-p" value="'+h(c.id)+'"'+(pres.indexOf(c.id)>=0?' checked':'')+'> '+h(c.name)+(k?'<small>（'+k+'回'+(q?'・会話文の中だけ':'')+'）</small>':'')+'</label>';});
 f+='</div>';if(!conf.length)f+='<p class="note">確定した人物がまだいません。左の「人物の候補」から登録するか、「台帳の項目」で人物を追加してください。</p>';
 var un=s.present.filter(function(k){return k.indexOf('cand:')===0;}).map(function(k){var p=anPerson(k);return p?p.name:k.slice(5);});
 if(un.length)f+='<p class="note">台帳に未登録の人物候補も出てきます：'+h(un.join('・'))+'（左の「人物の候補」から登録できます）</p>';f+='</div>';
@@ -203,9 +203,9 @@ anStay(anNext(n));edPost({op:'upsert',kind:'scene',id:n,fields:{present:pres,mov
 function anUnset(){var n=Number(anCur.id),b=document.getElementById('an-del');if(anArm!=='del'){anArm='del';b.textContent='もう一度押すと取り消します';return;}
 anStay();edPost({op:'delete',kind:'scene',id:n},'場面'+n+'の確定を取り消しました（機械抽出の候補の表示に戻ります）。');}
 function anBulk(){var ops=[];AN.scenes.forEach(function(s){var a=anAuth(s.n);if((a&&('present' in a))||s.machine)return;var p=anCandPresent(s);if(p.length)ops.push({op:'upsert',kind:'scene',id:s.n,fields:{present:p}});});
-var b=document.getElementById('an-bulk');if(!ops.length){edMsg('一括確定できる場面はありません（確定した人物の名前が出る未確定の場面がありません）。',true);return;}
+var b=document.getElementById('an-bulk');if(!ops.length){edMsg('一括確定できる場面はありません（確定した人物の名前が地の文に出る未確定の場面がありません）。',true);return;}
 if(anArm!=='bulk'){anArm='bulk';b.textContent=ops.length+'場面の登場人物を確定します。もう一度押すと実行';return;}
-anStay();edPostOps(ops,ops.length+'場面の登場人物を、確定した人物の名前が出る場面として確定しました（移動は確定していません）。');}
+anStay();edPostOps(ops,ops.length+'場面の登場人物を、確定した人物の名前が地の文に出る場面として確定しました（移動は確定していません）。');}
 (function(){edList();var m=null;try{m=sessionStorage.getItem('edMsg');sessionStorage.removeItem('edMsg');}catch(e){}
 if(m){var b=document.querySelector('nav button[data-tab="s4"]');if(b)tab('s4',b);edMsg(m,false);}
 var md=null,op=null;try{md=sessionStorage.getItem('edMode');op=sessionStorage.getItem('anOpen');sessionStorage.removeItem('anOpen');}catch(e){}
