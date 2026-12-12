@@ -364,6 +364,14 @@ def _new_id(fields, ids, errs, where):
     return nid
 
 
+def _auto_id(ids):
+    """p01, p02 … : the first one no character / foreshadowing / entry uses (same form as the editor's anNewId)."""
+    k = 1
+    while f"p{k:02d}" in ids:
+        k += 1
+    return f"p{k:02d}"
+
+
 def _op_character(d, op, n_scenes, errs, warns):
     chars = d["characters"]
     if op["op"] == "delete":
@@ -391,7 +399,9 @@ def _op_character(d, op, n_scenes, errs, warns):
         target, where = chars[i], f"人物 {op['id']}"
     else:
         where = "新しい人物"
-        nid = _new_id(fields, _all_ids(d), errs, where)
+        ids = _all_ids(d)
+        auto = not str(fields.get("id") or "").strip()
+        nid = _auto_id(ids) if auto else _new_id(fields, ids, errs, where)
         target = {"id": nid, "name": "", "status": "confirmed"}
     was_confirmed = bool(op.get("id")) and _is_confirmed(target, False)
     _apply_text_fields(target, fields, ("name", "role", "summary"), errs, where, required=("name",))
@@ -418,6 +428,8 @@ def _op_character(d, op, n_scenes, errs, warns):
             warns.append(f"{target.get('id')} を確定以外にしました。場面注釈 {n} 場面の登録は残しますが、閲覧タブには確定の人物だけを出します")
     if not op.get("id") and not errs:
         chars.append(target)
+        if auto:
+            warns.append(f"id は {nid} にしました（自動）")
 
 
 def _op_entry(d, op, n_scenes, errs, warns):

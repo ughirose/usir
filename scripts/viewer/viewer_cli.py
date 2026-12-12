@@ -3,7 +3,7 @@
 usage:
   python scripts/viewer/viewer_cli.py build <work_id> <out.html> [--ledger PATH] [--data-root DIR] [--stale-scenes N]
   python scripts/viewer/viewer_cli.py serve <work_id> [--ledger PATH] [--data-root DIR] [--stale-scenes N] [--port N] [--no-browser]
-  python scripts/viewer/viewer_cli.py import <text> --data-root DIR [--work ID] [--nishiki PATH] [--encoding ENC] [--title TITLE] [--force] [--serve]
+  python scripts/viewer/viewer_cli.py import <text> --data-root DIR [--work ID] [--nishiki PATH] [--encoding ENC] [--title TITLE] [--force] [--serve] [--keep-aozora-notation]
   python scripts/viewer/viewer_cli.py suggest <work_id> [--ledger PATH] [--data-root DIR] [--out FILE]
 
 suggest: prints the machine-extracted scene annotation candidates (annotation_suggest; person / presence / move) as
@@ -12,6 +12,8 @@ confirms them into the ledger (sceneAnnotations).
 
 import: writes <data-root>/<work>/ (text.txt, diagnose.json from `nishiki diagnose`, empty annotations.json / characters.json,
 and title.txt with --title) and checks that the page builds; with --serve it then starts serve on that work.
+A text recognised as an Aozora Bunko distribution has its notation removed first (fetch_aozora.clean_aozora_text);
+--keep-aozora-notation keeps it.
 
 serve: binds 127.0.0.1 only. GET / regenerates the page from the ledger file each time (editable=True).
 POST /api/ops applies edit operations (ledger_edit.apply_ops), writes the ledger back (previous file kept as
@@ -43,6 +45,9 @@ import build_viewer  # noqa: E402
 import dryrun_impact  # noqa: E402
 import ledger_edit  # noqa: E402
 import ledger_structure  # noqa: E402
+
+sys.path.append(str(HERE.parent))
+from fetch_aozora import clean_aozora_text  # noqa: E402
 
 MAX_BODY = 1_000_000
 
@@ -289,12 +294,28 @@ def check_title(title: str) -> str:
     return t
 
 
+def is_aozora_text(text: str) -> bool:
+    """A text as distributed by Aozora Bunko: the block explaining its symbols, or the 底本 trailer together with
+    青空文庫. 《》 or ｜ alone do not count, so an author's own manuscript is not rewritten."""
+    if "【テキスト中に現れる記号について】" in text:
+        return True
+    return "青空文庫" in text and re.search(r"^底本[：:]", text, re.M) is not None
+
+
+def scene_annotation_count(ledger: Path) -> int:
+    try:
+        return len(build_viewer.load_scene_annotations(ledger)[0]) if ledger.is_file() else 0
+    except (OSError, ValueError, yaml.YAMLError):
+        return 0
+
+
 def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", force=False, timeout=600.0,
-                title=None) -> dict:
+                title=None, keep_aozora_notation=False) -> dict:
     """Body text -> <data-root>/<work>/{text.txt, diagnose.json, annotations.json [], characters.json []}.
 
     Replaces the four manual steps of docs/viewer/data_conventions.md §4. The diagnose output is stored as nishiki wrote it;
-    nothing is judged here. Files are made in a temporary folder under <data-root>, checked by building the page once,
+    nothing is judged here. An Aozora Bunko distribution text (is_aozora_text) has ruby, ｜, ［＃…］, the header block and
+    the 底本 trailer removed before anything else reads it, unless keep_aozora_notation. Files are made in a temporary folder under <data-root>, checked by building the page once,
     and only then moved into place, so a failed import leaves the work folder as it was. characters.yaml (the author
     ledger) is never written or removed. Existing data files are replaced only with force=True.
     title (display only) is written to <work>/title.txt; without it an existing title.txt is kept.
@@ -316,6 +337,9 @@ def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", forc
         raise ImportFailed(f"本文ファイルを {encoding} として読めません: {src}。"
                            "Shift_JIS の青空文庫テキストなら --encoding cp932 を付けてください") from None
     text = text.removeprefix("﻿")
+    cleaned = not keep_aozora_notation and is_aozora_text(text)
+    if cleaned:
+        text = clean_aozora_text(text)
     if not text.strip():
         raise ImportFailed(f"本文が空です: {src}")
     root = Path(data_root)
@@ -359,25 +383,36 @@ def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", forc
         finally:
             build_viewer.build_items.DATA = data_before
         stats = dict(build_viewer.STATS.get(work, {}))
+        old = dest / "text.txt"
+        annotated = 0
+        if old.is_file() and old.read_bytes() != (st / "text.txt").read_bytes():
+            annotated = scene_annotation_count(dest / "characters.yaml")
         dest.mkdir(parents=True, exist_ok=True)
         for f in files:
             os.replace(st / f, dest / f)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     return {"work": work, "dir": dest, "scenes": len(diag["scenes"]), "schema": diag["schema"], "stats": stats,
-            "ledger_kept": (dest / "characters.yaml").exists(),
+            "ledger_kept": (dest / "characters.yaml").exists(), "aozora_cleaned": cleaned, "annotated_scenes": annotated,
             "title": build_viewer.read_title(dest) or build_viewer.TITLES.get(work, work)}
 
 
 def cmd_import(a) -> int:
     work = a.work or Path(a.text).stem
     try:
-        res = import_work(a.text, work, a.data_root, a.nishiki, a.encoding, a.force, title=a.title)
+        res = import_work(a.text, work, a.data_root, a.nishiki, a.encoding, a.force, title=a.title,
+                          keep_aozora_notation=a.keep_aozora_notation)
     except ImportFailed as e:
         print(f"取り込めません: {e}", file=sys.stderr, flush=True)
         return 2
     print(f"取り込みました: {res['dir']}（{res['scenes']} 場面、診断 {res['schema']}）", flush=True)
     print(f"題名: {res['title']}", flush=True)
+    if res["aozora_cleaned"]:
+        print("青空文庫の記号（ルビ《》・｜・［＃…］）と冒頭の記号説明・底本欄を除いて取り込みました。"
+              "残す場合は --keep-aozora-notation を付けてください。", flush=True)
+    if res["annotated_scenes"]:
+        print(f"注意: 本文が前回の取り込みと変わりました。台帳の場面注釈（{res['annotated_scenes']} 場面）は書き換えていないため、"
+              "場面番号がずれている可能性があります。編集タブで確かめてください。", flush=True)
     if res["ledger_kept"]:
         print(f"既存の台帳はそのまま使います: {res['dir'] / 'characters.yaml'}", flush=True)
     print("場面注釈: 登場人物・移動は機械抽出の候補として表示します。serve の編集タブ「場面注釈」で確かめて確定できます。", flush=True)
@@ -470,6 +505,8 @@ def main(argv=None) -> int:
     i.add_argument("--encoding", default="utf-8", help="text encoding of the input (e.g. cp932); text.txt is written as UTF-8")
     i.add_argument("--title", default=None, help="page title, e.g. 有島武郎『初恋』 (stored in <work>/title.txt; default: the work id)")
     i.add_argument("--force", action="store_true", help="replace data files already imported (characters.yaml is kept)")
+    i.add_argument("--keep-aozora-notation", action="store_true",
+                   help="keep ruby / ［＃…］ / header block / 底本 trailer of an Aozora Bunko text (default: removed)")
     i.add_argument("--serve", action="store_true", help="start serve right after importing")
     i.add_argument("--port", type=int, default=8765)
     i.add_argument("--no-browser", action="store_true")
