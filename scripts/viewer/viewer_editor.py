@@ -38,6 +38,8 @@ EDITOR_CSS = """
 .an-mv{display:grid;grid-template-columns:auto 1fr 1.3fr 1fr;gap:8px;align-items:center}
 .an-mv select,.an-mv input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:6px 8px;border:1px solid var(--ctl-line);border-radius:6px;background:var(--ctl-bg);color:var(--fg)}
 .an-ex{grid-column:1/-1;font-size:.8rem;color:var(--muted);font-family:"Yu Mincho",serif}
+.an-body{max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:0 0 6px;background:var(--box)}
+.an-body p{margin:0 0 6px;font-family:"Yu Mincho",serif;line-height:1.8}
 .an-head{font-family:"Yu Mincho",serif;font-size:.92rem;margin:0 0 10px}.an-head a{color:var(--strong)}
 @media (max-width:700px){.ed-grid{grid-template-columns:1fr}.ed-list{position:static;max-height:none}.ed-row{grid-template-columns:1fr}.an-mv{grid-template-columns:1fr}}
 @media print{section#s4,nav button[data-tab="s4"]{display:none!important}}
@@ -84,7 +86,7 @@ function stateOpts(){return Object.keys(ED.stateLabel).map(function(k){return [k
 function catOpts(){return Object.keys(ED.categoryLabel).map(function(k){return [k,ED.categoryLabel[k]+'（'+k+'）'];});}
 function edOpen(kind,id,host){edCur={kind:kind,id:id||'',host:host||''};edDelArm=false;var isNew=!id,f='',t='';
 if(kind==='character'){var c=isNew?{status:'confirmed'}:edChar(id);t=isNew?'人物を追加':'人物：'+c.name;
-f+=fText('id','id',c.id,{ro:!isNew,hint:isNew?'半角英数字・-・_（保存後は変更不可）':'変更不可'})+fText('name','名前',c.name)+fText('role','役割',c.role)+fArea('summary','概要',c.summary)+fText('aliases','別名',list(c.aliases),{hint:'「、」区切り'})+fText('pronouns','地の文で指す語',list(c.pronouns||[]),{hint:'「、」区切り。例：語り手なら 自分・私、視点人物なら 彼。会話文の外で主語になった時、移動の人物に使う'})+fSel('status','登録状態',c.status||'confirmed',ST);}
+f+=fText('id','id',c.id,{ro:!isNew,hint:isNew?'空欄なら自動で付けます。入力する場合は半角英数字・-・_（保存後は変更不可）':'変更不可'})+fText('name','名前',c.name)+fText('role','役割',c.role)+fArea('summary','概要',c.summary)+fText('aliases','別名',list(c.aliases),{hint:'「、」区切り'})+fText('pronouns','地の文で指す語',list(c.pronouns||[]),{hint:'「、」区切り。例：語り手なら 自分・私、視点人物なら 彼。会話文の外で主語になった時、移動の人物に使う'})+fSel('status','登録状態',c.status||'confirmed',ST);}
 else if(kind==='foreshadowing'){var x=isNew?{state:'open',status:'confirmed'}:edFs(host,id);t=isNew?'伏線スレッドを追加（人物に紐づけ）':'伏線：'+x.label;
 f+=fSel('host','紐づけ先の人物',host||(ED.characters[0]||{}).id,ED.characters.map(function(c){return [c.id,c.name+edStatus(c.status)];}),{dis:!isNew})+fText('id','id',x.id,{ro:!isNew,hint:isNew?'半角英数字・-・_（保存後は変更不可）':'変更不可'})+fText('label','見出し',x.label)+fText('keywords','本文から拾う語',list(x.keywords),{hint:'「、」区切り。抜粋の検索に使う'})
 +'<div class="ed-row">'+fSel('state','状態',x.state||'open',stateOpts())+fText('plantedScene','仕込み場面',x.plantedScene,{type:'number',hint:'1〜'+ED.nScenes})+fText('resolvedScene','回収場面',x.resolvedScene,{type:'number',hint:'回収済みなら必須'})+'</div>'
@@ -114,7 +116,7 @@ function edPostOps(ops,done){if(!ED_ONLINE){edMsg('この画面はファイル�
 fetch('/api/ops',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops:ops})}).then(function(r){return r.json();}).then(function(j){
 if(!j.ok){edMsg('保存しませんでした。\n'+(j.errors||[]).join('\n'),true);return;}
 var t=done+(j.cautions&&j.cautions.length?'\n'+j.cautions.join('\n'):'');try{sessionStorage.setItem('edMsg',t);}catch(e){}history.scrollRestoration='manual';location.reload();}).catch(function(e){edMsg('保存できませんでした（通信エラー：'+e+'）',true);});}
-function edSave(ev){ev.preventDefault();if(!edCur)return false;var op=edCollect();edPost(op,'保存しました：'+(op.id||op.fields.id)+'。閲覧タブ（物語構造・設定台帳）は保存後の台帳から作り直しています。');return false;}
+function edSave(ev){ev.preventDefault();if(!edCur)return false;var op=edCollect();edPost(op,'保存しました：'+(op.id||op.fields.id||op.fields.name)+'。閲覧タブ（物語構造・設定台帳）は保存後の台帳から作り直しています。');return false;}
 function edDelete(){if(!edCur||!edCur.id)return;var b=document.getElementById('ed-del');if(!edDelArm){edDelArm=true;b.textContent='もう一度押すと削除します';return;}
 edPost({op:'delete',kind:edCur.kind,id:edCur.id,host:edCur.host||null},'削除しました：'+edCur.id);}
 var AN=ED.annot||{people:[],scenes:[]},anCur=null,anArm='';
@@ -150,7 +152,7 @@ function anClose(){anCur=null;document.getElementById('an-form').innerHTML='<p c
 function anOpenPerson(p){if(!p){anClose();return;}if(p.key==='cand:語り手'){anOpenNarrator(p);return;}var ev=(p.evidence||[]).map(function(e){return AN_EV[e]||e;}).join('・');
 var f='<h3>人物の候補：'+h(p.name)+'</h3><p class="note">機械抽出の候補です（根拠：'+h(ev)+'。本文での言及 '+p.count+' 回・'+p.scenes+' 場面）。人物なら名前と別名を確かめて登録してください。人物でなければ「人物ではない」で却下すると、次から候補に出ません。</p>';
 f+='<div class="ed-field"><label>本文での例</label>'+(p.examples||[]).map(function(x){return '<div class="an-ex">…'+h(x)+'…</div>';}).join('')+'</div>';
-f+=fText('id','id',anNewId(),{hint:'半角英数字・-・_（保存後は変更不可）'})+fText('name','名前',p.name)+fText('aliases','別名',list(p.aliases),{hint:'「、」区切り。場面の照合に使う（1字の名は敬称付きの形だけで照合）'})+fText('role','役割','');
+f+=fText('id','id',anNewId(),{hint:'半角英数字・-・_。空欄なら自動（保存後は変更不可）'})+fText('name','名前',p.name)+fText('aliases','別名',list(p.aliases),{hint:'「、」区切り。場面の照合に使う（1字の名は敬称付きの形だけで照合）'})+fText('role','役割','');
 f+=anActions('人物として登録','<button type="button" class="ed-btn" onclick="anReject()"'+(ED_ONLINE?'':' disabled')+'>人物ではない（却下）</button>');
 document.getElementById('an-form').innerHTML=f;var x=document.getElementById('f-name');if(x)x.focus();}
 function anOpenNarrator(p){var w=list(p.pronouns||[]);
@@ -158,7 +160,7 @@ var f='<h3>語り手の候補（'+h(w)+'）</h3><p class="note">会話文の外�
 f+='<div class="ed-field"><label>本文での例</label>'+(p.examples||[]).map(function(x){return '<div class="an-ex">…'+h(x)+'…</div>';}).join('')+'</div>';
 var o='<option value="">（新しく登録する）</option>';anConf().forEach(function(c){o+='<option value="'+h(c.id)+'">'+h(c.name)+'</option>';});
 f+='<div class="ed-field"><label for="f-narr">語り手にする人物</label><select id="f-narr" onchange="anNarrSel()">'+o+'</select></div>';
-f+='<div id="an-narr-new">'+fText('id','id',anNewId(),{hint:'半角英数字・-・_（保存後は変更不可）'})+fText('name','名前','語り手')+'</div>'+fText('pronouns','地の文で指す語',w,{hint:'「、」区切り'});
+f+='<div id="an-narr-new">'+fText('id','id',anNewId(),{hint:'半角英数字・-・_。空欄なら自動（保存後は変更不可）'})+fText('name','名前','語り手')+'</div>'+fText('pronouns','地の文で指す語',w,{hint:'「、」区切り'});
 f+=anActions('語り手として登録','<button type="button" class="ed-btn" onclick="anReject(1)"'+(ED_ONLINE?'':' disabled')+'>語り手ではない（却下）</button>');
 document.getElementById('an-form').innerHTML=f;}
 function anNarrSel(){document.getElementById('an-narr-new').style.display=val('narr')?'none':'';}
@@ -174,7 +176,8 @@ function anMoveRow(m){return '<div class="ed-sub an-mv"><label class="an-ck"><in
 +(m.excerpt?'<div class="an-ex">'+(m.hint?h(m.hint)+'｜':'')+h(m.excerpt)+'</div>':'')+'</div>';}
 function anAddMove(){var d=document.createElement('div');d.innerHTML=anMoveRow({on:true,kind:'to',place:'',subject:''});document.getElementById('an-moves').appendChild(d.firstChild);}
 function anOpenScene(n){var s=AN.scenes[n-1];if(!s){anClose();return;}var au=anAuth(n)||{},conf=anConf(),pres=('present' in au)?(au.present||[]):anCandPresent(s);
-var f='<h3>場面'+n+'の注釈</h3><p class="an-head">'+h(s.head)+'…　<a href="#scene-'+n+'" onclick="jumpScene('+n+');return false;">本文を開く</a></p>';
+var body=document.querySelector('#scene-'+n+' .body');
+var f='<h3>場面'+n+'の注釈</h3><div class="an-body" tabindex="0" role="region" aria-label="場面'+n+'の本文">'+(body?body.innerHTML:'<p>'+h(s.head)+'…</p>')+'</div><p class="an-head"><a href="#scene-'+n+'" onclick="jumpScene('+n+');return false;">本文を開く</a></p>';
 if(s.machine)f+='<p class="note">この場面には機械注釈（annotations.json）があります。ここで確定した部分は、物語構造タブで作者確定の内容に置き換わります。</p>';
 f+='<div class="ed-field"><label>登場人物<span class="hint">'+(('present' in au)?'作者確定済み':'チェックは本文で名前が出た人物（機械抽出の候補・未確認）')+'</span></label><div class="an-checks">';
 conf.forEach(function(c){var k=s.counts[c.id];f+='<label class="an-ck"><input type="checkbox" name="an-p" value="'+h(c.id)+'"'+(pres.indexOf(c.id)>=0?' checked':'')+'> '+h(c.name)+(k?'<small>（'+k+'回）</small>':'')+'</label>';});
@@ -193,7 +196,7 @@ function anStay(next){try{sessionStorage.setItem('edMode','ann');sessionStorage.
 function anNext(n){for(var i=n;i<AN.scenes.length;i++)if(anPending(AN.scenes[i])&&AN.scenes[i].n!==n)return 's:'+AN.scenes[i].n;return 's:'+n;}
 function anSave(ev){ev.preventDefault();if(!anCur)return false;
 if(anCur.kind==='p'&&anCur.id==='cand:語り手'){var nop=anNarrOp();anStay('');edPost(nop,'語り手を登録しました：'+(nop.fields.name||anConfIds()[nop.id]||nop.id)+'（地の文で指す語：'+nop.fields.pronouns.join('・')+'）。移動の人物に使います。');return false;}
-if(anCur.kind==='p'){var op=anPersonOp('confirmed');anStay('');edPost(op,'登録しました：'+op.fields.name+'（'+op.fields.id+'）。場面ごとの登場人物の候補に加わります。');return false;}
+if(anCur.kind==='p'){var op=anPersonOp('confirmed');anStay('');edPost(op,'登録しました：'+op.fields.name+(op.fields.id?'（'+op.fields.id+'）':'')+'。場面ごとの登場人物の候補に加わります。');return false;}
 var n=Number(anCur.id),pres=[],mv=[];document.querySelectorAll('#an-form input[name="an-p"]:checked').forEach(function(x){pres.push(x.value);});
 document.querySelectorAll('#an-moves .an-mv').forEach(function(r){if(!r.querySelector('.an-on').checked)return;mv.push({subject:r.querySelector('.an-subj').value||null,kind:r.querySelector('.an-kind').value,place:r.querySelector('.an-place').value});});
 anStay(anNext(n));edPost({op:'upsert',kind:'scene',id:n,fields:{present:pres,moves:mv}},'場面'+n+'の注釈を確定しました（登場'+pres.length+'人・移動'+mv.length+'件）。作業が残る次の場面を開いています。');return false;}
