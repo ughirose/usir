@@ -84,7 +84,7 @@ def measure_work(work: str, data_root, mod) -> dict:
         a = ann.get(i + 1) or {}
         if "present" in a:
             gold = set(a["present"] or []) & ids
-            cand = {x["key"] for x in sugg["presence"][i]} & ids
+            cand = {x["key"] for x in sugg["presence"][i] if not x.get("quoteOnly")} & ids
             res["scenes"]["presence"] += 1
             add(res["presence"], count(len(gold & cand), len(cand), len(gold)))
         if "moves" in a:
