@@ -55,7 +55,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v19"
+VERSION = "annotation_suggest.v20"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -458,6 +458,54 @@ FROM_GEO_RE = re.compile(f"({GEO})から(?:引き?返し|引返し|出掛け|出
 NEW_NOT_PLACE = ("席", "テーブル", "テエブル", "椅子", "側", "寝台の上", "帰路", "家路", "筋道", "食道", "軍", "砂", "水底",
                  "ズム", "クライマックス", "オルガスム", "センチ", "キロ", "メートル")
 NEW_HIRA = re.compile(r"へ(?:も|は)?(?:すぐ|そっと)?(?:ついた|つく|わた)")
+# v20 (recall): more ways a scene moves someone. Each pattern is separate from MOVE_RE so older candidates do not change.
+# P1: Xへ／まで 抜ける・折れる・赴く・引き返す・入り込む・あがる (あがる only for a house or a raised place)
+HE_NEW_RE = re.compile(_PLACE + r"(へ|まで)" + _GAP + _ADV
+                       + r"(?:抜け(?=[てた、])|折れ(?=[てた、])|赴(?=[いきくけ])|引き?返し|引返し|入り?込(?=[んみむ])|あが(?=[っりる]))")
+# P2: walking along a path (小路を抜けて・坂道を降りて・廊下を通って・神楽坂を登って・町を逍遥い)
+PATH_END = ("道", "路", "小路", "小径", "径", "路地", "露地", "坂", "坂道", "廊下", "通り", "街", "町", "角", "階段", "石段",
+            "梯子", "梯子段", "橋", "河岸", "野原", "原", "林", "並木", "街道", "往来", "堤", "土手", "峠", "畦")
+PATH_RE = re.compile(_PLACE + r"を(?:通(?=[っりる])(?!り過|りす)|抜け(?=[てた、る])|折れ(?=[てた、る])|曲(?=[がっ])|横切(?=[っりる])"
+                     r"|降り(?=[てたる])|下り(?=[てたる])|登(?=[っりる])|上(?=[っりる])|帰(?=[っりる])|歩(?=[いきく])"
+                     r"|逍[遥遙]|さまよ|彷徨)")
+# P3: getting on a vehicle (舟に乗って・タクシーへ乗った). Only vehicle words, so 調子に乗る・相談に乗る are not taken.
+VEHICLE = ("舟", "船", "汽船", "汽車", "電車", "列車", "タクシー", "自動車", "馬車", "人力車", "俥", "駕籠", "籠", "バス",
+           "地下鉄", "車", "ボート", "汽艇", "飛行機", "橇", "筏", "端艇", "電鉄")
+RIDE_RE = re.compile(_PLACE + r"(に|へ)(?:も|は)?(?:乗(?=[っりる])|乗り込|乗りこ|乗り換え|乗りかえ|乗船し)")
+# P4: staying the night at X (家に泊って・老人の家に泊めてもらって)
+STAY_RE = re.compile(_PLACE + r"に(?:も|は)?泊(?=っ|まっ|め[てた]|り[、，]|る。|まる。|まり[、，])")  # a stay that happened, not 泊るのに・泊まれ
+# P6: a place name with に出る (大阪に出て), and the first of a listed pair with を経て (西宮、兵庫を経て)
+GEO_K = (r"(?:(?:[%s]+の)?[%s]{0,7}(?:州|洋|島|港|町|村|市|京|阪|駅|橋|川|河|海|湾|峡|山|峠|嶺|谷|野原|森|林|街|通り|道|路|地|国|県|郡|城|寺|宮|関|辻|坂|浜|岸|津|浦|丘|台|交叉点|交差点|病院|院|館|屋|宿|邸|宅|庁|署|荘|楼|園|堂|畔|崖|江戸|近江|日本))"
+         % (KANJI + KATA, KANJI))
+NIDE_RE = re.compile(f"({GEO_K})に(?:は|も)?出(?=[てた])(?!て[来きくこい])")  # not 出て来た (appeared)・出ていた
+_LIST_ITEM = f"[{KANJI}{KATA}]{{1,8}}"
+LIST_THROUGH_RE = re.compile(f"({_LIST_ITEM})、(?=({_LIST_ITEM})を(?:経(?=て)|経由))")  # 西宮、兵庫を経て: 西宮
+LIST_THROUGH2_RE = re.compile(f"(?<=、)({_LIST_ITEM})を(?:経(?=て)|経由)")  # and 兵庫 (THROUGH_RE takes it when it looks like a place)
+DIRECTION = ("東", "西", "南", "北", "右", "左", "東北", "東南", "西北", "西南", "南東", "南西", "北東", "北西")
+NEW_RX_V20 = (HE_NEW_RE, PATH_RE, RIDE_RE, STAY_RE, NIDE_RE, LIST_THROUGH_RE, LIST_THROUGH2_RE)
+
+
+def _v20_place_ok(rx, place: str, m: re.Match, s: str) -> bool:
+    """Place conditions of the v20 patterns only."""
+    core = place.split("の")[-1]
+    if rx is LIST_THROUGH_RE:
+        return bool(re.fullmatch(GEO, m.group(1)) or re.fullmatch(GEO, m.group(2)))  # one of the pair looks like a place
+    if rx is LIST_THROUGH2_RE:
+        prev = re.search(f"({_LIST_ITEM})$", s[:m.start()- 1])
+        return bool(prev and (re.fullmatch(GEO, m.group(1)) or re.fullmatch(GEO, prev.group(1))))
+    if rx is HE_NEW_RE and core in DIRECTION:
+        return False  # 東へ折れ: a direction, not a place
+    if rx is HE_NEW_RE and m.group(0).endswith("あが"):
+        return core.endswith(VISIT_PLACE_END + NI_UP_END)
+    if rx is PATH_RE:
+        return core.endswith(PATH_END)
+    if rx is RIDE_RE:
+        return core.endswith(VEHICLE)
+    if rx is STAY_RE:
+        return core.endswith(VISIT_PLACE_END) or bool(re.fullmatch(GEO, place))
+    if rx is NIDE_RE:
+        return not core.endswith("航海")  # 航海に出る: a voyage, not a place
+    return True
 SUBJECT_MARK = re.compile("(?:は|が|も)")
 TOPIC = re.compile(f"[{KANJI}{KATA}]+(?:は|が)")  # 船は … a non-person topic; no default narrator subject
 
@@ -577,18 +625,26 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
         person_terms = {t for p in people for t in [p["name"], *p.get("aliases", [])]}
         row, seen = [], set()
         for kind, rx in (("to", MOVE_RE), ("to", PURPOSE_RE), ("to", INTRUDE_RE), ("from", LEAVE_RE), ("from", FROM_RE),
-                         ("to", THROUGH_RE), ("to", ARRIVE_RE), ("from", FROM_GEO_RE)):  # v19
+                         ("to", THROUGH_RE), ("to", ARRIVE_RE), ("from", FROM_GEO_RE),  # v19
+                         ("to", HE_NEW_RE), ("to", PATH_RE), ("to", RIDE_RE), ("to", STAY_RE), ("to", NIDE_RE), ("to", LIST_THROUGH_RE), ("to", LIST_THROUGH2_RE)):  # v20
             for m in rx.finditer(s):
-                if rx in (THROUGH_RE, ARRIVE_RE, FROM_GEO_RE) and any(abs(x["offset"] - m.start()) < 1 or x["offset"] <= m.start() < x["offset"] + len(x["place"]) for x in row):
+                if rx in (THROUGH_RE, ARRIVE_RE, FROM_GEO_RE) + NEW_RX_V20 and any(abs(x["offset"] - m.start()) < 1 or x["offset"] <= m.start() < x["offset"] + len(x["place"]) for x in row):
                     continue  # v19: already taken by an older pattern
                 place = _trim_place(m.group(1))
-                particle = (m.group(2) or m.group(3) or m.group(4)) if rx is MOVE_RE else {FROM_RE: "から", PURPOSE_RE: "へ", INTRUDE_RE: "に", FROM_GEO_RE: "から"}.get(rx, "を")
+                if rx is MOVE_RE:
+                    particle = m.group(2) or m.group(3) or m.group(4)
+                elif rx in (HE_NEW_RE, RIDE_RE):
+                    particle = m.group(2)  # v20
+                else:
+                    particle = {FROM_RE: "から", PURPOSE_RE: "へ", INTRUDE_RE: "に", FROM_GEO_RE: "から", STAY_RE: "に", NIDE_RE: "に"}.get(rx, "を")
+                if rx in NEW_RX_V20 and not _v20_place_ok(rx, place, m, s):
+                    continue  # v20: path / vehicle / lodging words only
                 if rx is ARRIVE_RE:
                     particle = re.match("へ|にまで|まで|に|で|から", s[m.end(1):]).group(0).replace("にまで", "に")
                 particle = "まで" if particle == "迄" else particle  # v11: 玄関迄出て
                 if not _place_ok(place, particle) or place in person_terms or place.split("の")[-1] in person_terms:
                     continue  # 庸三に寄り添う … a person is not a place
-                if place.endswith(NEW_NOT_PLACE) and (rx in (THROUGH_RE, ARRIVE_RE, FROM_GEO_RE)
+                if place.endswith(NEW_NOT_PLACE) and (rx in (THROUGH_RE, ARRIVE_RE, FROM_GEO_RE) + NEW_RX_V20
                                                       or (rx is MOVE_RE and NEW_HIRA.match(s, m.end(1)))):
                     continue  # v19: 席へつく・帰路についた・クライマックスに達した
                 if mask[m.start()] or not_actual(s, m.end()):
@@ -646,7 +702,7 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                     lo = max(a, m.start() - 40)
                     ex = ("…" if lo > a else "") + s[lo:m.end() + 20].strip() + "…"
                 row.append({"kind": kind, "place": place, "subject": subj, "excerpt": ex, "offset": m.start()})
-                if rx is MOVE_RE and particle == "へ":
+                if (rx is MOVE_RE and particle == "へ") or (rx in NEW_RX_V20 and rx not in (LIST_THROUGH_RE, LIST_THROUGH2_RE)):  # v20: also after the new moves
                     # v8: Xから … Yへ戻る — X is left; nothing verb-like may stand between Xから and Y
                     f = FROM_BEFORE.search(s, a, m.start(1))
                     if f:
