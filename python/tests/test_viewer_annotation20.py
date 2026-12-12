@@ -23,7 +23,8 @@ def test_he_verbs_and_the_start_before_them():
 
 
 def test_path_vehicle_and_lodging():
-    assert places("彼は暗い坂道を降りて行った。") == [("to", "坂道")]
+    assert places("彼は神楽坂を登って帰った。") == [("to", "神楽坂")]
+    assert places("彼は暗い坂道を降りて行った。") == []  # v8: a path walked down is not a candidate
     assert places("彼は東の廊下を通った。") == [("to", "東の廊下")]
     assert places("彼女は町角からタクシーに乗った。") == [("from", "町角"), ("to", "タクシー")]
     assert places("その夜は老人の家に泊った。") == [("to", "老人の家")]

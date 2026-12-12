@@ -498,6 +498,8 @@ def _v20_place_ok(rx, place: str, m: re.Match, s: str) -> bool:
     if rx is HE_NEW_RE and m.group(0).endswith("あが"):
         return core.endswith(VISIT_PLACE_END + NI_UP_END)
     if rx is PATH_RE:
+        if core.endswith(PATH) and re.search(r"を[降下]り$", m.group(0)):
+            return False  # v8 stays: 階段を降りた・梯子を下りて are not candidates
         return core.endswith(PATH_END)
     if rx is RIDE_RE:
         return core.endswith(VEHICLE)
