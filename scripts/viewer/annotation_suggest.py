@@ -32,6 +32,9 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v15: Xへ V-て行く／来る for any verb (溯って行った・漕いで行った・運んで行った), not 浮んで来た・響いて来た; へ避難した・引上げ・踊り出て・逃げて
                       v19 (recall): Xを経て・経由し・通り過ぎ・通って・渡って・越え・遡って, Xに上陸し・到着し・入港し (Sino verbs),
                       Xで一泊し, Xへついた, Xに出で, Xから引き返し・出かけ; new patterns other than へ take only a place-like X
+                      v21: which MAX_MOVES_PER_SCENE candidates stay in a scene that has more: those with fewer doubts
+                      (cap_doubts) first, then by position; shown by position as before. The patterns are those of v19
+                      (v20 is an unmerged branch), and a scene at or under the cap is unchanged
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -55,7 +58,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v19"
+VERSION = "annotation_suggest.v21"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -563,6 +566,46 @@ def _place_ok(p: str, particle: str) -> bool:
     return True
 
 
+# v21: doubts used only to choose which candidates stay when a scene has more than MAX_MOVES_PER_SCENE.
+# They never drop a candidate from a scene at or under the cap.
+DOUBT_NOT_EVENT = re.compile(
+    f"^[ぁ-ん]?[るくうむぐすつぬぶ](?=[{KANJI}{KATA}])(?!時|際|途中|途端|間|内|頃|前|後|処|所)"  # 往く要事・来る道: a verb that modifies a noun
+    r"|^[ぁ-ん]{0,2}(?<!で)[ただ]り(?![。」])"  # 往ったり, not 出でたり。 (classical past)
+    r"|^[ぁ-ん]{0,2}[るくうむぐすつぬぶ](?:か。?$|から|こと|事|に(?:は|も)?$|には)"  # 下るか、…・出るから、
+    r"|かも(?:知|し)|とは聞|ように思|やうに思|らしい"  # 渡ったかも知れぬ: a guess or hearsay
+)
+DOUBT_POTENTIAL = re.compile(r"(?<=[行往帰戻登上])[けれ](?:る|た|ま|ず|な)")  # 行ける・帰れる
+DOUBT_PLACE_END = ("世界", "世", "心", "夢", "現実", "人間", "卓", "机", "椅子", "寝床", "床几", "蒲団", "布団", "寝台", "ベッド", "炬燵",
+                   "最近", "近頃", "時前", "分前")
+DOUBT_SIDE = ("側", "傍")
+DIRECTION = ("東", "西", "南", "北", "右", "左", "東北", "東南", "西北", "西南", "南東", "南西", "北東", "北西")
+
+
+def cap_doubts(s: str, m: dict, end: int) -> set[str]:
+    """v21: reasons to keep this candidate after the others. end = end of the verb match."""
+    out = set()
+    t = _tail(s, end)
+    t += "。" if s[end + len(t):end + len(t) + 1] in ("。", "」") else ""
+    if DOUBT_NOT_EVENT.search(t) or DOUBT_NOT_EVENT.search(s[end - 1:end] + t) or DOUBT_POTENTIAL.match(s, end):
+        out.add("not_event")
+    core = m["place"].split("の")[-1]
+    if core.endswith(DOUBT_PLACE_END) or core in DIRECTION or ("の" in m["place"] and core in DOUBT_SIDE):
+        out.add("not_place")
+    return out
+
+
+def cap_moves(s: str, row: list[dict], ends: dict) -> list[dict]:
+    """v21: the MAX_MOVES_PER_SCENE candidates shown for a scene, by position."""
+    if len(row) <= MAX_MOVES_PER_SCENE:
+        return row
+    n = [len(cap_doubts(s, m, ends[id(m)])) for m in row]
+    for i, m in enumerate(row):
+        if any((x["kind"], x["place"]) == (m["kind"], m["place"]) and (n[j], j) < (n[i], i) for j, x in enumerate(row)):
+            n[i] += 1  # the same place again
+    keep = sorted(sorted(range(len(row)), key=lambda i: (n[i], i))[:MAX_MOVES_PER_SCENE])
+    return [row[i] for i in keep]
+
+
 def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[dict]]:
     """Per scene: move candidates {kind: to|from, place, subject (key or None), excerpt, offset}."""
     out = []
@@ -575,7 +618,7 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                 mentions.append((a, b, p["key"]))
         mentions.sort()
         person_terms = {t for p in people for t in [p["name"], *p.get("aliases", [])]}
-        row, seen = [], set()
+        row, seen, ends = [], set(), {}
         for kind, rx in (("to", MOVE_RE), ("to", PURPOSE_RE), ("to", INTRUDE_RE), ("from", LEAVE_RE), ("from", FROM_RE),
                          ("to", THROUGH_RE), ("to", ARRIVE_RE), ("from", FROM_GEO_RE)):  # v19
             for m in rx.finditer(s):
@@ -646,6 +689,7 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                     lo = max(a, m.start() - 40)
                     ex = ("…" if lo > a else "") + s[lo:m.end() + 20].strip() + "…"
                 row.append({"kind": kind, "place": place, "subject": subj, "excerpt": ex, "offset": m.start()})
+                ends[id(row[-1])] = m.end()
                 if rx is MOVE_RE and particle == "へ":
                     # v8: Xから … Yへ戻る — X is left; nothing verb-like may stand between Xから and Y
                     f = FROM_BEFORE.search(s, a, m.start(1))
@@ -654,8 +698,9 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                         if _place_ok(fp, "から") and fp not in person_terms and fp != place and ("from", fp, subj) not in seen:
                             seen.add(("from", fp, subj))
                             row.append({"kind": "from", "place": fp, "subject": subj, "excerpt": ex, "offset": f.start()})
+                            ends[id(row[-1])] = m.end()
         row.sort(key=lambda x: x["offset"])
-        out.append(row[:MAX_MOVES_PER_SCENE])
+        out.append(cap_moves(s, row, ends))
     return out
 
 
