@@ -138,7 +138,7 @@ function anItem(kind,id,title,sub){var on=anCur&&anCur.kind===kind&&anCur.id===i
 return '<button type="button" class="ed-item'+(on?' on':'')+'" data-kind="'+kind+'" data-id="'+h(id)+'" onclick="anOpen(this.dataset.kind,this.dataset.id)">'+h(title)+'<small>'+h(sub)+'</small></button>';}
 function anList(){var q=(document.getElementById('an-q').value||'').trim(),only=document.getElementById('an-open').checked;
 var cands=AN.people.filter(function(p){return !p.confirmed;});var a='<h3>人物の候補（機械抽出 '+cands.length+'件）</h3>',k=0;
-cands.forEach(function(p){if(q&&p.name.indexOf(q)<0&&p.aliases.join(' ').indexOf(q)<0)return;k++;a+=anItem('p',p.key,p.name,'言及'+p.count+'回・'+p.scenes+'場面'+(p.quoteOnly?'・会話文の中だけ':''));});
+cands.forEach(function(p){if(q&&p.name.indexOf(q)<0&&p.aliases.join(' ').indexOf(q)<0)return;k++;a+=anItem('p',p.key,p.name,'言及'+p.count+'回・'+p.scenes+'場面'+(p.quoteOnly?'・会話文の中だけ':'')+(p.doubtful?'・人物でない可能性':''));});
 if(!k)a+='<p class="note">'+(cands.length?'絞り込みに合う候補はありません。':'候補はありません（台帳に登録済みか却下済みの名前は出しません）。')+'</p>';
 var b='<h3>場面（'+AN.scenes.length+'）</h3>';AN.scenes.forEach(function(s){if(only&&!anPending(s))return;
 if(q&&String(s.n)!==q&&s.head.indexOf(q)<0)return;b+=anItem('s',String(s.n),'場面'+s.n+'　'+s.head.slice(0,16),anSub(s));});
@@ -150,7 +150,7 @@ for(var k=1;;k++){var n='p'+(k<10?'0':'')+k;if(!ids[n])return n;}}
 function anActions(main,extra){return '<div class="ed-actions"><button type="submit" class="ed-btn primary"'+(ED_ONLINE?'':' disabled')+'>'+main+'</button>'+extra+'<span class="sp"></span><button type="button" class="ed-btn" onclick="anClose()">取消</button></div>';}
 function anClose(){anCur=null;document.getElementById('an-form').innerHTML='<p class="note">左の一覧から人物の候補か場面を選んでください。</p>';anList();}
 function anOpenPerson(p){if(!p){anClose();return;}if(p.key==='cand:語り手'){anOpenNarrator(p);return;}var ev=(p.evidence||[]).map(function(e){return AN_EV[e]||e;}).join('・');
-var f='<h3>人物の候補：'+h(p.name)+'</h3><p class="note">機械抽出の候補です（根拠：'+h(ev)+'。本文での言及 '+p.count+' 回・'+p.scenes+' 場面'+(p.quoteOnly?'。どの場面でも会話文の中にしか出ません':'')+'）。人物なら名前と別名を確かめて登録してください。人物でなければ「人物ではない」で却下すると、次から候補に出ません。</p>';
+var f='<h3>人物の候補：'+h(p.name)+'</h3><p class="note">機械抽出の候補です（根拠：'+h(ev)+'。本文での言及 '+p.count+' 回・'+p.scenes+' 場面'+(p.quoteOnly?'。どの場面でも会話文の中にしか出ません':'')+(p.doubtful?'。人物らしい使われ方が本文に見つからないため、人物でない可能性があります':'')+'）。人物なら名前と別名を確かめて登録してください。人物でなければ「人物ではない」で却下すると、次から候補に出ません。</p>';
 f+='<div class="ed-field"><label>本文での例</label>'+(p.examples||[]).map(function(x){return '<div class="an-ex">…'+h(x)+'…</div>';}).join('')+'</div>';
 f+=fText('id','id',anNewId(),{hint:'半角英数字・-・_。空欄なら自動（保存後は変更不可）'})+fText('name','名前',p.name)+fText('aliases','別名',list(p.aliases),{hint:'「、」区切り。場面の照合に使う（1字の名は敬称付きの形だけで照合）'})+fText('role','役割','');
 f+=anActions('人物として登録','<button type="button" class="ed-btn" onclick="anReject()"'+(ED_ONLINE?'':' disabled')+'>人物ではない（却下）</button>');
@@ -182,7 +182,7 @@ if(s.machine)f+='<p class="note">この場面には機械注釈（annotations.js
 f+='<div class="ed-field"><label>登場人物<span class="hint">'+(('present' in au)?'作者確定済み':'チェックは地の文に名前が出た人物（機械抽出の候補・未確認）。会話文の中だけの人物は、その場にいればチェックしてください')+'</span></label><div class="an-checks">';
 conf.forEach(function(c){var k=s.counts[c.id],q=s.quoted.indexOf(c.id)>=0;f+='<label class="an-ck"><input type="checkbox" name="an-p" value="'+h(c.id)+'"'+(pres.indexOf(c.id)>=0?' checked':'')+'> '+h(c.name)+(k?'<small>（'+k+'回'+(q?'・会話文の中だけ':'')+'）</small>':'')+'</label>';});
 f+='</div>';if(!conf.length)f+='<p class="note">確定した人物がまだいません。左の「人物の候補」から登録するか、「台帳の項目」で人物を追加してください。</p>';
-var un=s.present.filter(function(k){return k.indexOf('cand:')===0;}).map(function(k){var p=anPerson(k);return p?p.name:k.slice(5);});
+var un=s.present.filter(function(k){return k.indexOf('cand:')===0;}).map(function(k){var p=anPerson(k);return p?p.name+(p.doubtful?'（人物でない可能性）':''):k.slice(5);});
 if(un.length)f+='<p class="note">台帳に未登録の人物候補も出てきます：'+h(un.join('・'))+'（左の「人物の候補」から登録できます）</p>';f+='</div>';
 var ok=anConfIds(),mv;
 if('moves' in au)mv=(au.moves||[]).map(function(m){return {on:true,kind:m.kind,place:m.place,subject:m.subject||''};});

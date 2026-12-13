@@ -33,6 +33,8 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v19 (recall): Xを経て・経由し・通り過ぎ・通って・渡って・越え・遡って, Xに上陸し・到着し・入港し (Sino verbs),
                       Xで一泊し, Xへついた, Xに出で, Xから引き返し・出かけ; new patterns other than へ take only a place-like X
                       v20: a presence whose every mention in the scene is inside 「」 is marked quoteOnly (not pre-checked)
+                      v22: a katakana-subject or sky-word candidate never used the way a person is, is marked doubtful
+                      (shown as 人物でない可能性; the candidate set is unchanged)
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -727,7 +729,8 @@ def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, kn
                        "confirmed": False, "evidence": ["narrator"], "count": nar[1]})
     for k, c in enumerate(cands, 1):
         people.append({"key": f"cand:{c['name']}", "name": c["name"], "aliases": c["aliases"], "confirmed": False,
-                       "evidence": c["evidence"], "count": c["count"]})
+                       "evidence": c["evidence"], "count": c["count"],
+                       **({"doubtful": True} if c.get("doubtful") else {})})
     sl = scene_texts(text, scenes)
     return {"version": VERSION, "people": people, "presence": presence(sl, people), "moves": moves(sl, people)}
 
@@ -759,7 +762,8 @@ def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -
         if not p["confirmed"]:
             ex = narration_examples(text, p["pronouns"]) if p["key"] == NARRATOR_KEY else examples(text, p)
             row.update({"evidence": p["evidence"], "count": p["count"], "examples": ex,
-                        "quoteOnly": 0 < quoted_count[p["key"]] == scene_count[p["key"]]})
+                        "quoteOnly": 0 < quoted_count[p["key"]] == scene_count[p["key"]],
+                        "doubtful": bool(p.get("doubtful"))})
         people.append(row)
     out = []
     for i, sc in enumerate(scenes):
