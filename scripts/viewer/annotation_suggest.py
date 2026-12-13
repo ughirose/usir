@@ -447,7 +447,8 @@ def narrator_candidate(text: str) -> tuple[str, int] | None:
 def presence(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[dict]]:
     """Per scene: [{key, count, first}] for each person mentioned (first = offset in the scene text). Pronouns of a
     person (narrator words) count only in narration. quoteOnly: every mention in the scene is inside 「」 (someone
-    talked about, or only called by name), so the edit form does not pre-check the person."""
+    talked about, or only called by name), so the edit form does not pre-check the person. single: the only mention in
+    the scene is not marked as a subject (は／が／も), so the edit form asks the author to check the person is there."""
     out = []
     for _start, s in scene_list:
         row = []
@@ -457,6 +458,8 @@ def presence(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list
             if sp:
                 row.append({"key": p["key"], "count": len(sp), "first": sp[0][0],
                             **({"quoteOnly": True} if all(mask[a] for a, _b in sp) else {})})
+                if len(sp) == 1 and not mask[sp[0][0]] and not SUBJECT_MARK.match(s, sp[0][1]):
+                    row[-1]["single"] = True
         row.sort(key=lambda x: x["first"])
         out.append(row)
     return out
@@ -615,8 +618,9 @@ def _place_ok(p: str, particle: str) -> bool:
     return True
 
 
-def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[dict]]:
-    """Per scene: move candidates {kind: to|from, place, subject (key or None), excerpt, offset}."""
+def moves(scene_list: list[tuple[int, str]], people: list[dict], cap: int | None = MAX_MOVES_PER_SCENE) -> list[list[dict]]:
+    """Per scene: move candidates {kind: to|from, place, subject (key or None), excerpt, offset}, the first `cap` in
+    text order (None: all)."""
     out = []
     narrator = next((p["key"] for p in people if set(p.get("pronouns") or []) & set(FIRST_PERSON)), None)
     for _start, s in scene_list:
@@ -707,7 +711,7 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict]) -> list[list[di
                             seen.add(("from", fp, subj))
                             row.append({"kind": "from", "place": fp, "subject": subj, "excerpt": ex, "offset": f.start()})
         row.sort(key=lambda x: x["offset"])
-        out.append(row[:MAX_MOVES_PER_SCENE])
+        out.append(row[:cap])
     return out
 
 
@@ -732,7 +736,9 @@ def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, kn
                        "evidence": c["evidence"], "count": c["count"],
                        **({"doubtful": True} if c.get("doubtful") else {})})
     sl = scene_texts(text, scenes)
-    return {"version": VERSION, "people": people, "presence": presence(sl, people), "moves": moves(sl, people)}
+    found = moves(sl, people, cap=None)
+    return {"version": VERSION, "people": people, "presence": presence(sl, people),
+            "moves": [r[:MAX_MOVES_PER_SCENE] for r in found], "movesExtra": [r[MAX_MOVES_PER_SCENE:] for r in found]}
 
 
 def examples(text: str, person: dict, n: int = 2, width: int = 18) -> list[str]:
@@ -772,7 +778,9 @@ def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -
         out.append({"n": i + 1, "head": head, "machine": bool(has_machine[i]),
                     "present": [x["key"] for x in sugg["presence"][i]], "counts": {x["key"]: x["count"] for x in sugg["presence"][i]},
                     "quoted": [x["key"] for x in sugg["presence"][i] if x.get("quoteOnly")],
-                    "moves": [{k: m[k] for k in ("kind", "place", "subject", "excerpt")} for m in sugg["moves"][i]]})
+                    "single": [x["key"] for x in sugg["presence"][i] if x.get("single")],
+                    **{f: [{k: m[k] for k in ("kind", "place", "subject", "excerpt")} for m in sugg[f][i]]
+                       for f in ("moves", "movesExtra")}})
     return {"version": sugg["version"], "people": people, "scenes": out}
 
 

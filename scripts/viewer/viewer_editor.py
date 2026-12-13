@@ -37,6 +37,7 @@ EDITOR_CSS = """
 .an-ck input{width:auto;margin:0}.an-ck small{color:var(--muted)}
 .an-mv{display:grid;grid-template-columns:auto 1fr 1.3fr 1fr;gap:8px;align-items:center}
 .an-mv select,.an-mv input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:6px 8px;border:1px solid var(--ctl-line);border-radius:6px;background:var(--ctl-bg);color:var(--fg)}
+.an-more summary{cursor:pointer;font-size:.9rem;margin:6px 0}
 .an-ex{grid-column:1/-1;font-size:.8rem;color:var(--muted);font-family:"Yu Mincho",serif}
 .an-body{max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:0 0 6px;background:var(--box)}
 .an-body p{margin:0 0 6px;font-family:"Yu Mincho",serif;line-height:1.8}
@@ -119,7 +120,9 @@ var t=done+(j.cautions&&j.cautions.length?'\n'+j.cautions.join('\n'):'');try{ses
 function edSave(ev){ev.preventDefault();if(!edCur)return false;var op=edCollect();edPost(op,'保存しました：'+(op.id||op.fields.id||op.fields.name)+'。閲覧タブ（物語構造・設定台帳）は保存後の台帳から作り直しています。');return false;}
 function edDelete(){if(!edCur||!edCur.id)return;var b=document.getElementById('ed-del');if(!edDelArm){edDelArm=true;b.textContent='もう一度押すと削除します';return;}
 edPost({op:'delete',kind:edCur.kind,id:edCur.id,host:edCur.host||null},'削除しました：'+edCur.id);}
-var AN=ED.annot||{people:[],scenes:[]},anCur=null,anArm='';
+var AN=ED.annot||{people:[],scenes:[]},anCur=null,anArm='',anSel='';
+document.addEventListener('selectionchange',function(){var s=window.getSelection(),n=s&&s.rangeCount?s.getRangeAt(0).commonAncestorContainer:null;
+if(n&&n.nodeType!==1)n=n.parentNode;if(n&&n.closest&&n.closest('.an-body'))anSel=s.toString().trim();});
 var AN_EV={narrator:'会話文の外で一人称が主語',honorific:'敬称付きの呼び方',role:'続柄・役割の語',speech:'発話の主語',katakana:'片仮名の主語',name_form:'人名の形の語'};
 function edMode(m){document.querySelectorAll('#ed-mode button').forEach(function(b){b.classList.toggle('primary',b.dataset.m===m);});
 document.getElementById('ed-grid').style.display=m==='led'?'':'none';document.getElementById('an-grid').style.display=m==='ann'?'':'none';
@@ -133,7 +136,7 @@ function anPending(s){var a=anAuth(s.n)||{};return !('present' in a)||(!('moves'
 function anCandPresent(s){var ok=anConfIds();return s.present.filter(function(k){return ok[k]!==undefined&&s.quoted.indexOf(k)<0;});}
 function anSub(s){var a=anAuth(s.n);if(anDone(s.n))return '確定済み（登場'+(a.present||[]).length+'人・移動'+(a.moves||[]).length+'件）';
 var t=[];if(a)t.push(('present' in a)?'登場人物は確定済み':'移動は確定済み');if(s.machine)t.push('機械注釈あり');
-if(a&&('present' in a)&&!s.moves.length)t.push('移動の候補なし');else t.push('候補 登場'+anCandPresent(s).length+'人・移動'+s.moves.length+'件');return t.join('・');}
+if(a&&('present' in a)&&!s.moves.length)t.push('移動の候補なし');else t.push('候補 登場'+anCandPresent(s).length+'人・移動'+s.moves.length+'件'+(s.movesExtra.length?'（ほか'+s.movesExtra.length+'件）':''));return t.join('・');}
 function anItem(kind,id,title,sub){var on=anCur&&anCur.kind===kind&&anCur.id===id;
 return '<button type="button" class="ed-item'+(on?' on':'')+'" data-kind="'+kind+'" data-id="'+h(id)+'" onclick="anOpen(this.dataset.kind,this.dataset.id)">'+h(title)+'<small>'+h(sub)+'</small></button>';}
 function anList(){var q=(document.getElementById('an-q').value||'').trim(),only=document.getElementById('an-open').checked;
@@ -175,21 +178,31 @@ function anMoveRow(m){return '<div class="ed-sub an-mv"><label class="an-ck"><in
 +'<select class="an-kind" aria-label="移動の向き"><option value="to"'+(m.kind!=='from'?' selected':'')+'>へ行く（行き先）</option><option value="from"'+(m.kind==='from'?' selected':'')+'>を出る（出た場所）</option></select>'
 +(m.excerpt?'<div class="an-ex">'+(m.hint?h(m.hint)+'｜':'')+h(m.excerpt)+'</div>':'')+'</div>';}
 function anAddMove(){var d=document.createElement('div');d.innerHTML=anMoveRow({on:true,kind:'to',place:'',subject:''});document.getElementById('an-moves').appendChild(d.firstChild);}
+function anAddSelected(){var w=anSel,msg=document.getElementById('an-sel-msg');
+if(!w){msg.textContent='本文で場所の語を選んでから押してください。';return;}
+if(w.length>40||/[\r\n]/.test(w)){msg.textContent='場所は改行なしの 40 字以内で選んでください。';return;}
+var d=document.createElement('div');d.innerHTML=anMoveRow({on:true,kind:'to',place:w,subject:''});document.getElementById('an-moves').appendChild(d.firstChild);
+anSel='';msg.textContent='「'+w+'」を移動に追加しました。人物と向きを確かめてから、注釈を確定してください。';}
 function anOpenScene(n){var s=AN.scenes[n-1];if(!s){anClose();return;}var au=anAuth(n)||{},conf=anConf(),pres=('present' in au)?(au.present||[]):anCandPresent(s);
 var body=document.querySelector('#scene-'+n+' .body');
 var f='<h3>場面'+n+'の注釈</h3><div class="an-body" tabindex="0" role="region" aria-label="場面'+n+'の本文">'+(body?body.innerHTML:'<p>'+h(s.head)+'…</p>')+'</div><p class="an-head"><a href="#scene-'+n+'" onclick="jumpScene('+n+');return false;">本文を開く</a></p>';
 if(s.machine)f+='<p class="note">この場面には機械注釈（annotations.json）があります。ここで確定した部分は、物語構造タブで作者確定の内容に置き換わります。</p>';
 f+='<div class="ed-field"><label>登場人物<span class="hint">'+(('present' in au)?'作者確定済み':'チェックは地の文に名前が出た人物（機械抽出の候補・未確認）。会話文の中だけの人物は、その場にいればチェックしてください')+'</span></label><div class="an-checks">';
-conf.forEach(function(c){var k=s.counts[c.id],q=s.quoted.indexOf(c.id)>=0;f+='<label class="an-ck"><input type="checkbox" name="an-p" value="'+h(c.id)+'"'+(pres.indexOf(c.id)>=0?' checked':'')+'> '+h(c.name)+(k?'<small>（'+k+'回'+(q?'・会話文の中だけ':'')+'）</small>':'')+'</label>';});
+conf.forEach(function(c){var k=s.counts[c.id],q=s.quoted.indexOf(c.id)>=0;f+='<label class="an-ck"><input type="checkbox" name="an-p" value="'+h(c.id)+'"'+(pres.indexOf(c.id)>=0?' checked':'')+'> '+h(c.name)+(k?'<small>（'+k+'回'+(q?'・会話文の中だけ':'')+(s.single.indexOf(c.id)>=0?'）言及1回・主語でない：場面にいるか確認':'）')+'</small>':'')+'</label>';});
 f+='</div>';if(!conf.length)f+='<p class="note">確定した人物がまだいません。左の「人物の候補」から登録するか、「台帳の項目」で人物を追加してください。</p>';
-var un=s.present.filter(function(k){return k.indexOf('cand:')===0;}).map(function(k){var p=anPerson(k);return p?p.name+(p.doubtful?'（人物でない可能性）':''):k.slice(5);});
+var un=s.present.filter(function(k){return k.indexOf('cand:')===0;}).map(function(k){var p=anPerson(k);return p?p.name+(p.doubtful?'（人物でない可能性）':'')+(s.single.indexOf(k)>=0?'（言及1回・主語でない：場面にいるか確認）':''):k.slice(5);});
 if(un.length)f+='<p class="note">台帳に未登録の人物候補も出てきます：'+h(un.join('・'))+'（左の「人物の候補」から登録できます）</p>';f+='</div>';
-var ok=anConfIds(),mv;
+var ok=anConfIds(),mv,more=[];
+var cand=function(m){var cs=m.subject&&ok[m.subject]!==undefined;var p=m.subject&&!cs?anPerson(m.subject):null;
+return {on:false,kind:m.kind,place:m.place,subject:cs?m.subject:'',excerpt:m.excerpt,hint:p?'候補の人物：'+p.name+'（未登録）':''};};
 if('moves' in au)mv=(au.moves||[]).map(function(m){return {on:true,kind:m.kind,place:m.place,subject:m.subject||''};});
-else mv=s.moves.map(function(m){var cs=m.subject&&ok[m.subject]!==undefined;var p=m.subject&&!cs?anPerson(m.subject):null;
-return {on:false,kind:m.kind,place:m.place,subject:cs?m.subject:'',excerpt:m.excerpt,hint:p?'候補の人物：'+p.name+'（未登録）':''};});
-f+='<div class="ed-field"><label>移動<span class="hint">'+(('moves' in au)?'作者確定済み':'機械抽出の候補（未確認）。正しいものだけ「採用」にして、人物と場所を直してください')+'</span></label><div id="an-moves">'+mv.map(anMoveRow).join('')+'</div>'
-+(mv.length?'':'<p class="note">移動の候補はありません。</p>')+'<button type="button" class="ed-btn" onclick="anAddMove()">＋移動を追加</button></div>';
+else{mv=s.moves.map(cand);more=s.movesExtra.map(cand);}
+f+='<div class="ed-field"><label>移動<span class="hint">'+(('moves' in au)?'作者確定済み':'機械抽出の候補（未確認）。正しいものだけ「採用」にして、人物と場所を直してください')+'</span></label><div id="an-moves">'+mv.map(anMoveRow).join('')
++(more.length?'<details class="an-more"><summary>ほか '+more.length+' 件の候補（本文の後ろの方）</summary>'+more.map(anMoveRow).join('')+'</details>':'')+'</div>'
++(mv.length?'':'<p class="note">移動の候補はありません。</p>')+'<button type="button" class="ed-btn" onclick="anAddMove()">＋移動を追加</button> '
++'<button type="button" class="ed-btn" onmousedown="event.preventDefault()" onclick="anAddSelected()">選択した語を移動に追加</button>'
++'<p class="note" id="an-sel-msg" role="status">抽出されない移動は、上の本文で場所の語を選んでから押すと追加できます。</p></div>';
+anSel='';
 f+=anActions('この場面の注釈を確定',(anAuth(n)?'<button type="button" id="an-del" class="ed-btn" onclick="anUnset()"'+(ED_ONLINE?'':' disabled')+'>確定を取り消す</button>':''));
 document.getElementById('an-form').innerHTML=f;}
 function anStay(next){try{sessionStorage.setItem('edMode','ann');sessionStorage.setItem('anOpen',next||(anCur?anCur.kind+':'+anCur.id:''));}catch(e){}}
