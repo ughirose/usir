@@ -487,9 +487,8 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     pov_contamination is dormant by default (D3, display only): its flags are not shown, and their count and refs are kept in
     STATS[work]["pov_suppressed"] / ["pov_suppressed_refs"]. show_pov_candidates=True lists them as candidates again.
     """
-    if data_root is not None:
-        build_items.DATA = Path(data_root)
-    d = (Path(data_root) if data_root is not None else HERE / "data") / work
+    data_dir = Path(data_root) if data_root is not None else HERE / "data"
+    d = data_dir / work
     # Align raw UTF-8 line endings with diagnose.json scene spans (handles both LF and CRLF mismatches).
     raw_text = (d / "text.txt").read_bytes().decode("utf-8")
     diag = json.loads((d / "diagnose.json").read_text(encoding="utf-8"))
@@ -743,7 +742,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
 
     # --- 診断の指摘（既定で非表示）。表示の区分けのみ（判定ロジック・items.json は変更しない）
     skipped = []
-    items, _pt, _cp = build_items.build(scene_base=1, skipped=skipped)
+    items, _pt, _cp = build_items.build(work_filter={work}, scene_base=1, skipped=skipped, data_root=data_dir)
     unsupported = [s for s in skipped if s["work"] == work]  # rules with no viewer wording (e.g. sycophancy): counted, not shown
     flags = [it for it in items if it["work"] == work and it["stratum"] == "S1"]
     spans = {f"{l['id']}#{k}": s for l in diag["lenses"] for k, s in enumerate(l["spans"])}

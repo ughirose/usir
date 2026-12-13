@@ -57,14 +57,18 @@ def marked(text, s, e, before, after):
     return text[a:s] + "【" + text[s:e] + "】" + text[e:z]
 
 
-def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, scene_base=0, skipped=None):
+def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, scene_base=0, skipped=None, data_root=None):
     # scene_base: added to scene numbers in claim texts and excerpt labels only (viewer passes 1; measurement keeps 0).
     # skipped: optional list that receives the spans whose rule has no claim wording here (not turned into items).
+    # data_root: optional directory containing work folders (defaults to module-level DATA).
     rnd = random.Random(SEED)
     items, flagged = [], {}
     pres_pool = []
     loaded = {}
-    for wd in sorted(DATA.iterdir()):
+    data_dir = Path(data_root) if data_root is not None else DATA
+    for wd in sorted(data_dir.iterdir()):
+        if not wd.is_dir():
+            continue
         w = wd.name
         if work_filter and w not in work_filter:
             continue
