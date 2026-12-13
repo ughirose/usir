@@ -70,7 +70,7 @@ def test_confirmed_cards_do_not_refer_to_brackets_that_are_not_shown(data_root):
 def test_wording_change_is_display_only(data_root):
     """items (measurement keys) keep the 【】 wording; only the page changes."""
     bv.build("w", data_root)
-    items, _pt, _cp = build_items.build(scene_base=1)
+    items, _pt, _cp = build_items.build(scene_base=1, data_root=data_root)
     mine = [it for it in items if it["work"] == "w"]
     assert len(mine) == 3
     assert sum("【】" in it["claim"] for it in mine) == 2  # unclosed_at_eof / stray_closer (unclosed_recovered has none)
