@@ -587,7 +587,9 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
                 shown = [E(sugg_name[k]) + ("" if not k.startswith("cand:") else "＊") for k in ppl[:8]]
                 cand.append("言及された人物 " + "・".join(shown) + (f" ほか{len(ppl) - 8}人" if len(ppl) > 8 else ""))
             if "moves" not in auth and sugg["moves"][i]:
-                cand.append("移動 " + "、".join(move_text(x, lambda k: E(sugg_name.get(k, k))) for x in sugg["moves"][i]))
+                rest = len(sugg["movesExtra"][i])
+                cand.append("移動 " + "、".join(move_text(x, lambda k: E(sugg_name.get(k, k))) for x in sugg["moves"][i])
+                            + (f" ほか{rest}件" if rest else ""))
             if cand:
                 extra += (f'<div><span class="tag">候補</span> 機械抽出（未確認）：{"／".join(cand)}'
                           + ("（＊は台帳に未登録の人物候補）" if "＊" in "".join(cand) else "") + '</div>')
