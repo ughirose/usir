@@ -66,3 +66,6 @@ def mention_only(s,na,maxn=2):
     t=[absent(s,a,b) for a,b in na]
     return "+".join(t) if all(t) else None
 ```
+
+## 評価の正解の固定（判定の前）
+- 800組に正解を付けた。`eval_gold.tsv`（番号・作品・場面・人物・正解）の SHA-256 `9e3f3b888a48e3409b3dde57ac7efe16073a0967b4d2b1e0dda3249bff333ab8`。この時点で規則の出力は見ていない。
