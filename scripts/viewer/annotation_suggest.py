@@ -33,6 +33,8 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v19 (recall): Xを経て・経由し・通り過ぎ・通って・渡って・越え・遡って, Xに上陸し・到着し・入港し (Sino verbs),
                       Xで一泊し, Xへついた, Xに出で, Xから引き返し・出かけ; new patterns other than へ take only a place-like X
                       v20: a presence whose every mention in the scene is inside 「」 is marked quoteOnly (not pre-checked)
+                      v22: a katakana-subject or sky-word candidate never used the way a person is, is marked doubtful
+                      (shown as 人物でない可能性; the candidate set is unchanged)
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -56,7 +58,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v20"
+VERSION = "annotation_suggest.v22"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -207,6 +209,52 @@ def _word_before(s: str, end: int) -> str:
     return w
 
 
+# v22 (U-007): marks for candidates that are probably not a person. The candidate set is unchanged.
+UTTERANCE = (r"(?:(?:云|言)(?:っ(?!て[もは])|い(?:ま|な|出|かけ|つ)|わ(?!れ)|う(?=[。、」]|と))|答え|叫[ぶびん]|訊[くいきね]|尋ね"
+             r"|呟[くいき]|囁[くいき]|怒鳴|頷[くいき]|うなず|笑[っいう]|思っ|考え[たてな]|泣[くいき]|黙っ|微笑|驚[いき]|立ち上が|首を)")
+# Honorific-only forms of the sky (お星さま・お月様・お日さま・お天道様 style), not names.
+SKY_STEMS = ("星", "月", "日", "天")
+
+
+# Titles and nouns for people that follow a name (universal vocabulary).
+PERSON_TITLE = r"(?:博士|教授|夫人|伯爵|男爵|公爵|氏|嬢|先生|医師|船長|警部|中尉|大尉|(?:という|と云う|といふ|と言う)(?:人|男|女|青年|少年|少女|娘|婦人|老人|学者|作家))"
+
+
+def person_like(text: str, terms: list[str]) -> bool:
+    """True when a term is used somewhere the way a person is: subject of an utterance or thought, named right after a
+    quote, addressed inside a quote, followed by a body part, a title or a meeting verb, or part of a ・ name."""
+    for t in terms:
+        left = f"(?<![{KATA}])" if re.match(f"[{KATA}]", t[0]) else ""
+        x = left + re.escape(t)
+        if re.search(x + r"(?:は|も|が)、?[^。、「」\n]{0,14}?" + UTTERANCE, text) \
+                or re.search("[」』](?:と、?)?" + x + "(?:は|が|も)", text) \
+                or re.search("[「『。！？]" + x + "(?:！|!|？|よ[、。！」]|、(?=[^「『」』\n]*[」』]))", text) \
+                or re.search(x + PERSON_TITLE, text) \
+                or re.search("[ァ-ヴー]・" + x + "|" + x + "・[ァ-ヴー]", text) \
+                or re.search(x + "(?:と|に)(?:会っ|逢っ|会い|逢い|話し)", text) \
+                or re.search(x + r"(?:は|が)、?[^。、「」\n]{0,6}?(?:私|僕|彼|彼女)(?:に|を|へ)", text) \
+                or re.search(x + "(?:は|が)、?「", text) \
+                or re.search(x + "の(?:顔|頬|唇|肩|眼|手|声|心|父|母|妻|娘|夫)", text) \
+                or re.search(x + "に(?:云っ|言っ|訊[いきく]|尋ね)", text):
+            return True
+    return False
+
+
+def doubtful_person(text: str, name: str, aliases: list[str], evidence: list[str]) -> bool:
+    ev = set(evidence)
+    terms = [t for t in [name, *aliases] if t]
+    if "katakana" in ev and ev <= {"katakana", "speech"}:
+        return not person_like(text, terms)
+    if ev == {"honorific"}:
+        stems = set()
+        for t in terms:
+            for h in HONORIFICS:
+                if t.endswith(h):
+                    stems.add(t[:-len(h)].lstrip("お御"))
+        return bool(stems & set(SKY_STEMS)) and not person_like(text, terms)
+    return False
+
+
 def person_candidates(text: str, known: set[str] | None = None) -> list[dict]:
     """Person candidates from the whole text. `known`: names / aliases already in the ledger (any status) are skipped."""
     known = known or set()
@@ -288,7 +336,8 @@ def person_candidates(text: str, known: set[str] | None = None) -> list[dict]:
         aliases = [f for f in [w, *[f for f, _k in c.most_common()]] if f != display]
         aliases = list(dict.fromkeys(aliases))[:4]
         total = len(mention_spans(text, display, aliases))
-        out.append({"name": display, "aliases": aliases, "evidence": sorted(rules), "count": max(total, n)})
+        out.append({"name": display, "aliases": aliases, "evidence": sorted(rules), "count": max(total, n),
+                    **({"doubtful": True} if doubtful_person(text, display, aliases, sorted(rules)) else {})})
     out.sort(key=lambda x: (-x["count"], x["name"]))
     # お雪 and 雪 → keep the form with お／御; その時葉子は → 時葉子 is dropped when 葉子 is a much more frequent candidate
     names = {x["name"] for x in out}
@@ -680,7 +729,8 @@ def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, kn
                        "confirmed": False, "evidence": ["narrator"], "count": nar[1]})
     for k, c in enumerate(cands, 1):
         people.append({"key": f"cand:{c['name']}", "name": c["name"], "aliases": c["aliases"], "confirmed": False,
-                       "evidence": c["evidence"], "count": c["count"]})
+                       "evidence": c["evidence"], "count": c["count"],
+                       **({"doubtful": True} if c.get("doubtful") else {})})
     sl = scene_texts(text, scenes)
     return {"version": VERSION, "people": people, "presence": presence(sl, people), "moves": moves(sl, people)}
 
@@ -712,7 +762,8 @@ def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -
         if not p["confirmed"]:
             ex = narration_examples(text, p["pronouns"]) if p["key"] == NARRATOR_KEY else examples(text, p)
             row.update({"evidence": p["evidence"], "count": p["count"], "examples": ex,
-                        "quoteOnly": 0 < quoted_count[p["key"]] == scene_count[p["key"]]})
+                        "quoteOnly": 0 < quoted_count[p["key"]] == scene_count[p["key"]],
+                        "doubtful": bool(p.get("doubtful"))})
         people.append(row)
     out = []
     for i, sc in enumerate(scenes):
