@@ -389,6 +389,9 @@ def _op_character(d, op, n_scenes, errs, warns):
         n = _drop_scene_refs(d, str(c.get("id")))
         if n:
             warns.append(f"{c.get('id')} を場面注釈 {n} 場面から外しました（登場人物・移動の人物）")
+        touched = _drop_entry_refs(d, str(c.get("id")))
+        if touched:
+            warns.append(f"{c.get('id')} を設定項目 {len(touched)} 件の relatedCharacterIds から外しました（{', '.join(touched)}）")
         return
     fields = op.get("fields") or {}
     if op.get("id"):
@@ -568,6 +571,23 @@ def _drop_scene_refs(d: dict, cid: str) -> int:
                 hit = True
         n += hit
     return n
+
+
+def _drop_entry_refs(d: dict, cid: str) -> list[str]:
+    """Remove cid from entries[*].relatedCharacterIds (drop the key when it becomes empty). Returns touched entry ids."""
+    touched = []
+    for e in d.get("entries") or []:
+        if not isinstance(e, dict) or not isinstance(e.get("relatedCharacterIds"), list):
+            continue
+        if cid not in e["relatedCharacterIds"]:
+            continue
+        rest = [x for x in e["relatedCharacterIds"] if x != cid]
+        if rest:
+            e["relatedCharacterIds"] = rest
+        else:
+            del e["relatedCharacterIds"]
+        touched.append(str(e.get("id")))
+    return touched
 
 
 def _confirmed_char_ids(d: dict) -> set[str]:

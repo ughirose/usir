@@ -146,6 +146,31 @@ def test_delete_referenced_item_reports_caution(ledger):
     assert any("fs-keisan-tofuya" in w and "dependsOn" in w for w in res["warnings"])
 
 
+def test_delete_character_cleans_entry_related_ids(ledger):
+    doc = le.load_ledger_doc(ledger)
+    ids = {e["id"]: e.get("relatedCharacterIds") for e in doc.data["entries"]}
+    assert "gejo" in ids["item-tamago"]
+    only_gejo = [k for k, v in ids.items() if v == ["gejo"]]
+    res = le.apply_ops(doc, [{"op": "delete", "kind": "character", "id": "gejo"}], 40)
+    assert res["ok"], res
+    entries = {e["id"]: e for e in doc.data["entries"]}
+    assert entries["item-tamago"]["relatedCharacterIds"] == ["rokusan"]
+    assert all("gejo" not in (e.get("relatedCharacterIds") or []) for e in entries.values())
+    for k in only_gejo:
+        assert "relatedCharacterIds" not in entries[k]
+    msgs = [w for w in res["warnings"] if "relatedCharacterIds" in w]
+    assert msgs and "item-tamago" in msgs[0]
+    for w in res["warnings"]:
+        for bad in FORBIDDEN:
+            assert bad not in w
+    # re-editing the referencing entry (sending its current relatedCharacterIds) succeeds
+    ej = le.ledger_to_edit_json(doc)
+    e = [x for x in ej["entries"] if x["id"] == "item-tamago"][0]
+    res2 = le.apply_ops(doc, [{"op": "upsert", "kind": "entry", "id": "item-tamago",
+                               "fields": {"summary": "編集後の概要", "relatedCharacterIds": e["relatedCharacterIds"]}}], 40)
+    assert res2["ok"], res2
+
+
 def test_body_comment_count():
     assert le.count_body_comments(SAMPLE.read_text(encoding="utf-8")) == 0
     assert le.count_body_comments("# head\na: 1\n# body\nb: 2\n  # nested\n") == 2
