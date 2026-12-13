@@ -150,25 +150,56 @@ def test_delete_character_cleans_entry_related_ids(ledger):
     doc = le.load_ledger_doc(ledger)
     ids = {e["id"]: e.get("relatedCharacterIds") for e in doc.data["entries"]}
     assert "gejo" in ids["item-tamago"]
-    only_gejo = [k for k, v in ids.items() if v == ["gejo"]]
+    judgment = ("矛盾", "エラー", "違反", "警告", "破綻", "修正案", "書き直し", "不整合")
+
+    def check_words(warnings):
+        for w in warnings:
+            for bad in list(FORBIDDEN) + list(judgment):
+                assert bad not in w, (bad, w)
+
+    # keisan is the only referenced id of these entries -> the key is removed when the list becomes empty
+    only_keisan = [k for k, v in ids.items() if v == ["keisan"]]
+    assert "motif-kajiya" in only_keisan and "item-watch" in only_keisan
+
     res = le.apply_ops(doc, [{"op": "delete", "kind": "character", "id": "gejo"}], 40)
     assert res["ok"], res
     entries = {e["id"]: e for e in doc.data["entries"]}
     assert entries["item-tamago"]["relatedCharacterIds"] == ["rokusan"]
     assert all("gejo" not in (e.get("relatedCharacterIds") or []) for e in entries.values())
-    for k in only_gejo:
-        assert "relatedCharacterIds" not in entries[k]
     msgs = [w for w in res["warnings"] if "relatedCharacterIds" in w]
     assert msgs and "item-tamago" in msgs[0]
-    for w in res["warnings"]:
-        for bad in FORBIDDEN:
-            assert bad not in w
-    # re-editing the referencing entry (sending its current relatedCharacterIds) succeeds
-    ej = le.ledger_to_edit_json(doc)
-    e = [x for x in ej["entries"] if x["id"] == "item-tamago"][0]
-    res2 = le.apply_ops(doc, [{"op": "upsert", "kind": "entry", "id": "item-tamago",
-                               "fields": {"summary": "編集後の概要", "relatedCharacterIds": e["relatedCharacterIds"]}}], 40)
+    check_words(res["warnings"])
+
+    res_k = le.apply_ops(doc, [{"op": "delete", "kind": "character", "id": "keisan"}], 40)
+    assert res_k["ok"], res_k
+    entries = {e["id"]: e for e in doc.data["entries"]}
+    for k in only_keisan:
+        assert "relatedCharacterIds" not in entries[k], k
+    assert entries["item-umbrella"]["relatedCharacterIds"] == ["rokusan"]
+    msgs_k = [w for w in res_k["warnings"] if "relatedCharacterIds" in w]
+    assert msgs_k and all(k in msgs_k[0] for k in only_keisan)
+    check_words(res_k["warnings"])
+
+    # save, reload, then re-edit the referencing entries (sending their current values) and save again
+    le.save_ledger_doc(ledger, doc)
+    doc2 = le.load_ledger_doc(ledger)
+    entries2 = {e["id"]: e for e in doc2.data["entries"]}
+    assert entries2["item-tamago"]["relatedCharacterIds"] == ["rokusan"]
+    assert "relatedCharacterIds" not in entries2["item-watch"]
+    ej = le.ledger_to_edit_json(doc2)
+    ops = []
+    for eid in ("item-tamago", "item-watch"):
+        e = [x for x in ej["entries"] if x["id"] == eid][0]
+        ops.append({"op": "upsert", "kind": "entry", "id": eid,
+                    "fields": {"summary": "編集後の概要", "relatedCharacterIds": e["relatedCharacterIds"]}})
+    res2 = le.apply_ops(doc2, ops, 40)
     assert res2["ok"], res2
+    check_words(res2["warnings"])
+    le.save_ledger_doc(ledger, doc2)
+    doc3 = le.load_ledger_doc(ledger)
+    entries3 = {e["id"]: e for e in doc3.data["entries"]}
+    assert entries3["item-tamago"]["summary"] == "編集後の概要"
+    assert entries3["item-watch"]["summary"] == "編集後の概要"
 
 
 def test_body_comment_count():
