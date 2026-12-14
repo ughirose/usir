@@ -250,7 +250,7 @@ export function computeRhythmBarcode(beforeText: string, afterText: string): Rhy
 // =============================================================================
 
 const TOKEN_SPLIT_REGEX =
-  /(?:SLA\s*)?\d+(?:\.\d+)?%?|[A-Za-z0-9_]+|[\u4e00-\u9fff]+|[\u30a0-\u30ffー]+|[\u3040-\u309f]+|[、。！？!?\n\r\t ]+|[^\s]/g;
+  /(?:SLA\s*)?\d+(?:\.\d+)?%?|[A-Za-z0-9_]+|[\u4e00-\u9fff]+|[\u30a0-\u30ffー]+|[\u3040-\u309f]+|[、。！？!?\s]+|[^\s]/g;
 
 export function tokenizeForDiff(text: string): string[] {
   if (!text) return [];
