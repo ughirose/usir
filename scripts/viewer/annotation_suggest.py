@@ -35,6 +35,7 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v20: a presence whose every mention in the scene is inside 「」 is marked quoteOnly (not pre-checked)
                       v22: a katakana-subject or sky-word candidate never used the way a person is, is marked doubtful
                       (shown as 人物でない可能性; the candidate set is unchanged)
+                      v23: also a candidate whose only evidence is speech, or only a 丸-ending name form, and never used as a person
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -58,7 +59,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v22"
+VERSION = "annotation_suggest.v23"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -245,6 +246,10 @@ def doubtful_person(text: str, name: str, aliases: list[str], evidence: list[str
     terms = [t for t in [name, *aliases] if t]
     if "katakana" in ev and ev <= {"katakana", "speech"}:
         return not person_like(text, terms)
+    if ev == {"speech"}:
+        return not person_like(text, terms)
+    if ev == {"name_form"}:
+        return name.endswith("丸") and not person_like(text, terms)
     if ev == {"honorific"}:
         stems = set()
         for t in terms:
