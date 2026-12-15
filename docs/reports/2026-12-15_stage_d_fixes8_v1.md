@@ -22,7 +22,7 @@
 確認:
 - 追加テスト `python/tests/test_viewer_stage_d_fixes8.py`（3件、画面のスクリプトを node で実行）。実装前は3件とも失敗、実装後は fixes4 の6件と合わせて9件成功。
 - 手元の `python scripts/harness.py test`（Windows）: 終了コード 1。pytest 1312 passed・1 failed・32 skipped。失敗は `test_realtime_decoder.py::test_run_experiment_on_all_domains`（ローカルの Ollama の応答が空か途中で切れた）。単独の再実行は200秒の制限内に終わらなかった。
-- PR の CI: `python (pytest)` と `ts (pnpm test)` は成功。マージ後の main の CI は、この記録の時点で実行中。
+- PR の CI: `python (pytest)` と `ts (pnpm test)` は成功。マージ後の main（`148ec31d`）の CI も成功。
 - 内蔵ブラウザ（テスト用の本文）: 「東京から京都、大阪を経て神戸まで」を選んで4件追加されること、印の付いた人物のチェックが外れること（印はスクリプトで付けて確認）。
 
 ## 3. U-016（worldcraft plotailor）の再測定
@@ -44,3 +44,4 @@
 
 ## 4. 残り
 - U-013〜015 は PR 937 でマージ済みだが `[ ]` のまま（今回の対象外、動作の再確認もしていない）。
+- **worldcraft の GitHub Actions が動いていない。** 報告の PR https://github.com/ughirose/worldcraft/pull/967 の2件（`typecheck:refs`、`Nishiki audit gate`）は「支払いの失敗か利用上限の超過」でジョブが開始されなかった。コードの失敗ではない。CI を通せないため PR 967 は未マージ。worldcraft の `docs/reports/` には、この PR のブランチにだけ入っている。
