@@ -501,7 +501,8 @@ ANIMAL_TOPIC = re.compile(f"[{KANJI}{KATA}ぁ-ん]*?(?:{'|'.join(ANIMAL)})(?:の
 # v8: Xから directly before a へ move in the same clause (配電室から線路伝いに詰所へ戻る); no comma, no verb ending between
 FROM_BEFORE = re.compile(_PLACE + r"から(?=[^、。「」たるてだいうくすつぬむぶぐ]{0,14}$)")
 # v19 (recall): passing a place, Sino arrival verbs, lodging. Except for へ, X must look like a place (GEO).
-GEO = (r"(?:(?:[%s]+の)?(?:[%s]{0,4}[ァ-ヴー]{2,10}|[%s]{0,7}(?:州|洋|島|港|町|村|市|京|阪|駅|橋|川|河|海|湾|峡|山|峠|嶺|谷|野原|森|林|街|通り|道|路|地|国|県|郡|城|寺|宮|関|辻|坂|浜|岸|津|浦|丘|台|交叉点|交差点|病院|院|館|屋|宿|邸|宅|庁|署|荘|楼|園|堂|畔|崖|江戸|近江|日本)))"
+_GEO_SUFFIX = r"(?:州|洋|島|港|町|村|市|京|阪|駅|橋|川|河|海|湾|峡|山|峠|嶺|谷|野原|森|林|街|通り|道|路|地|国|県|郡|城|寺|宮|関|辻|坂|浜|岸|津|浦|丘|台|交叉点|交差点|病院|院|館|屋|宿|邸|宅|庁|署|荘|楼|園|堂|畔|崖|江戸|近江|日本)"
+GEO = ((r"(?:(?:[%s]+の)?(?:[%s]{0,4}[ァ-ヴー]{2,10}|[%s]{0,7}" + _GEO_SUFFIX + "))")
        % (KANJI + KATA, KANJI, KANJI + KATA))
 THROUGH_RE = re.compile(f"({GEO})を(?:経(?=て)|経由(?=し|、)|通過し|通り(?:過ぎ|すぎ|抜け|越し)(?=[てた、])|(?:通|渡|遡|さかのぼ)(?=っ[てた])|越え(?=[てた、]))")
 _ARRIVE = r"(?:上陸|寄港|入港|到着|到達|帰着|帰還|帰国|赴任|着陸|入院|移住|転居|亡命|渡航|旅行)(?:し(?!な)|する(?!こと|つもり|予定|はず))"
@@ -715,6 +716,28 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict], cap: int | None
     return out
 
 
+MAX_PLACE_WORDS = 12
+# Display only (the 場面注釈 view): place-like words that no move candidate covers. Candidates are not changed.
+PLACE_WORD = re.compile(r"(?:[%s]+の)?[%s]{0,7}" % (KANJI + KATA, KANJI) + _GEO_SUFFIX + f"(?![{KANJI}々])")
+
+
+def place_words(s: str, taken: set[str], person_terms: set[str], cap: int = MAX_PLACE_WORDS) -> list[str]:
+    """Place-like words (kanji + a place suffix, e.g. 博物館・隅田川の橋) outside quotations, first appearance order,
+    skipping places already offered as moves, person names and one-character words."""
+    mask = quote_mask(s)
+    out: list[str] = []
+    for m in PLACE_WORD.finditer(s):
+        if mask[m.start()]:
+            continue
+        w = _trim_place(m.group(0))
+        if len(w) < 2 or w in out or w in taken or w in person_terms or not _place_ok(w, "へ"):
+            continue
+        out.append(w)
+        if len(out) >= cap:
+            break
+    return out
+
+
 def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, known_names: set[str] | None = None) -> dict:
     """ledger_people: confirmed characters [{id, name, aliases}]; known_names: every name / alias in the ledger (any
     status), so rejected names are not proposed again."""
@@ -771,6 +794,7 @@ def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -
                         "quoteOnly": 0 < quoted_count[p["key"]] == scene_count[p["key"]],
                         "doubtful": bool(p.get("doubtful"))})
         people.append(row)
+    person_terms = {t for p in sugg["people"] for t in [p["name"], *p.get("aliases", [])]}
     out = []
     for i, sc in enumerate(scenes):
         body = text[sc["span"]["start"]:sc["span"]["end"]]
@@ -780,7 +804,8 @@ def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -
                     "quoted": [x["key"] for x in sugg["presence"][i] if x.get("quoteOnly")],
                     "single": [x["key"] for x in sugg["presence"][i] if x.get("single")],
                     **{f: [{k: m[k] for k in ("kind", "place", "subject", "excerpt")} for m in sugg[f][i]]
-                       for f in ("moves", "movesExtra")}})
+                       for f in ("moves", "movesExtra")},
+                    "placeWords": place_words(body, {m["place"] for f in ("moves", "movesExtra") for m in sugg[f][i]}, person_terms)})
     return {"version": sugg["version"], "people": people, "scenes": out}
 
 

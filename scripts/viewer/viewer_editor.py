@@ -139,10 +139,14 @@ var t=[];if(a)t.push(('present' in a)?'登場人物は確定済み':'移動は�
 if(a&&('present' in a)&&!s.moves.length)t.push('移動の候補なし');else t.push('候補 登場'+anCandPresent(s).length+'人・移動'+s.moves.length+'件'+(s.movesExtra.length?'（ほか'+s.movesExtra.length+'件）':''));return t.join('・');}
 function anItem(kind,id,title,sub){var on=anCur&&anCur.kind===kind&&anCur.id===id;
 return '<button type="button" class="ed-item'+(on?' on':'')+'" data-kind="'+kind+'" data-id="'+h(id)+'" onclick="anOpen(this.dataset.kind,this.dataset.id)">'+h(title)+'<small>'+h(sub)+'</small></button>';}
+function anCandGroups(people,q){var g={likely:[],doubtful:[]};people.forEach(function(p){if(p.confirmed)return;if(q&&p.name.indexOf(q)<0&&p.aliases.join(' ').indexOf(q)<0)return;(p.doubtful?g.doubtful:g.likely).push(p);});return g;}
+function anCandItem(p){return anItem('p',p.key,p.name,'言及'+p.count+'回・'+p.scenes+'場面'+(p.quoteOnly?'・会話文の中だけ':'')+(p.doubtful?'・人物でない可能性':''));}
 function anList(){var q=(document.getElementById('an-q').value||'').trim(),only=document.getElementById('an-open').checked;
-var cands=AN.people.filter(function(p){return !p.confirmed;});var a='<h3>人物の候補（機械抽出 '+cands.length+'件）</h3>',k=0;
-cands.forEach(function(p){if(q&&p.name.indexOf(q)<0&&p.aliases.join(' ').indexOf(q)<0)return;k++;a+=anItem('p',p.key,p.name,'言及'+p.count+'回・'+p.scenes+'場面'+(p.quoteOnly?'・会話文の中だけ':'')+(p.doubtful?'・人物でない可能性':''));});
-if(!k)a+='<p class="note">'+(cands.length?'絞り込みに合う候補はありません。':'候補はありません（台帳に登録済みか却下済みの名前は出しません）。')+'</p>';
+var all=AN.people.filter(function(p){return !p.confirmed;}),g=anCandGroups(AN.people,q);var a='<h3>人物の候補（機械抽出 '+all.length+'件）</h3>';
+g.likely.forEach(function(p){a+=anCandItem(p);});
+if(g.doubtful.length){var cp=anCur&&anCur.kind==='p'?anPerson(anCur.id):null;
+a+='<details class="an-more"'+((cp&&cp.doubtful)||(q&&!g.likely.length)?' open':'')+'><summary>人物でない可能性（'+g.doubtful.length+'件）</summary>'+g.doubtful.map(anCandItem).join('')+'</details>';}
+if(!g.likely.length&&!g.doubtful.length)a+='<p class="note">'+(all.length?'絞り込みに合う候補はありません。':'候補はありません（台帳に登録済みか却下済みの名前は出しません）。')+'</p>';
 var b='<h3>場面（'+AN.scenes.length+'）</h3>';AN.scenes.forEach(function(s){if(only&&!anPending(s))return;
 if(q&&String(s.n)!==q&&s.head.indexOf(q)<0)return;b+=anItem('s',String(s.n),'場面'+s.n+'　'+s.head.slice(0,16),anSub(s));});
 document.getElementById('an-items').innerHTML=a+b;}
@@ -186,6 +190,9 @@ var ps=anSplitPlaces(w);
 if(/[\r\n]/.test(w)||!ps.length||ps.some(function(p){return p.place.length>40;})){msg.textContent='場所は改行なしで、1件 40 字以内で選んでください。';return;}
 ps.forEach(function(p){var d=document.createElement('div');d.innerHTML=anMoveRow({on:true,kind:p.kind,place:p.place,subject:''});document.getElementById('an-moves').appendChild(d.firstChild);});
 anSel='';msg.textContent=ps.map(function(p){return '「'+p.place+'」';}).join('')+'を移動に追加しました（'+ps.length+'件）。人物と向きを確かめてから、注釈を確定してください。';}
+function anAddPlace(w){var msg=document.getElementById('an-sel-msg'),d=document.createElement('div');
+d.innerHTML=anMoveRow({on:true,kind:'to',place:w,subject:''});document.getElementById('an-moves').appendChild(d.firstChild);
+msg.textContent='「'+w+'」を移動に追加しました。人物と向きを確かめてから、注釈を確定してください。';}
 function anOpenScene(n){var s=AN.scenes[n-1];if(!s){anClose();return;}var au=anAuth(n)||{},conf=anConf(),pres=('present' in au)?(au.present||[]):anCandPresent(s);
 var body=document.querySelector('#scene-'+n+' .body');
 var f='<h3>場面'+n+'の注釈</h3><div class="an-body" tabindex="0" role="region" aria-label="場面'+n+'の本文">'+(body?body.innerHTML:'<p>'+h(s.head)+'…</p>')+'</div><p class="an-head"><a href="#scene-'+n+'" onclick="jumpScene('+n+');return false;">本文を開く</a></p>';
@@ -193,8 +200,10 @@ if(s.machine)f+='<p class="note">この場面には機械注釈（annotations.js
 f+='<div class="ed-field"><label>登場人物<span class="hint">'+(('present' in au)?'作者確定済み':'チェックは地の文に名前が出た人物（機械抽出の候補・未確認）。会話文の中だけの人物と、言及1回で主語でない人物は、その場にいればチェックしてください')+'</span></label><div class="an-checks">';
 conf.forEach(function(c){var k=s.counts[c.id],q=s.quoted.indexOf(c.id)>=0;f+='<label class="an-ck"><input type="checkbox" name="an-p" value="'+h(c.id)+'"'+(pres.indexOf(c.id)>=0?' checked':'')+'> '+h(c.name)+(k?'<small>（'+k+'回'+(q?'・会話文の中だけ':'')+(s.single.indexOf(c.id)>=0?'）言及1回・主語でない：場面にいるか確認':'）')+'</small>':'')+'</label>';});
 f+='</div>';if(!conf.length)f+='<p class="note">確定した人物がまだいません。左の「人物の候補」から登録するか、「台帳の項目」で人物を追加してください。</p>';
-var un=s.present.filter(function(k){return k.indexOf('cand:')===0;}).map(function(k){var p=anPerson(k);return p?p.name+(p.doubtful?'（人物でない可能性）':'')+(s.single.indexOf(k)>=0?'（言及1回・主語でない：場面にいるか確認）':''):k.slice(5);});
-if(un.length)f+='<p class="note">台帳に未登録の人物候補も出てきます：'+h(un.join('・'))+'（左の「人物の候補」から登録できます）</p>';f+='</div>';
+var uc=s.present.filter(function(k){return k.indexOf('cand:')===0;}),dn=[];
+var un=uc.filter(function(k){var p=anPerson(k);if(p&&p.doubtful){dn.push(p.name);return false;}return true;}).map(function(k){var p=anPerson(k);return p?p.name+(s.single.indexOf(k)>=0?'（言及1回・主語でない：場面にいるか確認）':''):k.slice(5);});
+if(un.length)f+='<p class="note">台帳に未登録の人物候補も出てきます：'+h(un.join('・'))+'（左の「人物の候補」から登録できます）</p>';
+if(dn.length)f+='<p class="note">人物でない可能性のある語：'+h(dn.join('・'))+'（左の一覧では「人物でない可能性」にまとめています）</p>';f+='</div>';
 var ok=anConfIds(),mv,more=[];
 var cand=function(m){var cs=m.subject&&ok[m.subject]!==undefined;var p=m.subject&&!cs?anPerson(m.subject):null;
 return {on:false,kind:m.kind,place:m.place,subject:cs?m.subject:'',excerpt:m.excerpt,hint:p?'候補の人物：'+p.name+'（未登録）':''};};
@@ -204,7 +213,8 @@ f+='<div class="ed-field"><label>移動<span class="hint">'+(('moves' in au)?'�
 +(more.length?'<details class="an-more"><summary>ほか '+more.length+' 件の候補（本文の後ろの方）</summary>'+more.map(anMoveRow).join('')+'</details>':'')+'</div>'
 +(mv.length?'':'<p class="note">移動の候補はありません。</p>')+'<button type="button" class="ed-btn" onclick="anAddMove()">＋移動を追加</button> '
 +'<button type="button" class="ed-btn" onmousedown="event.preventDefault()" onclick="anAddSelected()">選択した語を移動に追加</button>'
-+'<p class="note" id="an-sel-msg" role="status">抽出されない移動は、上の本文で場所の語を選んでから押すと追加できます。旅程（東京から京都、大阪…）はまとめて選ぶと場所ごとに分かれます。</p></div>';
++'<p class="note" id="an-sel-msg" role="status">抽出されない移動は、上の本文で場所の語を選んでから押すと追加できます。旅程（東京から京都、大阪…）はまとめて選ぶと場所ごとに分かれます。</p>'
++((s.placeWords||[]).length?'<details class="an-more"><summary>抽出されていない場所らしい語（'+s.placeWords.length+'語）</summary><p class="note">移動の候補にない、場所の語尾（館・川・橋など）の語です。場所でない語も含みます。押すと移動に追加します。向きは「へ行く」で入ります。</p>'+s.placeWords.map(function(w){return '<button type="button" class="ed-btn" data-place="'+h(w)+'" onmousedown="event.preventDefault()" onclick="anAddPlace(this.dataset.place)">'+h(w)+'</button> ';}).join('')+'</details>':'')+'</div>';
 anSel='';
 f+=anActions('この場面の注釈を確定',(anAuth(n)?'<button type="button" id="an-del" class="ed-btn" onclick="anUnset()"'+(ED_ONLINE?'':' disabled')+'>確定を取り消す</button>':''));
 document.getElementById('an-form').innerHTML=f;}
