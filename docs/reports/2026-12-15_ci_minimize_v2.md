@@ -1,10 +1,9 @@
 # CI最小化 v2 (2026-12-15)
 
-## 状況(このレポート作成時点)
-- 5リポのPRを作成済み。**mainへのマージは未実施**(自動実行が権限確認で止まったため、ユーザーの許可待ち)。
-- PR: worldcraft#970 / nishiki#10 / personal-erp#79 / usir#11 / kasane#12(いずれも ughirose/、head=claude/ci-minimize-1215)
+## 状況(最終)
+- 5リポのPRを squash マージ済み(タイトルに `[skip ci]`。マージ自体のCIは起動しない想定、Actions上では未確認)。
+- PR: worldcraft#970 / nishiki#10 / personal-erp#79 / usir#11 / kasane#12(ughirose/)
 - CIは一度も実行していない(Actions枠使い切り)。ローカル検証のみ: 全YAMLをPyYAMLで解析OK、`pull_request:` 0件。
-- マージ時は squash + タイトルに `[skip ci]` を付けて、マージ自体でCIが走らないようにする予定。
 - 予算$0設定には触れていない。アクセス不可リポなし。
 
 ## worldcraft: 全ワークフロー(実際は6本)の扱い
