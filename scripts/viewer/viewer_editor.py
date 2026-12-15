@@ -133,7 +133,7 @@ function anPerson(k){for(var i=0;i<AN.people.length;i++)if(AN.people[i].key===k)
 function anAuth(n){var a=ED.sceneAnnotations||[];for(var i=0;i<a.length;i++)if(a[i].scene===n)return a[i];return null;}
 function anDone(n){var a=anAuth(n);return !!(a&&('present' in a)&&('moves' in a));}
 function anPending(s){var a=anAuth(s.n)||{};return !('present' in a)||(!('moves' in a)&&s.moves.length>0);}
-function anCandPresent(s){var ok=anConfIds();return s.present.filter(function(k){return ok[k]!==undefined&&s.quoted.indexOf(k)<0;});}
+function anCandPresent(s){var ok=anConfIds();return s.present.filter(function(k){return ok[k]!==undefined&&s.quoted.indexOf(k)<0&&s.single.indexOf(k)<0;});}
 function anSub(s){var a=anAuth(s.n);if(anDone(s.n))return '確定済み（登場'+(a.present||[]).length+'人・移動'+(a.moves||[]).length+'件）';
 var t=[];if(a)t.push(('present' in a)?'登場人物は確定済み':'移動は確定済み');if(s.machine)t.push('機械注釈あり');
 if(a&&('present' in a)&&!s.moves.length)t.push('移動の候補なし');else t.push('候補 登場'+anCandPresent(s).length+'人・移動'+s.moves.length+'件'+(s.movesExtra.length?'（ほか'+s.movesExtra.length+'件）':''));return t.join('・');}
@@ -178,16 +178,19 @@ function anMoveRow(m){return '<div class="ed-sub an-mv"><label class="an-ck"><in
 +'<select class="an-kind" aria-label="移動の向き"><option value="to"'+(m.kind!=='from'?' selected':'')+'>へ行く（行き先）</option><option value="from"'+(m.kind==='from'?' selected':'')+'>を出る（出た場所）</option></select>'
 +(m.excerpt?'<div class="an-ex">'+(m.hint?h(m.hint)+'｜':'')+h(m.excerpt)+'</div>':'')+'</div>';}
 function anAddMove(){var d=document.createElement('div');d.innerHTML=anMoveRow({on:true,kind:'to',place:'',subject:''});document.getElementById('an-moves').appendChild(d.firstChild);}
+function anSplitPlaces(w){var parts=w.split(/([、，,→⇒]|(?<![ァ-ヶー])・|・(?![ァ-ヶー])|(?<=[一-龥々ァ-ヶー])(?:から|まで|を経由して|を経て|を通って|へ|を))/),out=[];
+for(var i=0;i<parts.length;i+=2){var p=parts[i].trim();if(p)out.push({place:p,kind:parts[i+1]==='から'?'from':'to'});}return out;}
 function anAddSelected(){var w=anSel,msg=document.getElementById('an-sel-msg');
 if(!w){msg.textContent='本文で場所の語を選んでから押してください。';return;}
-if(w.length>40||/[\r\n]/.test(w)){msg.textContent='場所は改行なしの 40 字以内で選んでください。';return;}
-var d=document.createElement('div');d.innerHTML=anMoveRow({on:true,kind:'to',place:w,subject:''});document.getElementById('an-moves').appendChild(d.firstChild);
-anSel='';msg.textContent='「'+w+'」を移動に追加しました。人物と向きを確かめてから、注釈を確定してください。';}
+var ps=anSplitPlaces(w);
+if(/[\r\n]/.test(w)||!ps.length||ps.some(function(p){return p.place.length>40;})){msg.textContent='場所は改行なしで、1件 40 字以内で選んでください。';return;}
+ps.forEach(function(p){var d=document.createElement('div');d.innerHTML=anMoveRow({on:true,kind:p.kind,place:p.place,subject:''});document.getElementById('an-moves').appendChild(d.firstChild);});
+anSel='';msg.textContent=ps.map(function(p){return '「'+p.place+'」';}).join('')+'を移動に追加しました（'+ps.length+'件）。人物と向きを確かめてから、注釈を確定してください。';}
 function anOpenScene(n){var s=AN.scenes[n-1];if(!s){anClose();return;}var au=anAuth(n)||{},conf=anConf(),pres=('present' in au)?(au.present||[]):anCandPresent(s);
 var body=document.querySelector('#scene-'+n+' .body');
 var f='<h3>場面'+n+'の注釈</h3><div class="an-body" tabindex="0" role="region" aria-label="場面'+n+'の本文">'+(body?body.innerHTML:'<p>'+h(s.head)+'…</p>')+'</div><p class="an-head"><a href="#scene-'+n+'" onclick="jumpScene('+n+');return false;">本文を開く</a></p>';
 if(s.machine)f+='<p class="note">この場面には機械注釈（annotations.json）があります。ここで確定した部分は、物語構造タブで作者確定の内容に置き換わります。</p>';
-f+='<div class="ed-field"><label>登場人物<span class="hint">'+(('present' in au)?'作者確定済み':'チェックは地の文に名前が出た人物（機械抽出の候補・未確認）。会話文の中だけの人物は、その場にいればチェックしてください')+'</span></label><div class="an-checks">';
+f+='<div class="ed-field"><label>登場人物<span class="hint">'+(('present' in au)?'作者確定済み':'チェックは地の文に名前が出た人物（機械抽出の候補・未確認）。会話文の中だけの人物と、言及1回で主語でない人物は、その場にいればチェックしてください')+'</span></label><div class="an-checks">';
 conf.forEach(function(c){var k=s.counts[c.id],q=s.quoted.indexOf(c.id)>=0;f+='<label class="an-ck"><input type="checkbox" name="an-p" value="'+h(c.id)+'"'+(pres.indexOf(c.id)>=0?' checked':'')+'> '+h(c.name)+(k?'<small>（'+k+'回'+(q?'・会話文の中だけ':'')+(s.single.indexOf(c.id)>=0?'）言及1回・主語でない：場面にいるか確認':'）')+'</small>':'')+'</label>';});
 f+='</div>';if(!conf.length)f+='<p class="note">確定した人物がまだいません。左の「人物の候補」から登録するか、「台帳の項目」で人物を追加してください。</p>';
 var un=s.present.filter(function(k){return k.indexOf('cand:')===0;}).map(function(k){var p=anPerson(k);return p?p.name+(p.doubtful?'（人物でない可能性）':'')+(s.single.indexOf(k)>=0?'（言及1回・主語でない：場面にいるか確認）':''):k.slice(5);});
@@ -201,7 +204,7 @@ f+='<div class="ed-field"><label>移動<span class="hint">'+(('moves' in au)?'�
 +(more.length?'<details class="an-more"><summary>ほか '+more.length+' 件の候補（本文の後ろの方）</summary>'+more.map(anMoveRow).join('')+'</details>':'')+'</div>'
 +(mv.length?'':'<p class="note">移動の候補はありません。</p>')+'<button type="button" class="ed-btn" onclick="anAddMove()">＋移動を追加</button> '
 +'<button type="button" class="ed-btn" onmousedown="event.preventDefault()" onclick="anAddSelected()">選択した語を移動に追加</button>'
-+'<p class="note" id="an-sel-msg" role="status">抽出されない移動は、上の本文で場所の語を選んでから押すと追加できます。</p></div>';
++'<p class="note" id="an-sel-msg" role="status">抽出されない移動は、上の本文で場所の語を選んでから押すと追加できます。旅程（東京から京都、大阪…）はまとめて選ぶと場所ごとに分かれます。</p></div>';
 anSel='';
 f+=anActions('この場面の注釈を確定',(anAuth(n)?'<button type="button" id="an-del" class="ed-btn" onclick="anUnset()"'+(ED_ONLINE?'':' disabled')+'>確定を取り消す</button>':''));
 document.getElementById('an-form').innerHTML=f;}

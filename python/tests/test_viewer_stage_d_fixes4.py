@@ -1,5 +1,5 @@
 """Stage D fixes 4: moves past the cap stay reachable (U-001), a selected word can be added as a move (U-002),
-a person named once and not as a subject is flagged for a check (U-007). Candidates and pre-checks are unchanged."""
+a person named once and not as a subject is flagged for a check (U-007). Candidates are unchanged (stage D fixes 8 later unchecked the flagged ones)."""
 import sys
 from pathlib import Path
 
