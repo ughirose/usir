@@ -76,3 +76,19 @@ def test_page_script_offers_the_bulk_reject():
     js = viewer_editor.EDITOR_JS
     assert "anRejectPicked" in js and "この中をすべて選ぶ" in js and "選んだ候補を人物ではない（却下）" in js
     assert "edPostOps(anRejectOps(ps)" in js
+
+
+# U-002 (fixes13): the place-word list also takes 場・室・堀・沼 and shows up to 20 words; move rules are unchanged.
+import annotation_suggest as ann  # noqa: E402
+
+
+def test_place_words_take_the_added_suffixes():
+    text = "彼は停車場を出た。茶の室に入り、横堀の端を歩いて、津田沼で降りた。立場の話をした。"
+    words = ann.place_words(text, set(), set())
+    for w in ("停車場", "茶の室", "横堀", "津田沼"):
+        assert w in words, (w, words)
+
+
+def test_place_word_suffixes_do_not_change_the_move_rules():
+    assert "場" not in ann._GEO_SUFFIX and "沼" not in ann._GEO_SUFFIX
+    assert ann.MAX_PLACE_WORDS == 20
