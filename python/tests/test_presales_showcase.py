@@ -9,6 +9,7 @@ from usir_py.presales_showcase import (
     FactRetentionGuard,
     RoiMetrics,
     RedlineDiffResult,
+    tokenize_for_diff,
     compute_redline_tokens,
     render_redline_html,
     compute_rhythm_barcode,
@@ -77,6 +78,72 @@ class TestRedlineTokensAndHtml:
 
         deleted_only = compute_redline_tokens("削除", "")
         assert deleted_only == [RedlineToken(type="deleted_slop", text="削除")]
+
+    def test_redline_preserves_fullwidth_space_and_nbsp(self):
+        before_indent = "\u3000雪が降る。"
+        after_indent = "\u3000雨が降る。"
+
+        assert "".join(tokenize_for_diff(before_indent)) == before_indent
+        assert "".join(tokenize_for_diff(after_indent)) == after_indent
+
+        indent_tokens = compute_redline_tokens(before_indent, after_indent)
+        assert (
+            "".join(t.text for t in indent_tokens if t.type in ("unchanged", "deleted_slop"))
+            == before_indent
+        )
+        assert (
+            "".join(t.text for t in indent_tokens if t.type in ("unchanged", "added_concrete"))
+            == after_indent
+        )
+        assert (
+            render_redline_html(indent_tokens)
+            == '\u3000<del class="usir-redline-del">雪</del><ins class="usir-redline-ins">雨</ins>が降る。'
+        )
+
+        before_mixed = "\u3000項目\u00a0旧値。\n\u3000記録\u00a0前。"
+        after_mixed = "\u3000項目\u00a0新値。\n\u3000記録\u00a0後。"
+
+        assert "".join(tokenize_for_diff(before_mixed)) == before_mixed
+        assert "".join(tokenize_for_diff(after_mixed)) == after_mixed
+
+        mixed_tokens = compute_redline_tokens(before_mixed, after_mixed)
+        assert (
+            "".join(t.text for t in mixed_tokens if t.type in ("unchanged", "deleted_slop"))
+            == before_mixed
+        )
+        assert (
+            "".join(t.text for t in mixed_tokens if t.type in ("unchanged", "added_concrete"))
+            == after_mixed
+        )
+        assert (
+            render_redline_html(mixed_tokens)
+            == '\u3000項目\u00a0<del class="usir-redline-del">旧値</del><ins class="usir-redline-ins">新値</ins>。\n\u3000記録\u00a0<del class="usir-redline-del">前</del><ins class="usir-redline-ins">後</ins>。'
+        )
+
+        before_removed_spaces = "\u3000古い\u00a0表現。"
+        after_removed_spaces = "新しい表現。"
+        removed_space_tokens = compute_redline_tokens(before_removed_spaces, after_removed_spaces)
+
+        assert (
+            "".join(
+                t.text
+                for t in removed_space_tokens
+                if t.type in ("unchanged", "deleted_slop")
+            )
+            == before_removed_spaces
+        )
+        assert (
+            "".join(
+                t.text
+                for t in removed_space_tokens
+                if t.type in ("unchanged", "added_concrete")
+            )
+            == after_removed_spaces
+        )
+        assert (
+            render_redline_html(removed_space_tokens)
+            == '<del class="usir-redline-del">\u3000古い\u00a0</del><ins class="usir-redline-ins">新しい</ins>表現。'
+        )
 
 class TestRhythmBarcode:
     def test_rhythm_barcode_transition(self):

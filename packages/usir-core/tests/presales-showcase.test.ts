@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  tokenizeForDiff,
   computeRedlineTokens,
   renderRedlineHtml,
   computeRhythmBarcode,
@@ -73,6 +74,72 @@ describe('Workstream 1: Pre-Sales Redline Diff & ROI Showcase Suite', () => {
 
       const deletedOnly = computeRedlineTokens('削除', '');
       expect(deletedOnly).toEqual([{ type: 'deleted_slop', text: '削除' }]);
+    });
+
+    it('preserves full-width space (U+3000) and NBSP (U+00A0) across diff tokens and HTML output', () => {
+      const beforeIndent = '\u3000雪が降る。';
+      const afterIndent = '\u3000雨が降る。';
+
+      expect(tokenizeForDiff(beforeIndent).join('')).toBe(beforeIndent);
+      expect(tokenizeForDiff(afterIndent).join('')).toBe(afterIndent);
+
+      const indentTokens = computeRedlineTokens(beforeIndent, afterIndent);
+      const reconstructedBeforeIndent = indentTokens
+        .filter((t) => t.type === 'unchanged' || t.type === 'deleted_slop')
+        .map((t) => t.text)
+        .join('');
+      const reconstructedAfterIndent = indentTokens
+        .filter((t) => t.type === 'unchanged' || t.type === 'added_concrete')
+        .map((t) => t.text)
+        .join('');
+
+      expect(reconstructedBeforeIndent).toBe(beforeIndent);
+      expect(reconstructedAfterIndent).toBe(afterIndent);
+      expect(renderRedlineHtml(indentTokens)).toBe(
+        '\u3000<del class="usir-redline-del">雪</del><ins class="usir-redline-ins">雨</ins>が降る。'
+      );
+
+      const beforeMixed = '\u3000項目\u00a0旧値。\n\u3000記録\u00a0前。';
+      const afterMixed = '\u3000項目\u00a0新値。\n\u3000記録\u00a0後。';
+
+      expect(tokenizeForDiff(beforeMixed).join('')).toBe(beforeMixed);
+      expect(tokenizeForDiff(afterMixed).join('')).toBe(afterMixed);
+
+      const mixedTokens = computeRedlineTokens(beforeMixed, afterMixed);
+      const reconstructedBeforeMixed = mixedTokens
+        .filter((t) => t.type === 'unchanged' || t.type === 'deleted_slop')
+        .map((t) => t.text)
+        .join('');
+      const reconstructedAfterMixed = mixedTokens
+        .filter((t) => t.type === 'unchanged' || t.type === 'added_concrete')
+        .map((t) => t.text)
+        .join('');
+
+      expect(reconstructedBeforeMixed).toBe(beforeMixed);
+      expect(reconstructedAfterMixed).toBe(afterMixed);
+      expect(renderRedlineHtml(mixedTokens)).toBe(
+        '\u3000項目\u00a0<del class="usir-redline-del">旧値</del><ins class="usir-redline-ins">新値</ins>。\n\u3000記録\u00a0<del class="usir-redline-del">前</del><ins class="usir-redline-ins">後</ins>。'
+      );
+
+      const beforeRemovedSpaces = '\u3000古い\u00a0表現。';
+      const afterRemovedSpaces = '新しい表現。';
+      const removedSpaceTokens = computeRedlineTokens(beforeRemovedSpaces, afterRemovedSpaces);
+
+      expect(
+        removedSpaceTokens
+          .filter((t) => t.type === 'unchanged' || t.type === 'deleted_slop')
+          .map((t) => t.text)
+          .join('')
+      ).toBe(beforeRemovedSpaces);
+      expect(
+        removedSpaceTokens
+          .filter((t) => t.type === 'unchanged' || t.type === 'added_concrete')
+          .map((t) => t.text)
+          .join('')
+      ).toBe(afterRemovedSpaces);
+      expect(renderRedlineHtml(removedSpaceTokens)).toBe(
+        '<del class="usir-redline-del">\u3000古い\u00a0</del><ins class="usir-redline-ins">新しい</ins>表現。'
+      );
     });
   });
 

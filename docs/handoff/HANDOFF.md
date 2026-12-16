@@ -192,3 +192,4 @@
 - 2026-12-11 viewer v19 取込: feat/viewer-recall-v1 を main へ（ffb7680、CI 成功）。段Aの「v19 保留」は解除、v16〜v18 は不採用のまま。超過場面の効果は小さい（上限内 66→67）。レポート docs/reports/2026-12-11_viewer_v19_merge_v1.md
 - 2026-12-11 段C 陽性対照: 75問と同じシートの30問に合成の矛盾を入れ、sonnet サブエージェントで判定。検出 27/30（0.90、95%区間 0.74〜0.97）、原文45問は real 0。不検出 Q37（作問の欠陥の可能性）・Q39・Q40。75問の結果は較正・精度算出の根拠にしない。未検証: 自然な矛盾への検出力、再判定の一致率。branch docs/stage-c-positive-control（main 未合流）。レポート docs/reports/2026-12-11_stage_c_positive_control_v1.md
 - 2026-12-16 段C main 合流: docs/stage-c-positive-control（9bb6b40）を main へマージ（衝突は本ファイル末尾の1か所のみ、両行を残した）。測定値・結論の変更なし。レポート docs/reports/2026-12-16_stage_c_merge_v1.md
+- 2026-12-16 relay T-20261214-011 取込: presalesShowcase の差分トークン化の空白クラスを \s に統一（TS・Python、U+3000・U+00A0 の回帰テスト付き）を main へマージ。検証は USIR_SKIP_LATENCY=1 と data/ 依存6ファイル除外で TS 435 passed、Python 1291 passed。Ollama 依存の失敗は再現せず（11434 待ち受け無し）。TS/Python の \s 対象文字差は未対処。レポート docs/reports/2026-12-16_relay_t011_merge_v1.md

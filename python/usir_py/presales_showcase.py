@@ -233,7 +233,7 @@ def compute_rhythm_barcode(before_text: str, after_text: str) -> RhythmBarcode:
 # ==============================================================================
 
 DIFF_SPLIT_REGEX = re.compile(
-    r"(?:SLA\s*)?\d+(?:\.\d+)?%?|[A-Za-z0-9_]+|[\u4e00-\u9fff]+|[\u30a0-\u30ffー]+|[\u3040-\u309f]+|[、。！？!?\n\r\t ]+|[^\s]"
+    r"(?:SLA\s*)?\d+(?:\.\d+)?%?|[A-Za-z0-9_]+|[\u4e00-\u9fff]+|[\u30a0-\u30ffー]+|[\u3040-\u309f]+|[、。！？!?\s]+|[^\s]"
 )
 
 
