@@ -35,6 +35,7 @@ candidates from the text alone with generic surface patterns (no work-specific v
                       v20: a presence whose every mention in the scene is inside 「」 is marked quoteOnly (not pre-checked)
                       v22: a katakana-subject or sky-word candidate never used the way a person is, is marked doubtful
                       (shown as 人物でない可能性; the candidate set is unchanged)
+                      v25: v24 (夫人X・指揮官X・妹X, X中佐・X皇太子) and Xの『…』・X詩集・Xたち・一人のX also count as used the way a person is (fewer marks only)
   narrator candidate  a first-person word used as a subject in narration more often than 彼／彼女 (語り手)
 
 Measured on the bundled and the imported public texts (2026-12-09, docs/handoff/2026-12-09_viewer_annotation_v1.md):
@@ -58,7 +59,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from text_align import align_text_to_scene_spans  # noqa: E402
 
-VERSION = "annotation_suggest.v22"
+VERSION = "annotation_suggest.v25"
 
 KANJI = r"一-龥々〆ヶ"
 KATA = r"ァ-ヴー"
@@ -217,7 +218,17 @@ SKY_STEMS = ("星", "月", "日", "天")
 
 
 # Titles and nouns for people that follow a name (universal vocabulary).
-PERSON_TITLE = r"(?:博士|教授|夫人|伯爵|男爵|公爵|氏|嬢|先生|医師|船長|警部|中尉|大尉|(?:という|と云う|といふ|と言う)(?:人|男|女|青年|少年|少女|娘|婦人|老人|学者|作家))"
+PERSON_TITLE = r"(?:博士|教授|夫人|伯爵|男爵|公爵|氏|嬢|先生|医師|船長|警部|中尉|大尉|少佐|中佐|大佐|将軍|皇太子|皇后|皇帝|(?:という|と云う|といふ|と言う)(?:人|男|女|青年|少年|少女|娘|婦人|老人|学者|作家))"
+
+
+# v24: nouns for people (roles, ranks, kinship) written directly before a name, with no の between.
+PERSON_PRE = r"(?:夫人|令嬢|青年|少年|少女|老人|婦人|蕃人|土人|頭目|司令官|指揮官|総督|提督|将軍|大将|中将|少将|大佐|中佐|少佐|大尉|中尉|少尉|博士|教授|医師|船長|警部|巡査|皇帝|皇后|皇太子|王子|王女|妹|姉|弟|兄|娘|息子)"
+
+# v25 (U-007): an author named with a quoted work title or a collection (Xの『…』・X詩集), a group of people (Xたち・Xら),
+# and a person count right before (一人のX). Universal vocabulary only.
+PERSON_WORK = r"(?:の(?:『(?!.?』)|(?:詩篇|詩集|著書|戯曲))|(?:詩集|詩篇|全集|選集|作品集|自伝|伝記))"
+PERSON_PLURAL = r"(?:たち|達|ら(?=[はがをにのとも、]))"
+PERSON_COUNT = r"(?:一人|二人|三人|ひとり|ふたり)の"
 
 
 def person_like(text: str, terms: list[str]) -> bool:
@@ -230,12 +241,16 @@ def person_like(text: str, terms: list[str]) -> bool:
                 or re.search("[」』](?:と、?)?" + x + "(?:は|が|も)", text) \
                 or re.search("[「『。！？]" + x + "(?:！|!|？|よ[、。！」]|、(?=[^「『」』\n]*[」』]))", text) \
                 or re.search(x + PERSON_TITLE, text) \
+                or re.search(PERSON_PRE + x, text) \
                 or re.search("[ァ-ヴー]・" + x + "|" + x + "・[ァ-ヴー]", text) \
                 or re.search(x + "(?:と|に)(?:会っ|逢っ|会い|逢い|話し)", text) \
                 or re.search(x + r"(?:は|が)、?[^。、「」\n]{0,6}?(?:私|僕|彼|彼女)(?:に|を|へ)", text) \
                 or re.search(x + "(?:は|が)、?「", text) \
                 or re.search(x + "の(?:顔|頬|唇|肩|眼|手|声|心|父|母|妻|娘|夫)", text) \
-                or re.search(x + "に(?:云っ|言っ|訊[いきく]|尋ね)", text):
+                or re.search(x + "に(?:云っ|言っ|訊[いきく]|尋ね)", text) \
+                or re.search(x + PERSON_WORK, text) \
+                or re.search(x + PERSON_PLURAL, text) \
+                or re.search(PERSON_COUNT + x + "(?:は|が|を|に|も)", text):
             return True
     return False
 
