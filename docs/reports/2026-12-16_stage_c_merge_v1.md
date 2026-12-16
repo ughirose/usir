@@ -1,7 +1,7 @@
 # 段C main 合流（2026-12-16, v1）
 
 ## 結論
-段C（AI 判定の陽性対照）の測定ブランチ `docs/stage-c-positive-control`（9bb6b40、1 commit）を usir main へ合流した。PR は ughirose/usir#16（ブランチ `docs/stage-c-merge-1216`、マージコミット方式）。測定値・結論は変更していない。
+段C（AI 判定の陽性対照）の測定ブランチ `docs/stage-c-positive-control`（9bb6b40、1 commit）を usir main へ合流した。PR は ughirose/usir#16（ブランチ `docs/stage-c-merge-1216`、マージコミット方式、main のマージコミット d1543b8）。`git merge-base --is-ancestor 9bb6b40 origin/main` で合流を確認した。測定値・結論は変更していない。
 
 ## 合流したもの（origin/main a20c489 との差分、9ファイル）
 - `docs/reports/2026-12-11_stage_c_positive_control_v1.md`（段C レポート本体）
@@ -25,7 +25,8 @@
 
 ## CI
 - `ci.yml` は main への push と手動実行のみで、PR では走らない。
-- GitHub Actions は課金停止中で、マージ後の main の CI は失敗が見込まれる。CI の監視タスクは置いていない。結果はマージ後に1回だけ確認する。
+- マージ後の main の CI（マージコミット d1543b8）は success（約1.5分後に `gh run list` で1回確認）。直前の main の実行（a20c489）も success で、v1 初稿に書いた「課金停止で失敗が見込まれる」は誤りだったため訂正した。CI の監視タスクは置いていない。
+- この訂正の PR のマージで main の CI がもう1回走る（docs のみの変更でも ci.yml に paths の除外が無いため）。
 
 ## 未検証のまま残る事項（段C レポートから変化なし）
 - 自然に起きる矛盾に対する検出力。
