@@ -51,7 +51,7 @@ function drScenes(a){return a.map(function(n){return '<button type="button" clas
 function drLoc(id){if(typeof ED==='undefined')return null;if(edChar(id))return ['character',''];if(edEntry(id))return ['entry',''];
 for(var i=0;i<ED.characters.length;i++)if(edFs(ED.characters[i].id,id))return ['foreshadowing',ED.characters[i].id];return null;}
 function drEditBtn(id){var l=drLoc(id);return l?'<button type="button" class="ed-btn dr-small" onclick="drEdit(\''+h(l[0])+'\',\''+h(id)+'\',\''+h(l[1])+'\')">編集タブで開く</button>':'';}
-function drEdit(kind,id,host){var b=document.querySelector('nav button[data-tab="s4"]');if(b)tab('s4',b);edOpen(kind,id,host);}
+function drEdit(kind,id,host){var b=document.querySelector('nav button[data-tab="s4"]');if(b)tab('s4',b);edMode('led');edOpen(kind,id,host);}
 function drItem(id){for(var i=0;i<DR.items.length;i++)if(DR.items[i].id===id)return DR.items[i];return null;}
 function drText(id){var it=drItem(id);if(!it)return id;var dup=DR.items.filter(function(x){return x.label===it.label;}).length>1;return dup?it.label+'（'+id+'）':it.label;}
 function drName(id){return '<span title="id: '+h(id)+'">'+h(drText(id))+'</span>';}
