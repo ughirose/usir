@@ -203,8 +203,8 @@ var ps=anSplitPlaces(w);
 if(/[\r\n]/.test(w)||!ps.length||ps.some(function(p){return p.place.length>40;})){msg.textContent='場所は改行なしで、1件 40 字以内で選んでください。';return;}
 ps.forEach(function(p){var d=document.createElement('div');d.innerHTML=anMoveRow({on:true,kind:p.kind,place:p.place,subject:''});document.getElementById('an-moves').appendChild(d.firstChild);});
 anSel='';msg.textContent=ps.map(function(p){return '「'+p.place+'」';}).join('')+'を移動に追加しました（'+ps.length+'件）。人物と向きを確かめてから、注釈を確定してください。';}
-function anAddPlace(w){var msg=document.getElementById('an-sel-msg'),d=document.createElement('div');
-d.innerHTML=anMoveRow({on:true,kind:'to',place:w,subject:''});document.getElementById('an-moves').appendChild(d.firstChild);
+function anAddPlace(w,k){var msg=document.getElementById('an-sel-msg'),d=document.createElement('div');
+d.innerHTML=anMoveRow({on:true,kind:k==='from'?'from':'to',place:w,subject:''});document.getElementById('an-moves').appendChild(d.firstChild);
 msg.textContent='「'+w+'」を移動に追加しました。人物と向きを確かめてから、注釈を確定してください。';}
 function anOpenScene(n){var s=AN.scenes[n-1];if(!s){anClose();return;}var au=anAuth(n)||{},conf=anConf(),pres=('present' in au)?(au.present||[]):anCandPresent(s);
 var body=document.querySelector('#scene-'+n+' .body');
@@ -227,7 +227,7 @@ f+='<div class="ed-field"><label>移動<span class="hint">'+(('moves' in au)?'�
 +(mv.length?'':'<p class="note">移動の候補はありません。</p>')+'<button type="button" class="ed-btn" onclick="anAddMove()">＋移動を追加</button> '
 +'<button type="button" class="ed-btn" onmousedown="event.preventDefault()" onclick="anAddSelected()">選択した語を移動に追加</button>'
 +'<p class="note" id="an-sel-msg" role="status">抽出されない移動は、上の本文で場所の語を選んでから押すと追加できます。旅程（東京から京都、大阪…）はまとめて選ぶと場所ごとに分かれます。</p>'
-+((s.placeWords||[]).length?'<details class="an-more"><summary>抽出されていない場所らしい語（'+s.placeWords.length+'語）</summary><p class="note">移動の候補にない、場所の語尾（館・川・橋など）の語です。場所でない語も含みます。押すと移動に追加します。向きは「へ行く」で入ります。</p>'+s.placeWords.map(function(w){return '<button type="button" class="ed-btn" data-place="'+h(w)+'" onmousedown="event.preventDefault()" onclick="anAddPlace(this.dataset.place)">'+h(w)+'</button> ';}).join('')+'</details>':'')+'</div>';
++((s.placeDropped||[]).length?'<details class="an-more"><summary>移動の言い回しの前の語（'+s.placeDropped.length+'語）</summary><p class="note">「〜へ」「〜から」「〜を過ぎ」「〜に乗り」などの前にあり、移動の候補にない語です。場所でない語も含みます。押すと、表示の向きで移動に追加します。</p>'+s.placeDropped.map(function(x){return '<button type="button" class="ed-btn" data-place="'+h(x.place)+'" data-kind="'+h(x.kind)+'" onmousedown="event.preventDefault()" onclick="anAddPlace(this.dataset.place,this.dataset.kind)">'+h(x.place)+(x.kind==='from'?'（を出る）':'（へ行く）')+'</button> ';}).join('')+'</details>':'')+((s.placeWords||[]).length?'<details class="an-more"><summary>抽出されていない場所らしい語（'+s.placeWords.length+'語）</summary><p class="note">移動の候補にない、場所の語尾（館・川・橋など）の語です。場所でない語も含みます。押すと移動に追加します。向きは「へ行く」で入ります。</p>'+s.placeWords.map(function(w){return '<button type="button" class="ed-btn" data-place="'+h(w)+'" onmousedown="event.preventDefault()" onclick="anAddPlace(this.dataset.place)">'+h(w)+'</button> ';}).join('')+'</details>':'')+'</div>';
 anSel='';
 f+=anActions('この場面の注釈を確定',(anAuth(n)?'<button type="button" id="an-del" class="ed-btn" onclick="anUnset()"'+(ED_ONLINE?'':' disabled')+'>確定を取り消す</button>':''));
 document.getElementById('an-form').innerHTML=f;}
