@@ -190,3 +190,5 @@
 - 2026-12-10 viewer next6: 移動候補 v13〜v15（へ進んだ・Xのなか、漕ぎ出した・飛び込んだ・引き払って、Xへ V-て行く／来る）。未使用作品の再現率は 12/30（v12 は 11）、11/21（v13 も 11）、10/24（v14 も 10）。main 3211e3e。詳細 docs/handoff/2026-12-10_viewer-next6.md、レポート docs/handoff/2026-12-10_viewer_next6_v1.md
 - 2026-12-11 ロードマップ v3 確定と段A: DEC-148〜151、注釈候補 v16〜v18 不採用・v19 保留。詳細 docs/handoff/2026-12-11_roadmap-v3-stage-a.md、正本 docs/reports/2026-12-11_roadmap_v3.md
 - 2026-12-11 viewer v19 取込: feat/viewer-recall-v1 を main へ（ffb7680、CI 成功）。段Aの「v19 保留」は解除、v16〜v18 は不採用のまま。超過場面の効果は小さい（上限内 66→67）。レポート docs/reports/2026-12-11_viewer_v19_merge_v1.md
+- 2026-12-11 段C 陽性対照: 75問と同じシートの30問に合成の矛盾を入れ、sonnet サブエージェントで判定。検出 27/30（0.90、95%区間 0.74〜0.97）、原文45問は real 0。不検出 Q37（作問の欠陥の可能性）・Q39・Q40。75問の結果は較正・精度算出の根拠にしない。未検証: 自然な矛盾への検出力、再判定の一致率。branch docs/stage-c-positive-control（main 未合流）。レポート docs/reports/2026-12-11_stage_c_positive_control_v1.md
+- 2026-12-16 段C main 合流: docs/stage-c-positive-control（9bb6b40）を main へマージ（衝突は本ファイル末尾の1か所のみ、両行を残した）。測定値・結論の変更なし。レポート docs/reports/2026-12-16_stage_c_merge_v1.md
