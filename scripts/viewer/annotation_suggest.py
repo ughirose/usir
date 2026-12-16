@@ -619,9 +619,11 @@ def _place_ok(p: str, particle: str) -> bool:
     return True
 
 
-def moves(scene_list: list[tuple[int, str]], people: list[dict], cap: int | None = MAX_MOVES_PER_SCENE) -> list[list[dict]]:
+def moves(scene_list: list[tuple[int, str]], people: list[dict], cap: int | None = MAX_MOVES_PER_SCENE,
+          dropped: list | None = None) -> list[list[dict]]:
     """Per scene: move candidates {kind: to|from, place, subject (key or None), excerpt, offset}, the first `cap` in
-    text order (None: all)."""
+    text order (None: all). dropped (U-002 fixes15, display only): if given, gets per scene the places a move pattern
+    matched outside quotations that the checks then left out, in text order."""
     out = []
     narrator = next((p["key"] for p in people if set(p.get("pronouns") or []) & set(FIRST_PERSON)), None)
     for _start, s in scene_list:
@@ -632,13 +634,15 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict], cap: int | None
                 mentions.append((a, b, p["key"]))
         mentions.sort()
         person_terms = {t for p in people for t in [p["name"], *p.get("aliases", [])]}
-        row, seen = [], set()
+        row, seen, raw = [], set(), []
         for kind, rx in (("to", MOVE_RE), ("to", PURPOSE_RE), ("to", INTRUDE_RE), ("from", LEAVE_RE), ("from", FROM_RE),
                          ("to", THROUGH_RE), ("to", ARRIVE_RE), ("from", FROM_GEO_RE)):  # v19
             for m in rx.finditer(s):
                 if rx in (THROUGH_RE, ARRIVE_RE, FROM_GEO_RE) and any(abs(x["offset"] - m.start()) < 1 or x["offset"] <= m.start() < x["offset"] + len(x["place"]) for x in row):
                     continue  # v19: already taken by an older pattern
                 place = _trim_place(m.group(1))
+                if not mask[m.start()] and place not in person_terms:
+                    raw.append((m.start(), place))
                 particle = (m.group(2) or m.group(3) or m.group(4)) if rx is MOVE_RE else {FROM_RE: "から", PURPOSE_RE: "へ", INTRUDE_RE: "に", FROM_GEO_RE: "から"}.get(rx, "を")
                 if rx is ARRIVE_RE:
                     particle = re.match("へ|にまで|まで|に|で|から", s[m.end(1):]).group(0).replace("にまで", "に")
@@ -713,10 +717,20 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict], cap: int | None
                             row.append({"kind": "from", "place": fp, "subject": subj, "excerpt": ex, "offset": f.start()})
         row.sort(key=lambda x: x["offset"])
         out.append(row[:cap])
+        if dropped is not None:
+            kept = {x["place"] for x in row}
+            d = []
+            for _o, w in sorted(raw):
+                if w not in kept and w not in d:
+                    d.append(w)
+            dropped.append(d)
     return out
 
 
 MAX_PLACE_WORDS = 20
+# U-002 (2026-12-17), display only: 心地 is not a place; a word followed by する・した・して is a verbal noun (上京する・下山した).
+NOT_PLACE_WORD = {"心地"}
+VERBAL_NOUN_NEXT = re.compile(r"(?:する|した|して|しよう|しな)")
 # Display only (the 場面注釈 view): place-like words that no move candidate covers. Candidates are not changed.
 # U-002 (fixes13): the list also takes 場・室・堀・沼 (停車場・茶の室・横堀・津田沼); GEO for the move rules is unchanged.
 _PLACE_WORD_SUFFIX = _GEO_SUFFIX[:-1] + "|場|室|堀|沼)"
@@ -732,7 +746,8 @@ def place_words(s: str, taken: set[str], person_terms: set[str], cap: int = MAX_
         if mask[m.start()]:
             continue
         w = _trim_place(m.group(0))
-        if len(w) < 2 or w in out or w in taken or w in person_terms or not _place_ok(w, "へ"):
+        if len(w) < 2 or w in out or w in taken or w in person_terms or not _place_ok(w, "へ") or w in NOT_PLACE_WORD \
+                or VERBAL_NOUN_NEXT.match(s, m.start() + len(m.group(0))):
             continue
         out.append(w)
         if len(out) >= cap:
@@ -761,9 +776,11 @@ def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, kn
                        "evidence": c["evidence"], "count": c["count"],
                        **({"doubtful": True} if c.get("doubtful") else {})})
     sl = scene_texts(text, scenes)
-    found = moves(sl, people, cap=None)
+    dropped: list = []
+    found = moves(sl, people, cap=None, dropped=dropped)
     return {"version": VERSION, "people": people, "presence": presence(sl, people),
-            "moves": [r[:MAX_MOVES_PER_SCENE] for r in found], "movesExtra": [r[MAX_MOVES_PER_SCENE:] for r in found]}
+            "moves": [r[:MAX_MOVES_PER_SCENE] for r in found], "movesExtra": [r[MAX_MOVES_PER_SCENE:] for r in found],
+            "placeDropped": dropped}
 
 
 def examples(text: str, person: dict, n: int = 2, width: int = 18) -> list[str]:
@@ -779,6 +796,57 @@ def narration_examples(text: str, words: list[str], n: int = 2, width: int = 18)
     mask = quote_mask(text)
     sp = [x for x in pronoun_spans(text, words, mask) if text[x[1]:x[1] + 1] in "はがも"][:n]
     return [text[max(0, a - width):b + width].replace("\r", "").replace("\n", " ") for a, b in sp]
+
+
+MAX_PLACE_DROPPED = 12
+# U-002 (fixes15), display only: a word before a motion particle or verb, looser than the move rules (八幡を過ぎ・
+# 門内へ駆込んで・馬車に乗り・宿を立った). Candidates are not changed.
+LOOSE_MOVE = re.compile(_PLACE + r"(?:(?:へ|まで|迄)(?!の)|(?:から|より)(?=[^、。]{0,12}(?:へ|に|まで|を))"
+                        r"|を(?=(?:過ぎ|すぎ|経|通|出|立|発|越|渡|抜け|下|降|後に|訪|たず|たづ|尋ね|上が|あが|まわ|まは|廻|巡))"
+                        r"|に(?=(?:乗|着|入|這入|はい[っる]|はひ|上が|戻|帰|来|行|往|出(?!し|さ|す|せ|来)|移|泊|一泊|投|宿|滞在|立寄|寄)))")
+
+
+LOOSE_FROM = re.compile(r"(?:から|より)|を(?:出|立|発|後に|下|降)")
+
+
+def loose_places(s: str, taken: set[str], person_terms: set[str]) -> list[dict]:
+    """{place, kind} in text order, outside quotations; kind is from after から／より／を出る・を立つ, else to."""
+    mask = quote_mask(s)
+    out: list[dict] = []
+    for m in LOOSE_MOVE.finditer(s):
+        if mask[m.start()]:
+            continue
+        w = _trim_place(m.group(1))
+        if any(x["place"] == w for x in out) or w in taken or w in person_terms or w.split("の")[-1] in person_terms:
+            continue
+        out.append({"place": w, "kind": "from" if LOOSE_FROM.match(s, m.end(1)) else "to"})
+    return out
+
+
+MIN_DROPPED_LEN = 2
+# fixes16: demonstratives and time words before へ・まで・から are not places (何処へ・茲へ・其の日から・紅葉の頃まで).
+NOT_DROPPED = {"何処", "茲", "此所", "其所", "彼所", "何時", "是", "此", "其", "今日", "明日", "昨日", "今夜", "今朝"}
+NOT_DROPPED_END = re.compile(r"(?:頃|日|時|晩|朝|夜|年|月|為|事|物|達|等|衆|様|さん)$")
+
+
+def _dropped_ok(w: str) -> bool:
+    """fixes16: keep a listed word only if it can be a place: 2 characters or more, not a NOT_PLACE word, not a
+    demonstrative or a time word."""
+    return (len(w) >= MIN_DROPPED_LEN and w not in NOT_PLACE and w not in NOT_DROPPED
+            and not NOT_DROPPED_END.search(w))
+
+
+def _place_lists(body: str, sugg: dict, i: int, person_terms: set[str]) -> dict:
+    """placeWords (place suffix words) and placeDropped (U-002 fixes15: places a move pattern matched but the checks
+    left out). Neither repeats a move candidate; placeWords does not repeat placeDropped."""
+    taken = {m["place"] for f in ("moves", "movesExtra") for m in sugg[f][i]}
+    words = [w for w in (sugg.get("placeDropped") or [[]] * (i + 1))[i] if w not in taken]
+    loose = loose_places(body, taken, person_terms)
+    kind = {x["place"]: x["kind"] for x in loose}
+    drop = [{"place": w, "kind": kind.get(w, "to")} for w in words]
+    drop += [x for x in loose if x["place"] not in words]
+    drop = [x for x in drop if _dropped_ok(x["place"])][:MAX_PLACE_DROPPED]
+    return {"placeWords": place_words(body, taken | {x["place"] for x in drop}, person_terms), "placeDropped": drop}
 
 
 def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -> dict:
@@ -807,7 +875,7 @@ def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -
                     "single": [x["key"] for x in sugg["presence"][i] if x.get("single")],
                     **{f: [{k: m[k] for k in ("kind", "place", "subject", "excerpt")} for m in sugg[f][i]]
                        for f in ("moves", "movesExtra")},
-                    "placeWords": place_words(body, {m["place"] for f in ("moves", "movesExtra") for m in sugg[f][i]}, person_terms)})
+                    **_place_lists(body, sugg, i, person_terms)})
     return {"version": sugg["version"], "people": people, "scenes": out}
 
 
