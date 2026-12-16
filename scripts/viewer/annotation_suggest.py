@@ -716,9 +716,11 @@ def moves(scene_list: list[tuple[int, str]], people: list[dict], cap: int | None
     return out
 
 
-MAX_PLACE_WORDS = 12
+MAX_PLACE_WORDS = 20
 # Display only (the 場面注釈 view): place-like words that no move candidate covers. Candidates are not changed.
-PLACE_WORD = re.compile(r"(?:[%s]+の)?[%s]{0,7}" % (KANJI + KATA, KANJI) + _GEO_SUFFIX + f"(?![{KANJI}々])")
+# U-002 (fixes13): the list also takes 場・室・堀・沼 (停車場・茶の室・横堀・津田沼); GEO for the move rules is unchanged.
+_PLACE_WORD_SUFFIX = _GEO_SUFFIX[:-1] + "|場|室|堀|沼)"
+PLACE_WORD = re.compile(r"(?:[%s]+の)?[%s]{0,7}" % (KANJI + KATA, KANJI) + _PLACE_WORD_SUFFIX + f"(?![{KANJI}々])")
 
 
 def place_words(s: str, taken: set[str], person_terms: set[str], cap: int = MAX_PLACE_WORDS) -> list[str]:
