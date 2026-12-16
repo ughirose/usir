@@ -38,6 +38,8 @@ EDITOR_CSS = """
 .an-mv{display:grid;grid-template-columns:auto 1fr 1.3fr 1fr;gap:8px;align-items:center}
 .an-mv select,.an-mv input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:6px 8px;border:1px solid var(--ctl-line);border-radius:6px;background:var(--ctl-bg);color:var(--fg)}
 .an-more summary{cursor:pointer;font-size:.9rem;margin:6px 0}
+.an-row{display:flex;align-items:flex-start;gap:2px}.an-row .ed-item{flex:1}.an-pick{margin:9px 0 0 2px}
+.an-bulk{margin:4px 0 8px}
 .an-ex{grid-column:1/-1;font-size:.8rem;color:var(--muted);font-family:"Yu Mincho",serif}
 .an-body{max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:0 0 6px;background:var(--box)}
 .an-body p{margin:0 0 6px;font-family:"Yu Mincho",serif;line-height:1.8}
@@ -143,13 +145,24 @@ function anCandGroups(people,q){var g={likely:[],doubtful:[]};people.forEach(fun
 function anCandItem(p){return anItem('p',p.key,p.name,'言及'+p.count+'回・'+p.scenes+'場面'+(p.quoteOnly?'・会話文の中だけ':'')+(p.doubtful?'・人物でない可能性':''));}
 function anList(){var q=(document.getElementById('an-q').value||'').trim(),only=document.getElementById('an-open').checked;
 var all=AN.people.filter(function(p){return !p.confirmed;}),g=anCandGroups(AN.people,q);var a='<h3>人物の候補（機械抽出 '+all.length+'件）</h3>';
-g.likely.forEach(function(p){a+=anCandItem(p);});
+if(all.some(function(p){return p.key!==AN_NARR;}))a+='<div class="an-bulk"><button type="button" id="an-rej-btn" class="ed-btn" onclick="anRejectPicked()"></button><p class="note">左の欄で人物でない候補を選び、まとめて却下できます。</p></div>';
+g.likely.forEach(function(p){a+=anCandRow(p);});
 if(g.doubtful.length){var cp=anCur&&anCur.kind==='p'?anPerson(anCur.id):null;
-a+='<details class="an-more"'+((cp&&cp.doubtful)||(q&&!g.likely.length)?' open':'')+'><summary>人物でない可能性（'+g.doubtful.length+'件）</summary>'+g.doubtful.map(anCandItem).join('')+'</details>';}
+a+='<details class="an-more"'+((cp&&cp.doubtful)||(q&&!g.likely.length)?' open':'')+'><summary>人物でない可能性（'+g.doubtful.length+'件）</summary><button type="button" class="ed-btn" onclick="anPickGroup()">'+(g.doubtful.every(function(p){return anRej[p.key];})?'この中の選択をすべて外す':'この中をすべて選ぶ')+'</button>'+g.doubtful.map(anCandRow).join('')+'</details>';}
 if(!g.likely.length&&!g.doubtful.length)a+='<p class="note">'+(all.length?'絞り込みに合う候補はありません。':'候補はありません（台帳に登録済みか却下済みの名前は出しません）。')+'</p>';
 var b='<h3>場面（'+AN.scenes.length+'）</h3>';AN.scenes.forEach(function(s){if(only&&!anPending(s))return;
 if(q&&String(s.n)!==q&&s.head.indexOf(q)<0)return;b+=anItem('s',String(s.n),'場面'+s.n+'　'+s.head.slice(0,16),anSub(s));});
-document.getElementById('an-items').innerHTML=a+b;}
+document.getElementById('an-items').innerHTML=a+b;anPickCount();}
+var AN_NARR='cand:語り手',anRej={};
+function anCandRow(p){if(p.key===AN_NARR)return anCandItem(p);return '<div class="an-row"><input type="checkbox" class="an-pick" aria-label="'+h(p.name)+'を選ぶ" data-key="'+h(p.key)+'"'+(anRej[p.key]?' checked':'')+' onchange="anPick(this.dataset.key,this.checked)">'+anCandItem(p)+'</div>';}
+function anPick(k,on){if(on)anRej[k]=1;else delete anRej[k];anPickCount();}
+function anPicked(){return AN.people.filter(function(p){return anRej[p.key]&&!p.confirmed&&p.key!==AN_NARR;});}
+function anPickCount(){var b=document.getElementById('an-rej-btn');if(!b)return;var n=anPicked().length;b.textContent='選んだ候補を人物ではない（却下）：'+n+'件';b.disabled=!n||!ED_ONLINE;}
+function anPickGroup(){var q=(document.getElementById('an-q').value||'').trim(),g=anCandGroups(AN.people,q).doubtful.filter(function(p){return p.key!==AN_NARR;});
+var on=!g.every(function(p){return anRej[p.key];});g.forEach(function(p){if(on)anRej[p.key]=1;else delete anRej[p.key];});anList();var d=document.querySelector('#an-items .an-more');if(d)d.open=true;}
+function anRejectOps(ps){return ps.map(function(p){return {op:'upsert',kind:'character',id:null,fields:{id:'',name:p.name,aliases:p.aliases||[],role:'',status:'rejected'}};});}
+function anRejectPicked(){var ps=anPicked();if(!ps.length)return;if(anCur&&anCur.kind==='p'&&anRej[anCur.id])anCur=null;anStay();
+edPostOps(anRejectOps(ps),'却下しました：'+ps.map(function(p){return p.name;}).join('・')+'（'+ps.length+'件。台帳に却下（rejected）として残し、次から候補に出しません。「台帳の項目」で確定に変えられます）');}
 function anOpen(kind,id){anCur={kind:kind,id:id};anArm='';if(kind==='p')anOpenPerson(anPerson(id));else anOpenScene(Number(id));anList();
 var f=document.getElementById('an-form');if(f.getBoundingClientRect().top<0||f.getBoundingClientRect().top>window.innerHeight)f.scrollIntoView({block:'start'});}
 function anNewId(){var ids={};ED.characters.forEach(function(c){ids[c.id]=1;c.foreshadowings.forEach(function(f){ids[f.id]=1;});});ED.entries.forEach(function(e){ids[e.id]=1;});
