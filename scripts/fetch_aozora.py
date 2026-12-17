@@ -68,6 +68,7 @@ PLAN = [
 # ---------------------------------------------------------------------------
 
 _DASH_LINE = re.compile(r"^-{20,}\s*$", re.M)
+_HEADER_MARKER = "【テキスト中に現れる記号について】"
 _RUBY = re.compile(r"《[^》\n]*》")
 _ANNOT = re.compile(r"［＃[^］\n]*］")
 _GAIJI = re.compile(r"※(?=［＃)")
@@ -86,7 +87,7 @@ def clean_aozora_text(raw: str) -> str:
     text = raw.replace("\r\n", "\n").replace("\r", "\n")
 
     dashes = list(_DASH_LINE.finditer(text))
-    if len(dashes) >= 2:
+    if len(dashes) >= 2 and _HEADER_MARKER in text[dashes[0].end():dashes[1].start()]:
         text = text[dashes[1].end():]
 
     footers = [m.start() for m in _FOOTER.finditer(text)]

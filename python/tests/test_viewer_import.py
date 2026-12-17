@@ -35,11 +35,20 @@ FAKE = textwrap.dedent('''
         sys.stdout.write("not json")
         sys.exit(0)
     t = open(args[1], encoding="utf-8", newline="").read()
-    cut = t.index("\\r\\n\\r\\n") + 4
-    scenes = [{"index": 0, "span": {"start": 0, "end": cut}}, {"index": 1, "span": {"start": cut, "end": len(t)}}]
-    o = t.index("「二つ目")
-    spans = [{"rule": "quote_bracket", "scene": 1, "score": 1.0, "start": o, "end": o + 1,
-              "basis": {"kind": "unclosed_at_eof"}}]
+    if "\\r\\n\\r\\n" in t:
+        cut = t.index("\\r\\n\\r\\n") + 4
+        scenes = [{"index": 0, "span": {"start": 0, "end": cut}}, {"index": 1, "span": {"start": cut, "end": len(t)}}]
+    elif "\\n\\n" in t:
+        cut = t.index("\\n\\n") + 2
+        scenes = [{"index": 0, "span": {"start": 0, "end": cut}}, {"index": 1, "span": {"start": cut, "end": len(t)}}]
+    else:
+        scenes = [{"index": 0, "span": {"start": 0, "end": len(t)}}]
+    spans = []
+    if "「二つ目" in t:
+        o = t.index("「二つ目")
+        sc = 1 if len(scenes) > 1 and o >= scenes[1]["span"]["start"] else 0
+        spans = [{"rule": "quote_bracket", "scene": sc, "score": 1.0, "start": o, "end": o + 1,
+                  "basis": {"kind": "unclosed_at_eof"}}]
     schema = "nishiki.diagnose/2" if mode == "v2" else "nishiki.diagnose/3"
     sys.stdout.buffer.write(json.dumps({"schema": schema, "input": {"chars": len(t)}, "scenes": scenes,
         "lenses": [{"id": "sasae", "spans": spans}], "ledger_candidates": [], "span_candidates": [],
@@ -220,6 +229,83 @@ def test_the_subcommand_is_reachable_as_a_script(tmp_path, src, fake_nishiki):
                         "--nishiki", fake_nishiki], capture_output=True, timeout=120)
     assert r.returncode == 0, r.stderr.decode("utf-8", "replace")
     assert (tmp_path / "r" / "sakuhin" / "diagnose.json").exists()
+
+
+def test_import_aozora_without_header_block_keeps_body_across_dash_lines(tmp_path, fake_nishiki):
+    """Aozora text detected via 底本： + 青空文庫 without 【テキスト中に現れる記号について】
+    keeps body text across dash rules and does not fail as empty when a dash rule ends the body."""
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    root = tmp_path / "root"
+
+    letter = src_dir / "letter.txt"
+    letter.write_text(
+        "冒頭の本文《ほんぶん》である。\n\n"
+        "-------------------------\n"
+        "手紙《てがみ》の本文である。\n"
+        "-------------------------\n\n"
+        "結びの本文である。\n\n"
+        "底本：「架空全集 第一巻」架空出版\n"
+        "青空文庫作成ファイル：\n",
+        encoding="utf-8",
+    )
+    res1 = viewer_cli.import_work(letter, "letter", root, fake_nishiki)
+    assert res1["aozora_cleaned"] is True
+    body1 = (root / "letter" / "text.txt").read_text(encoding="utf-8")
+    assert "冒頭の本文である。" in body1
+    assert "手紙の本文である。" in body1
+    assert "結びの本文である。" in body1
+    assert "《" not in body1 and "底本" not in body1 and "青空文庫作成" not in body1
+
+    trailing = src_dir / "trailing.txt"
+    trailing.write_text(
+        "第一章の本文《ほんぶん》である。\n"
+        "-------------------------\n"
+        "第二章の本文である。\n"
+        "-------------------------\n\n"
+        "底本：「架空全集 第一巻」架空出版\n"
+        "青空文庫作成ファイル：\n",
+        encoding="utf-8",
+    )
+    res2 = viewer_cli.import_work(trailing, "trailing", root, fake_nishiki)
+    assert res2["aozora_cleaned"] is True
+    body2 = (root / "trailing" / "text.txt").read_text(encoding="utf-8")
+    assert "第一章の本文である。" in body2
+    assert "第二章の本文である。" in body2
+    assert "《" not in body2 and "底本" not in body2 and "青空文庫作成" not in body2
+
+
+def test_import_aozora_with_header_block_strips_header_and_keeps_body_dash_lines(tmp_path, fake_nishiki):
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    root = tmp_path / "root"
+
+    p = src_dir / "with_header.txt"
+    p.write_text(
+        "テスト作品\n"
+        "架空 作者\n\n"
+        "-------------------------------------------------------\n"
+        "【テキスト中に現れる記号について】\n\n"
+        "《》：ルビ\n"
+        "-------------------------------------------------------\n\n"
+        "冒頭の本文《ほんぶん》である。\n\n"
+        "-------------------------\n"
+        "手紙の本文である。\n"
+        "-------------------------\n\n"
+        "末尾の本文である。\n\n"
+        "底本：「架空全集 第一巻」架空出版\n"
+        "青空文庫作成ファイル：\n",
+        encoding="utf-8",
+    )
+    res = viewer_cli.import_work(p, "with_header", root, fake_nishiki)
+    assert res["aozora_cleaned"] is True
+    body = (root / "with_header" / "text.txt").read_text(encoding="utf-8")
+    assert "テスト作品" not in body and "架空 作者" not in body
+    assert "記号について" not in body
+    assert "冒頭の本文である。" in body
+    assert "手紙の本文である。" in body
+    assert "末尾の本文である。" in body
+    assert "《" not in body and "底本" not in body and "青空文庫作成" not in body
 
 
 @pytest.mark.skipif(not os.environ.get("NISHIKI_BIN") or not Path(os.environ["NISHIKI_BIN"]).is_file(),

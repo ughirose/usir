@@ -72,6 +72,74 @@ def test_text_without_header_block_is_kept():
     assert out == "吾輩は猫である。\n名前はまだ無い。\n"
 
 
+def test_body_dash_lines_without_header_marker_are_not_stripped():
+    raw = (
+        "冒頭の段落である。\n"
+        "\n"
+        "-------------------------\n"
+        "手紙《てがみ》の本文である。\n"
+        "-------------------------\n"
+        "\n"
+        "結びの段落である。\n"
+        "\n"
+        "底本：「架空全集 第一巻」架空出版\n"
+        "青空文庫作成ファイル：\n"
+    )
+    out = fetch.clean_aozora_text(raw)
+    assert "冒頭の段落である。" in out
+    assert "手紙の本文である。" in out
+    assert "結びの段落である。" in out
+    assert "《" not in out and "》" not in out
+    assert "底本" not in out and "青空文庫作成" not in out
+
+
+def test_body_and_trailing_dash_lines_without_header_marker_are_kept():
+    raw = (
+        "第一章の本文《ほんぶん》である。\n"
+        "-------------------------\n"
+        "第二章の本文である。\n"
+        "-------------------------\n"
+        "\n"
+        "底本：「架空全集 第一巻」架空出版\n"
+        "青空文庫作成ファイル：\n"
+    )
+    out = fetch.clean_aozora_text(raw)
+    assert "第一章の本文である。" in out
+    assert "第二章の本文である。" in out
+    assert "《" not in out and "》" not in out
+    assert "底本" not in out and "青空文庫作成" not in out
+
+
+def test_header_block_with_marker_is_stripped_while_body_dash_lines_stay():
+    raw = (
+        "テスト作品\n"
+        "架空 作者\n"
+        "\n"
+        "-------------------------------------------------------\n"
+        "【テキスト中に現れる記号について】\n"
+        "\n"
+        "《》：ルビ\n"
+        "-------------------------------------------------------\n"
+        "\n"
+        "冒頭の本文《ほんぶん》である。\n"
+        "-------------------------\n"
+        "手紙の本文である。\n"
+        "-------------------------\n"
+        "末尾の本文である。\n"
+        "\n"
+        "底本：「架空全集 第一巻」架空出版\n"
+        "青空文庫作成ファイル：\n"
+    )
+    out = fetch.clean_aozora_text(raw)
+    assert "テスト作品" not in out and "架空 作者" not in out
+    assert "記号について" not in out
+    assert "冒頭の本文である。" in out
+    assert "手紙の本文である。" in out
+    assert "末尾の本文である。" in out
+    assert "《" not in out and "》" not in out
+    assert "底本" not in out and "青空文庫作成" not in out
+
+
 def test_chunking_sizes():
     measure = _load("measure_qda_domain")
     text = "".join(f"これは{i}番目の文であって、長さを揃えるための句を含んでいる。" for i in range(120))
