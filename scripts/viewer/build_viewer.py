@@ -69,6 +69,47 @@ def para(t):
     return "".join(f"<p>{E(x)}</p>" for x in norm.split("\n") if x.strip())
 
 
+def para_marked(pre: str, mid: str, post: str) -> str:
+    """Render (pre, mid, post) into <p> paragraphs, highlighting only `mid` with <mark> inside each <p>."""
+    pre_n = pre.replace("\r\n", "\n").replace("\r", "\n")
+    mid_n = mid.replace("\r\n", "\n").replace("\r", "\n")
+    post_n = post.replace("\r\n", "\n").replace("\r", "\n")
+    full = pre_n + mid_n + post_n
+    m_start = len(pre_n)
+    m_end = m_start + len(mid_n)
+    out = []
+    pos = 0
+    for line in full.split("\n"):
+        line_end = pos + len(line)
+        if line.strip():
+            ov_s = max(pos, m_start)
+            ov_e = min(line_end, m_end)
+            if ov_s < ov_e:
+                a = ov_s - pos
+                b = ov_e - pos
+                out.append(f"<p>{E(line[:a])}<mark>{E(line[a:b])}</mark>{E(line[b:])}</p>")
+            else:
+                out.append(f"<p>{E(line)}</p>")
+        pos = line_end + 1
+    return "".join(out)
+
+
+def _marked_window(rule: str, basis: dict | None) -> tuple[int, int] | None:
+    """(before, after) context window matching build_items.marked(), or None for rules that do not use marked()."""
+    if rule == "pov_contamination":
+        return (300, 300)
+    if rule == "off_stage_speaker":
+        return (500, 300)
+    if rule == "quote_bracket":
+        kind = (basis or {}).get("kind", "")
+        if kind == "unclosed_at_eof":
+            return (200, 1200)
+        if kind == "stray_closer":
+            return (1200, 200)
+        return (600, 600)
+    return None
+
+
 def _safe_dom_id(raw: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]", "_", str(raw))
 
@@ -749,12 +790,31 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     flags = [it for it in items if it["work"] == work and it["stratum"] == "S1"]
     spans = {f"{l['id']}#{k}": s for l in diag["lenses"] for k, s in enumerate(l["spans"])}
 
-    def ctx_html(contexts):
-        return "".join(f'<div class="ctxl">{E(marker_wording(c["label"]))}</div><div class="quote">{para(c["text"]).replace("【", "<mark>").replace("】", "</mark>")}</div>' for c in contexts)
+    def ctx_html(contexts, item=None):
+        win = None
+        sp = None
+        if item is not None:
+            sp = spans.get(item["ref"])
+            if sp is not None:
+                win = _marked_window(item["rule"], sp.get("basis"))
+        parts = []
+        for c in contexts:
+            quote = None
+            if win is not None:
+                before, after = win
+                s, e = sp["start"], sp["end"]
+                a, z = max(0, s - before), min(len(text), e + after)
+                pre, mid, post = text[a:s], text[s:e], text[e:z]
+                if pre + "【" + mid + "】" + post == c["text"]:
+                    quote = para_marked(pre, mid, post)
+            if quote is None:
+                quote = para(c["text"])
+            parts.append(f'<div class="ctxl">{E(marker_wording(c["label"]))}</div><div class="quote">{quote}</div>')
+        return "".join(parts)
 
     def card(n, it, tag, extra=""):
         refs = " ".join(m["ref"] for m in it.get("_members", [it]))
-        return f'<article class="flag" data-refs="{E(refs)}"><div class="fh"><span class="no">#{n}</span><span class="tag">{E(tag)}</span><span class="meta">場面{it["scene"] + 1}</span></div><p class="claim">{E(claim_text(it["claim"]))}</p>{extra}{arb_html(it)}{ctx_html(it["context"])}</article>'
+        return f'<article class="flag" data-refs="{E(refs)}"><div class="fh"><span class="no">#{n}</span><span class="tag">{E(tag)}</span><span class="meta">場面{it["scene"] + 1}</span></div><p class="claim">{E(claim_text(it["claim"]))}</p>{extra}{arb_html(it)}{ctx_html(it["context"], it)}</article>'
 
     def who(it):
         s = arbitration.subject_of(it["rule"], spans[it["ref"]].get("basis"))
@@ -775,7 +835,7 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
             w = who(m)
             new_ctx = [c for c in m["context"] if c["text"] not in seen_ctx]
             seen_ctx.update(c["text"] for c in m["context"])
-            rows.append(f'<li style="margin:8px 0"><span class="meta" title="指摘の参照: {E(m["ref"])}">位置 {sp["start"]}–{sp["end"]}{E(" ／ " + w) if w else ""}</span><p class="claim">{E(claim_text(m["claim"]))}</p>{ctx_html(new_ctx) if m is not ms[0] else ""}</li>')
+            rows.append(f'<li style="margin:8px 0"><span class="meta" title="指摘の参照: {E(m["ref"])}">位置 {sp["start"]}–{sp["end"]}{E(" ／ " + w) if w else ""}</span><p class="claim">{E(claim_text(m["claim"]))}</p>{ctx_html(new_ctx, m) if m is not ms[0] else ""}</li>')
         return note + f'<details class="members"><summary>元の指摘 {len(ms)} 件</summary><ol style="padding-left:1.4em;margin:6px 0">{"".join(rows)}</ol></details>'
 
     # Step 3 sorting (unchanged): 確定 = quote_bracket not closed by re-joining adjacent scenes; 候補 = move/place/off_stage/pov; 観察 = awase_*.
