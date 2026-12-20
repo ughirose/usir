@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
@@ -162,6 +162,10 @@ describe('Stage 3: Runtime Loop & MCP/CLI Integration Suite', () => {
     const cliPath = path.resolve(__dirname, '../dist/cli.js');
     const tempDir = path.resolve(__dirname, 'temp_cli_test');
 
+    afterEach(() => {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    });
+
     it('extract-genome compiles a strict 4096-byte .usir binary and outputs Clean Room audit', () => {
       if (!fs.existsSync(tempDir)) {
         fs.mkdirSync(tempDir, { recursive: true });
@@ -190,10 +194,6 @@ describe('Stage 3: Runtime Loop & MCP/CLI Integration Suite', () => {
       expect(parsed.audit.passed).toBe(true);
       expect(parsed.dominantPhase).toBeDefined();
       expect(parsed.centroid24d).toHaveLength(24);
-
-      // Clean up
-      fs.unlinkSync(outPath);
-      fs.rmdirSync(tempDir);
     });
 
     it('extract-genome falls back to sentence-window chunking when given single long text without double newlines', () => {
@@ -220,10 +220,6 @@ describe('Stage 3: Runtime Loop & MCP/CLI Integration Suite', () => {
       expect(fs.statSync(outPath).size).toBe(4096);
       expect(parsed.byteLength).toBe(4096);
       expect(parsed.audit.passed).toBe(true);
-
-      fs.unlinkSync(tempInput);
-      fs.unlinkSync(outPath);
-      fs.rmdirSync(tempDir);
     });
 
     it('executes all core CLI subcommands (inspect, diagnose, steer, prompt) cleanly', () => {
@@ -283,10 +279,6 @@ describe('Stage 3: Runtime Loop & MCP/CLI Integration Suite', () => {
       expect(parsed.hasSinkholes).toBe(true);
       expect(parsed.sinkholeCount).toBe(1);
       expect(parsed.sinkholes[0].paragraphIndex).toBe(2);
-
-      // Clean up
-      fs.unlinkSync(tempInput);
-      fs.rmdirSync(tempDir);
     });
   });
 });
