@@ -308,6 +308,20 @@ def test_server_rejects_invalid_and_foreign_requests(server, ledger):
     assert ledger.read_bytes() == before
 
 
+@pytest.mark.parametrize("broken", ["characters: [\n  - : :\n", "- a\n- b\n"])
+def test_server_broken_ledger_returns_json_500(server, ledger, broken):
+    ledger.write_text(broken, encoding="utf-8")
+    before = ledger.read_bytes()
+    op = {"op": "upsert", "kind": "character", "id": "gejo", "fields": {"summary": "x"}}
+    st, body = _req(server, "POST", "/api/ops", {"ops": [op]}, _origin(server))
+    j = json.loads(body)
+    assert st == 500 and j["ok"] is False and len(j["errors"]) >= 1, body
+    st, body = _req(server, "POST", "/api/dryrun", {"item": "item-watch", "fromScene": 20}, _origin(server))
+    j = json.loads(body)
+    assert st == 500 and j["ok"] is False and len(j["errors"]) >= 1, body
+    assert ledger.read_bytes() == before
+
+
 def test_cli_build_matches_build_viewer(tmp_path, capsys):
     out = tmp_path / "v.html"
     assert viewer_cli.main(["build", WORK, str(out), "--ledger", str(SAMPLE)]) == 0

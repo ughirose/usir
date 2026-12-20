@@ -150,11 +150,16 @@ class Handler(BaseHTTPRequestHandler):
             req = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             return self._json(400, {"ok": False, "errors": ["JSON を読めません"]})
-        if self.path == "/api/dryrun":
-            status, body = run_dryrun(self.server, req)
-            return self._json(status, body)
-        ops = req.get("ops") if isinstance(req, dict) else None
-        status, body = apply_and_save(self.server, ops)
+        try:
+            if self.path == "/api/dryrun":
+                status, body = run_dryrun(self.server, req)
+            else:
+                ops = req.get("ops") if isinstance(req, dict) else None
+                status, body = apply_and_save(self.server, ops)
+        except Exception as e:  # 台帳ファイルの不正など。保存前の例外なので台帳は元のまま
+            what = "試算" if self.path == "/api/dryrun" else "保存"
+            return self._json(500, {"ok": False, "errors": [
+                f"台帳ファイルを読めないか、内容が不正なため{what}できませんでした（台帳は変更していません）: {e}"]})
         self._json(status, body)
 
 
