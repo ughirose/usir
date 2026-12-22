@@ -229,8 +229,18 @@ function positiveMod(val: number, m: number): number {
   return r >= m ? 0 : r;
 }
 
+/** Normalize a 24D state vector by replacing non-finite or missing entries with 0.0. */
+function sanitizeZ24(z24: number[] | Float64Array): number[] {
+  const z = new Array<number>(24);
+  for (let i = 0; i < 24; i++) {
+    const v = z24[i];
+    z[i] = typeof v === 'number' && Number.isFinite(v) ? v : 0.0;
+  }
+  return z;
+}
+
 export function detectDominantMode(z24: number[] | Float64Array): string {
-  const z = Array.from(z24);
+  const z = sanitizeZ24(z24);
   const q = z.slice(0, 12);
   const p = z.slice(12, 24);
 
@@ -471,10 +481,7 @@ export function computeCinematicShaderState(
   z24: number[] | Float64Array,
   modeOverride?: string
 ): CinematicShaderState {
-  const z = Array.from(z24);
-  while (z.length < 24) {
-    z.push(0.0);
-  }
+  const z = sanitizeZ24(z24);
 
   const q = z.slice(0, 12);
   const p = z.slice(12, 24);
@@ -501,7 +508,8 @@ export function computeCinematicShaderState(
 
   // Dominant Mode
   const detectedMode = detectDominantMode(z);
-  const mode = (modeOverride || detectedMode).toLowerCase();
+  const normalizedOverride = modeOverride?.trim().toLowerCase();
+  const mode = normalizedOverride || detectedMode;
 
   // 1. Flux -> particleCount, textureGrainDensity, bokehLuminance
   const particleCount = Math.round(
@@ -692,11 +700,12 @@ export function generateMultimodalStoryboard(
 ): MultimodalStoryboard {
   const { before, after } = splitIntoScenes(beforeText, afterText);
   const N = before.length;
+  const normalizedTargetMode = targetMode?.trim().toLowerCase() || undefined;
 
   const rows: StoryboardRow[] = [];
   let totalDurationSec = 0;
   let bpmSum = 0;
-  let restRatioSum = 0;
+  let negativeSpacePercentSum = 0;
 
   for (let k = 0; k < N; k++) {
     const bPara = before[k]!;
@@ -708,14 +717,14 @@ export function generateMultimodalStoryboard(
 
     if (k === 0) {
       sectionLabel = `Scene 01 [序 / Mode 0: 導入・秩序]`;
-      sceneProgressionMode = targetMode ? targetMode : 'crystalline';
+      sceneProgressionMode = normalizedTargetMode ?? 'crystalline';
     } else if (k === N - 1) {
       sectionLabel = `Scene ${String(k + 1).padStart(2, '0')} [間 / Mode 2: 静寂・余韻]`;
-      sceneProgressionMode = targetMode ? targetMode : 'void';
+      sceneProgressionMode = normalizedTargetMode ?? 'void';
     } else {
       const subIdx = k === 1 && N === 3 ? '' : `-${k}`;
       sectionLabel = `Scene ${String(k + 1).padStart(2, '0')} [破${subIdx} / Mode 1: 臨界・破調]`;
-      sceneProgressionMode = targetMode ? targetMode : 'critical';
+      sceneProgressionMode = normalizedTargetMode ?? 'critical';
     }
 
     // 2. 24D Extraction
@@ -741,13 +750,13 @@ export function generateMultimodalStoryboard(
 
     // 3. Music Cue Calculation
     let bpm = 72;
-    if (sceneProgressionMode === 'void') {
+    if (shader.dominantMode === 'void') {
       bpm = Math.round(52 + 16 * (1.0 - musicParams.rest_ratio)); // 52 - 68 BPM
-    } else if (sceneProgressionMode === 'critical' || sceneProgressionMode === 'turbulent') {
+    } else if (shader.dominantMode === 'critical' || shader.dominantMode === 'turbulent') {
       bpm = Math.round(102 + 32 * musicParams.bpm_fluctuation); // 102 - 134 BPM
-    } else if (sceneProgressionMode === 'crystalline') {
+    } else if (shader.dominantMode === 'crystalline') {
       bpm = Math.round(76 + 18 * musicParams.bpm_fluctuation); // 76 - 94 BPM
-    } else if (sceneProgressionMode === 'deadzone') {
+    } else if (shader.dominantMode === 'deadzone') {
       bpm = 80;
     } else {
       bpm = Math.round(64 + 20 * musicParams.bpm_fluctuation);
@@ -892,10 +901,10 @@ export function generateMultimodalStoryboard(
 
     totalDurationSec += cutDurationSec;
     bpmSum += bpm;
-    restRatioSum += restRatioPercent;
+    negativeSpacePercentSum += shader.negativeSpaceRatio * 100;
   }
 
-  const primaryMode = targetMode || (rows[0] ? rows[0].shaderState.dominantMode : 'void');
+  const primaryMode = normalizedTargetMode || (rows[0] ? rows[0].shaderState.dominantMode : 'void');
 
   return {
     rows,
@@ -906,7 +915,7 @@ export function generateMultimodalStoryboard(
       averageBpm: Math.round(bpmSum / N),
       dominantTonality: rows[0]?.musicCue.tonality || '',
       overallStyleMode: primaryMode,
-      negativeSpaceAveragePercent: Math.round(restRatioSum / N),
+      negativeSpaceAveragePercent: Math.round(negativeSpacePercentSum / N),
     },
   };
 }

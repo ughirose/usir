@@ -323,6 +323,187 @@ describe('Workstream 3: 60fps Cinematic Visual Simulator & Multimodal Storyboard
     });
   });
 
+  describe('3c. Regression: negativeSpaceAveragePercent, targetMode normalization, and non-finite z24 sanitization', () => {
+    const syntheticBefore = [
+      '当社は革新的なソリューションを提供します。',
+      '包括的なシナジーを推進します。',
+      '持続可能な成長を目指します。',
+    ].join('\n\n');
+
+    const syntheticAfter = [
+      '港の灯りは静かに揺れた。',
+      '突然、路地の角から黒い影が走り抜け、呼子笛が鳴り響いた。',
+      '波の音だけが残った。',
+    ].join('\n\n');
+
+    it('computes summary.negativeSpaceAveragePercent as the mean of each row shaderState.negativeSpaceRatio * 100', () => {
+      const modeCandidates: (string | undefined)[] = [
+        undefined,
+        'void',
+        'critical',
+        'crystalline',
+        'deadzone',
+      ];
+
+      for (const mode of modeCandidates) {
+        const sb = generateMultimodalStoryboard(syntheticBefore, syntheticAfter, mode);
+        const expected = Math.round(
+          sb.rows.reduce((sum, row) => sum + row.shaderState.negativeSpaceRatio * 100, 0) /
+            sb.rows.length
+        );
+        expect(sb.summary.negativeSpaceAveragePercent).toBe(expected);
+      }
+    });
+
+    it('normalizes mixed-case and padded targetMode so BPM, overallStyleMode, and targetMode match lowercase input', () => {
+      const modePairs: [string, string][] = [
+        ['VOID', 'void'],
+        ['  VOID  ', 'void'],
+        ['Critical', 'critical'],
+        ['Deadzone', 'deadzone'],
+        [' Crystalline ', 'crystalline'],
+        ['TURBULENT', 'turbulent'],
+      ];
+
+      for (const [mixed, lower] of modePairs) {
+        const sbMixed = generateMultimodalStoryboard(syntheticBefore, syntheticAfter, mixed);
+        const sbLower = generateMultimodalStoryboard(syntheticBefore, syntheticAfter, lower);
+
+        expect(sbMixed.targetMode).toBe(lower);
+        expect(sbMixed.summary.overallStyleMode).toBe(lower);
+        expect(sbMixed.targetMode).toBe(sbLower.targetMode);
+        expect(sbMixed.summary.overallStyleMode).toBe(sbLower.summary.overallStyleMode);
+        expect(sbMixed.summary.averageBpm).toBe(sbLower.summary.averageBpm);
+        expect(sbMixed.rows).toHaveLength(sbLower.rows.length);
+
+        for (let i = 0; i < sbMixed.rows.length; i++) {
+          expect(sbMixed.rows[i]!.musicCue.bpm).toBe(sbLower.rows[i]!.musicCue.bpm);
+          expect(sbMixed.rows[i]!.shaderState.dominantMode).toBe(lower);
+        }
+      }
+
+      // Verify BPM stays within mode-specific ranges even when uppercase targetMode is supplied
+      const sbVoid = generateMultimodalStoryboard(syntheticBefore, syntheticAfter, 'VOID');
+      for (const row of sbVoid.rows) {
+        expect(row.musicCue.bpm).toBeGreaterThanOrEqual(52);
+        expect(row.musicCue.bpm).toBeLessThanOrEqual(68);
+      }
+
+      const sbCritical = generateMultimodalStoryboard(syntheticBefore, syntheticAfter, 'Critical');
+      for (const row of sbCritical.rows) {
+        expect(row.musicCue.bpm).toBeGreaterThanOrEqual(102);
+        expect(row.musicCue.bpm).toBeLessThanOrEqual(134);
+      }
+
+      const sbDeadzone = generateMultimodalStoryboard(syntheticBefore, syntheticAfter, 'Deadzone');
+      for (const row of sbDeadzone.rows) {
+        expect(row.musicCue.bpm).toBe(80);
+      }
+
+      // Whitespace-only targetMode falls back to default Jo-Ha-Kyu progression
+      const sbWhitespace = generateMultimodalStoryboard(syntheticBefore, syntheticAfter, '   ');
+      const sbDefault = generateMultimodalStoryboard(syntheticBefore, syntheticAfter);
+      expect(sbWhitespace.targetMode).toBe(sbDefault.targetMode);
+      expect(sbWhitespace.summary.overallStyleMode).toBe(sbDefault.summary.overallStyleMode);
+      expect(sbWhitespace.summary.averageBpm).toBe(sbDefault.summary.averageBpm);
+
+      // Direct modeOverride trim/lowercase normalization in computeCinematicShaderState
+      const stateOverride = computeCinematicShaderState(OBSIDIAN_VOID_MU, '  GENESIS  ');
+      expect(stateOverride.dominantMode).toBe('genesis');
+    });
+
+    it('sanitizes NaN and +/-Infinity in z24 to 0.0 so detectDominantMode and computeCinematicShaderState stay finite and within bounds', () => {
+      const mixedCorrupted = Array.from(OBSIDIAN_VOID_MU);
+      mixedCorrupted[0] = Number.NaN;
+      mixedCorrupted[2] = Number.POSITIVE_INFINITY;
+      mixedCorrupted[7] = Number.NEGATIVE_INFINITY;
+      mixedCorrupted[15] = Number.NaN;
+      mixedCorrupted[23] = Number.POSITIVE_INFINITY;
+
+      const cases: (number[] | Float64Array)[] = [
+        mixedCorrupted,
+        new Float64Array(mixedCorrupted),
+        new Array(24).fill(Number.NaN),
+        new Array(24).fill(0).map((_, i) => (i % 2 === 0 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY)),
+        [Number.NaN, Number.POSITIVE_INFINITY],
+      ];
+
+      const validModes = ['void', 'critical', 'crystalline', 'turbulent', 'deadzone', 'genesis'];
+      const validFocals = [24, 35, 50, 85, 135];
+
+      for (const input of cases) {
+        const expectedSanitized = Array.from({ length: 24 }, (_, i) => {
+          const v = input[i];
+          return typeof v === 'number' && Number.isFinite(v) ? v : 0.0;
+        });
+
+        expect(detectDominantMode(input)).toBe(detectDominantMode(expectedSanitized));
+
+        const state = computeCinematicShaderState(input);
+        const expectedState = computeCinematicShaderState(expectedSanitized);
+        expect(state).toEqual(expectedState);
+
+        expect(Number.isFinite(state.particleCount)).toBe(true);
+        expect(Number.isInteger(state.particleCount)).toBe(true);
+        expect(state.particleCount).toBeGreaterThanOrEqual(12);
+        expect(state.particleCount).toBeLessThanOrEqual(240);
+
+        expect(Number.isFinite(state.textureGrainDensity)).toBe(true);
+        expect(state.textureGrainDensity).toBeGreaterThanOrEqual(0.0);
+        expect(state.textureGrainDensity).toBeLessThanOrEqual(1.0);
+
+        expect(Number.isFinite(state.bokehLuminance)).toBe(true);
+        expect(state.bokehLuminance).toBeGreaterThanOrEqual(0.0);
+        expect(state.bokehLuminance).toBeLessThanOrEqual(1.0);
+
+        expect(Number.isFinite(state.gridSymmetryAlpha)).toBe(true);
+        expect(state.gridSymmetryAlpha).toBeGreaterThanOrEqual(0.0);
+        expect(state.gridSymmetryAlpha).toBeLessThanOrEqual(1.0);
+
+        expect(Number.isFinite(state.cameraStability)).toBe(true);
+        expect(state.cameraStability).toBeGreaterThanOrEqual(0.0);
+        expect(state.cameraStability).toBeLessThanOrEqual(1.0);
+
+        expect(typeof state.horizonLock).toBe('boolean');
+
+        expect(Number.isFinite(state.negativeSpaceRatio)).toBe(true);
+        expect(state.negativeSpaceRatio).toBeGreaterThanOrEqual(0.15);
+        expect(state.negativeSpaceRatio).toBeLessThanOrEqual(0.88);
+
+        expect(Number.isFinite(state.mistOpacity)).toBe(true);
+        expect(state.mistOpacity).toBeGreaterThanOrEqual(0.0);
+        expect(state.mistOpacity).toBeLessThanOrEqual(0.85);
+
+        expect(Number.isFinite(state.fadeDecayRate)).toBe(true);
+        expect(state.fadeDecayRate).toBeGreaterThanOrEqual(0.01);
+        expect(state.fadeDecayRate).toBeLessThanOrEqual(0.25);
+
+        expect(Number.isFinite(state.cameraZoomAccel)).toBe(true);
+        expect(state.cameraZoomAccel).toBeGreaterThanOrEqual(0.0);
+        expect(state.cameraZoomAccel).toBeLessThanOrEqual(4.0);
+
+        expect(Number.isFinite(state.panVelocity[0])).toBe(true);
+        expect(state.panVelocity[0]).toBeGreaterThanOrEqual(-3.0);
+        expect(state.panVelocity[0]).toBeLessThanOrEqual(3.0);
+
+        expect(Number.isFinite(state.panVelocity[1])).toBe(true);
+        expect(state.panVelocity[1]).toBeGreaterThanOrEqual(-2.5);
+        expect(state.panVelocity[1]).toBeLessThanOrEqual(2.5);
+
+        expect(Number.isFinite(state.chiaroscuroRimLight)).toBe(true);
+        expect(state.chiaroscuroRimLight).toBeGreaterThanOrEqual(0.0);
+        expect(state.chiaroscuroRimLight).toBeLessThanOrEqual(1.0);
+
+        expect(Number.isFinite(state.cutImpulseProbability)).toBe(true);
+        expect(state.cutImpulseProbability).toBeGreaterThanOrEqual(0.0);
+        expect(state.cutImpulseProbability).toBeLessThanOrEqual(1.0);
+
+        expect(validFocals).toContain(state.lensFocalLengthMm);
+        expect(validModes).toContain(state.dominantMode);
+      }
+    });
+  });
+
   describe('4. Real-World Literary Stress Testing (Rule 3: Real-World Stress Testing)', () => {
     it('accurately distinguishes Hemingway apophatic void from AI Deadzone corporate report', () => {
       const hemingway = `
