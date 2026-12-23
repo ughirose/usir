@@ -326,3 +326,211 @@ def test_cli_build_matches_build_viewer(tmp_path, capsys):
     out = tmp_path / "v.html"
     assert viewer_cli.main(["build", WORK, str(out), "--ledger", str(SAMPLE)]) == 0
     assert out.read_text(encoding="utf-8") == bv.build(WORK, ledger_path=SAMPLE, stale_scenes=5)
+
+
+def test_editor_reload_restore_and_annext_wrap():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not available")
+    page = bv.build(WORK, ledger_path=SAMPLE, stale_scenes=5, editable=True)
+    js = re.findall(r"<script>(.*?)</script>", page, re.S)[0]
+    ed_data = json.loads(re.search(r'<script type="application/json" id="ed-data">(.*?)</script>', page, re.S).group(1))
+
+    runner = r"""
+const vm = require('vm');
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+
+function makeClassList(initial) {
+  const set = new Set(initial || []);
+  return {
+    add: (...xs) => xs.forEach(x => set.add(x)),
+    remove: (...xs) => xs.forEach(x => set.delete(x)),
+    toggle: (x, force) => {
+      if (force === undefined) { if (set.has(x)) set.delete(x); else set.add(x); }
+      else if (force) set.add(x);
+      else set.delete(x);
+    },
+    contains: x => set.has(x),
+  };
+}
+
+function makeStorage(seed) {
+  const m = Object.assign({}, seed || {});
+  return {
+    getItem: k => (Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null),
+    setItem: (k, v) => { m[k] = String(v); },
+    removeItem: k => { delete m[k]; },
+    dump: () => Object.assign({}, m),
+  };
+}
+
+function boot(edDataObj, storage, fieldOverrides, fetchResp) {
+  const sections = ['s1', 's2', 's3', 's4'].map((id, idx) => ({
+    id, classList: makeClassList(idx === 0 ? ['on'] : []),
+  }));
+  const navBtns = ['s1', 's2', 's3', 's4'].map((tab, idx) => ({
+    dataset: { tab }, classList: makeClassList(idx === 0 ? ['on'] : []),
+  }));
+  const modeBtns = ['led', 'ann'].map((m, idx) => ({
+    dataset: { m }, classList: makeClassList(idx === 0 ? ['primary'] : []),
+  }));
+  const els = {
+    'ed-data': { textContent: JSON.stringify(edDataObj) },
+    'ed-msg': { textContent: '', className: 'ed-msg', scrollIntoView() {} },
+    'ed-q': { value: '' },
+    'ed-items': { innerHTML: '' },
+    'ed-form': { innerHTML: '' },
+    'ed-grid': { style: { display: '' } },
+    'an-grid': { style: { display: 'none' } },
+    'ed-del': { textContent: '削除' },
+  };
+  let reloaded = false;
+  const document = {
+    getElementById(id) {
+      if (els[id]) return els[id];
+      if (id.startsWith('f-') && fieldOverrides && Object.prototype.hasOwnProperty.call(fieldOverrides, id.slice(2))) {
+        return { value: fieldOverrides[id.slice(2)] };
+      }
+      return null;
+    },
+    querySelector(sel) {
+      if (sel === 'nav button[data-tab="s4"]') return navBtns[3];
+      return null;
+    },
+    querySelectorAll(sel) {
+      if (sel === 'section') return sections;
+      if (sel === 'nav button') return navBtns;
+      if (sel === '#ed-mode button') return modeBtns;
+      return [];
+    },
+  };
+  const ctx = {
+    document,
+    sessionStorage: storage,
+    location: { protocol: 'http:', hostname: '127.0.0.1', reload() { reloaded = true; } },
+    history: { scrollRestoration: 'auto' },
+    innerHeight: 800,
+    scrollY: 0,
+    scrollTo() {},
+    addEventListener() {},
+    getSelection() { return null; },
+    fetch: () => Promise.resolve({ json: () => Promise.resolve(fetchResp || { ok: true, cautions: [] }) }),
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(input.js, ctx);
+  return {
+    ctx, els, sections,
+    isReloaded: () => reloaded,
+    activeTab: () => (sections.find(s => s.classList.contains('on')) || {}).id || null,
+  };
+}
+
+async function run() {
+  // 1. Existing entry save -> reload restores entry form
+  const st1 = makeStorage();
+  const a1 = boot(input.edData, st1, { name: '阿蘇山と噴火口', category: 'location', summary: '更新', aliases: '', relatedCharacterIds: '', status: 'confirmed', fsmode: 'none' });
+  a1.ctx.edOpen('entry', 'loc-aso', '');
+  a1.ctx.edSave({ preventDefault() {} });
+  await new Promise(r => setImmediate(r));
+  const b1 = boot(input.edData, st1);
+
+  // 2. New character with blank id -> cautions auto id restores form after reload
+  const st2 = makeStorage();
+  const a2 = boot(input.edData, st2, { id: '', name: '新キャラA', role: '', summary: '', aliases: '', pronouns: '', status: 'confirmed' }, { ok: true, cautions: ['id は p01 にしました（自動）'] });
+  a2.ctx.edNew('character');
+  a2.ctx.edSave({ preventDefault() {} });
+  await new Promise(r => setImmediate(r));
+  const ed2 = JSON.parse(JSON.stringify(input.edData));
+  ed2.characters.push({ id: 'p01', name: '新キャラA', role: '', summary: '', aliases: [], pronouns: [], status: 'confirmed', foreshadowings: [] });
+  const b2 = boot(ed2, st2);
+
+  // 3. New character with blank id and no id in cautions -> fallback by name
+  const st3 = makeStorage();
+  const a3 = boot(input.edData, st3, { id: '', name: '新キャラB', role: '', summary: '', aliases: '', pronouns: '', status: 'confirmed' }, { ok: true, cautions: [] });
+  a3.ctx.edNew('character');
+  a3.ctx.edSave({ preventDefault() {} });
+  await new Promise(r => setImmediate(r));
+  const ed3 = JSON.parse(JSON.stringify(input.edData));
+  ed3.characters.push({ id: 'p02', name: '新キャラB', role: '', summary: '', aliases: [], pronouns: [], status: 'confirmed', foreshadowings: [] });
+  const b3 = boot(ed3, st3);
+
+  // 4. Delete -> reload clears edOpen and does not crash
+  const st4 = makeStorage();
+  const a4 = boot(input.edData, st4);
+  a4.ctx.edOpen('character', 'gejo', '');
+  a4.ctx.edDelete();
+  a4.ctx.edDelete();
+  await new Promise(r => setImmediate(r));
+  const ed4 = JSON.parse(JSON.stringify(input.edData));
+  ed4.characters = ed4.characters.filter(c => c.id !== 'gejo');
+  const b4 = boot(ed4, st4);
+
+  // 5. Stale edOpen pointing to deleted id -> safe fallback
+  const st5 = makeStorage({ edOpen: JSON.stringify({ kind: 'character', id: 'gejo', host: '', name: '下女' }) });
+  const b5 = boot(ed4, st5);
+
+  // 6. anNext(n) wraps around 0..n-1 when no pending scene after n
+  const ed6 = JSON.parse(JSON.stringify(input.edData));
+  ed6.annot = {
+    people: [],
+    scenes: [1, 2, 3, 4].map(n => ({ n, head: 'h' + n, present: [], quoted: [], single: [], counts: {}, moves: [], movesExtra: [] })),
+  };
+  ed6.sceneAnnotations = [
+    { scene: 1, present: [], moves: [] },
+    { scene: 3, present: [], moves: [] },
+    { scene: 4, present: [], moves: [] },
+  ];
+  const a6 = boot(ed6, makeStorage());
+  const nextFrom3Wrap = a6.ctx.anNext(3); // 4 is done, wraps to 2
+  const nextFrom1Forward = a6.ctx.anNext(1); // 2 is pending
+  ed6.sceneAnnotations.push({ scene: 2, present: [], moves: [] });
+  const a6All = boot(ed6, makeStorage());
+  const nextAllDone = a6All.ctx.anNext(3); // nothing pending -> stays 3
+
+  process.stdout.write(JSON.stringify({
+    s1: { reloaded: a1.isReloaded(), tab: b1.activeTab(), edCur: b1.ctx.edCur, msg: b1.els['ed-msg'].textContent, leftover: st1.getItem('edOpen') },
+    s2: { reloaded: a2.isReloaded(), tab: b2.activeTab(), edCur: b2.ctx.edCur, form: b2.els['ed-form'].innerHTML },
+    s3: { reloaded: a3.isReloaded(), tab: b3.activeTab(), edCur: b3.ctx.edCur, form: b3.els['ed-form'].innerHTML },
+    s4: { reloaded: a4.isReloaded(), tab: b4.activeTab(), edCur: b4.ctx.edCur, msg: b4.els['ed-msg'].textContent, leftover: st4.getItem('edOpen') },
+    s5: { edCur: b5.ctx.edCur },
+    s6: { nextFrom3Wrap, nextFrom1Forward, nextAllDone },
+  }));
+}
+run().catch(e => { console.error(e); process.exit(1); });
+"""
+    r = subprocess.run(
+        [node, "-e", runner],
+        input=json.dumps({"js": js, "edData": ed_data}, ensure_ascii=False),
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    assert r.returncode == 0, r.stderr
+    res = json.loads(r.stdout)
+
+    assert res["s1"]["reloaded"] is True
+    assert res["s1"]["tab"] == "s4"
+    assert res["s1"]["edCur"] == {"kind": "entry", "id": "loc-aso", "host": ""}
+    assert "保存しました" in res["s1"]["msg"]
+    assert res["s1"]["leftover"] is None
+
+    assert res["s2"]["reloaded"] is True
+    assert res["s2"]["tab"] == "s4"
+    assert res["s2"]["edCur"] == {"kind": "character", "id": "p01", "host": ""}
+    assert "人物：新キャラA" in res["s2"]["form"]
+
+    assert res["s3"]["reloaded"] is True
+    assert res["s3"]["tab"] == "s4"
+    assert res["s3"]["edCur"] == {"kind": "character", "id": "p02", "host": ""}
+    assert "人物：新キャラB" in res["s3"]["form"]
+
+    assert res["s4"]["reloaded"] is True
+    assert res["s4"]["tab"] == "s4"
+    assert res["s4"]["edCur"] is None
+    assert "削除しました：gejo" in res["s4"]["msg"]
+    assert res["s4"]["leftover"] is None
+
+    assert res["s5"]["edCur"] is None
+
+    assert res["s6"]["nextFrom3Wrap"] == "s:2"
+    assert res["s6"]["nextFrom1Forward"] == "s:2"
+    assert res["s6"]["nextAllDone"] == "s:3"

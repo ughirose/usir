@@ -88,13 +88,13 @@ var ST=[['confirmed','確定（confirmed）'],['candidate','候補（candidate�
 function stateOpts(){return Object.keys(ED.stateLabel).map(function(k){return [k,ED.stateLabel[k]+'（'+k+'）'];});}
 function catOpts(){return Object.keys(ED.categoryLabel).map(function(k){return [k,ED.categoryLabel[k]+'（'+k+'）'];});}
 function edOpen(kind,id,host){edCur={kind:kind,id:id||'',host:host||''};edDelArm=false;var isNew=!id,f='',t='';
-if(kind==='character'){var c=isNew?{status:'confirmed'}:edChar(id);t=isNew?'人物を追加':'人物：'+c.name;
+if(kind==='character'){var c=isNew?{status:'confirmed'}:edChar(id);if(!c){edCancel();return;}t=isNew?'人物を追加':'人物：'+c.name;
 f+=fText('id','id',c.id,{ro:!isNew,hint:isNew?'空欄なら自動で付けます。入力する場合は半角英数字・-・_（保存後は変更不可）':'変更不可'})+fText('name','名前',c.name)+fText('role','役割',c.role)+fArea('summary','概要',c.summary)+fText('aliases','別名',list(c.aliases),{hint:'「、」区切り'})+fText('pronouns','地の文で指す語',list(c.pronouns||[]),{hint:'「、」区切り。例：語り手なら 自分・私、視点人物なら 彼。会話文の外で主語になった時、移動の人物に使う'})+fSel('status','登録状態',c.status||'confirmed',ST);}
-else if(kind==='foreshadowing'){var x=isNew?{state:'open',status:'confirmed'}:edFs(host,id);t=isNew?'伏線スレッドを追加（人物に紐づけ）':'伏線：'+x.label;
+else if(kind==='foreshadowing'){var x=isNew?{state:'open',status:'confirmed'}:edFs(host,id);if(!x){edCancel();return;}t=isNew?'伏線スレッドを追加（人物に紐づけ）':'伏線：'+x.label;
 f+=fSel('host','紐づけ先の人物',host||(ED.characters[0]||{}).id,ED.characters.map(function(c){return [c.id,c.name+edStatus(c.status)];}),{dis:!isNew})+fText('id','id',x.id,{ro:!isNew,hint:isNew?'半角英数字・-・_（保存後は変更不可）':'変更不可'})+fText('label','見出し',x.label)+fText('keywords','本文から拾う語',list(x.keywords),{hint:'「、」区切り。抜粋の検索に使う'})
 +'<div class="ed-row">'+fSel('state','状態',x.state||'open',stateOpts())+fText('plantedScene','仕込み場面',x.plantedScene,{type:'number',hint:'1〜'+ED.nScenes})+fText('resolvedScene','回収場面',x.resolvedScene,{type:'number',hint:'回収済みなら必須'})+'</div>'
 +fArea('note','メモ',x.note)+fSel('status','登録状態',x.status||'confirmed',ST);}
-else{var e=isNew?{category:'other',status:'confirmed'}:edEntry(id);t=isNew?'設定項目を追加':'設定項目：'+e.name;var fs=e.foreshadowing,mode=(fs===true)?'true':(fs===false)?'false':(fs&&typeof fs==='object')?'detail':'none';var d=(fs&&typeof fs==='object')?fs:{state:'open'};
+else{var e=isNew?{category:'other',status:'confirmed'}:edEntry(id);if(!e){edCancel();return;}t=isNew?'設定項目を追加':'設定項目：'+e.name;var fs=e.foreshadowing,mode=(fs===true)?'true':(fs===false)?'false':(fs&&typeof fs==='object')?'detail':'none';var d=(fs&&typeof fs==='object')?fs:{state:'open'};
 f+=fText('id','id',e.id,{ro:!isNew,hint:isNew?'半角英数字・-・_（保存後は変更不可）':'変更不可'})+fText('name','名前',e.name)+fSel('category','分類',e.category||'other',catOpts())+fArea('summary','概要',e.summary)+fText('aliases','別名',list(e.aliases),{hint:'「、」区切り'})
 +fText('relatedCharacterIds','関係する人物のid',list(e.relatedCharacterIds),{hint:'「、」区切り。'+ED.characters.map(function(c){return c.id;}).join(' ')})+fSel('status','登録状態',e.status||'confirmed',ST)
 +fSel('fsmode','伏線としての扱い',mode,[['none','伏線ではない（項目なし）'],['false','伏線ではない（false と明記）'],['true','伏線（詳細は未設定）'],['detail','伏線（状態・場面を設定）']],{on:'edFsMode()'})
@@ -114,14 +114,18 @@ else if(k==='foreshadowing'){op.host=edCur.id?edCur.host:val('host');f.label=val
 else{f.name=val('name');f.category=val('category');f.summary=val('summary');f.aliases=terms('aliases');f.relatedCharacterIds=terms('relatedCharacterIds');f.status=val('status');var m=val('fsmode');
 f.foreshadowing=m==='none'?null:m==='true'?true:m==='false'?false:{state:val('fs_state'),plantedScene:num('fs_plantedScene'),resolvedScene:num('fs_resolvedScene'),keywords:terms('fs_keywords'),note:val('fs_note')};}
 op.fields=f;return op;}
-function edPost(op,done){edPostOps([op],done);}
-function edPostOps(ops,done){if(!ED_ONLINE){edMsg('この画面はファイルとして開かれているため保存できません。viewer_cli.py serve で開いてください。',true);return;}
+function edPost(op,done,onOk){edPostOps([op],done,onOk);}
+function edPostOps(ops,done,onOk){if(!ED_ONLINE){edMsg('この画面はファイルとして開かれているため保存できません。viewer_cli.py serve で開いてください。',true);return;}
 fetch('/api/ops',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops:ops})}).then(function(r){return r.json();}).then(function(j){
 if(!j.ok){edMsg('保存しませんでした。\n'+(j.errors||[]).join('\n'),true);return;}
+if(onOk)onOk(j);
 var t=done+(j.cautions&&j.cautions.length?'\n'+j.cautions.join('\n'):'');try{sessionStorage.setItem('edMsg',t);}catch(e){}history.scrollRestoration='manual';location.reload();}).catch(function(e){edMsg('保存できませんでした（通信エラー：'+e+'）',true);});}
-function edSave(ev){ev.preventDefault();if(!edCur)return false;var op=edCollect();edPost(op,'保存しました：'+(op.id||op.fields.id||op.fields.name)+'。閲覧タブ（物語構造・設定台帳）は保存後の台帳から作り直しています。');return false;}
+function edSave(ev){ev.preventDefault();if(!edCur)return false;var op=edCollect();edPost(op,'保存しました：'+(op.id||op.fields.id||op.fields.name)+'。閲覧タブ（物語構造・設定台帳）は保存後の台帳から作り直しています。',function(j){
+var nid=op.id||(op.fields&&op.fields.id)||'';
+if(!nid&&j.cautions){for(var i=0;i<j.cautions.length;i++){var m=/^id は ([A-Za-z0-9][A-Za-z0-9_-]*) にしました/.exec(j.cautions[i]);if(m){nid=m[1];break;}}}
+try{sessionStorage.setItem('edMode','led');sessionStorage.setItem('edOpen',JSON.stringify({kind:op.kind,id:nid,host:op.host||'',name:((op.fields&&(op.fields.name||op.fields.label))||'').trim()}));}catch(e){}});return false;}
 function edDelete(){if(!edCur||!edCur.id)return;var b=document.getElementById('ed-del');if(!edDelArm){edDelArm=true;b.textContent='もう一度押すと削除します';return;}
-edPost({op:'delete',kind:edCur.kind,id:edCur.id,host:edCur.host||null},'削除しました：'+edCur.id);}
+edPost({op:'delete',kind:edCur.kind,id:edCur.id,host:edCur.host||null},'削除しました：'+edCur.id,function(){try{sessionStorage.setItem('edMode','led');sessionStorage.removeItem('edOpen');}catch(e){}});}
 var AN=ED.annot||{people:[],scenes:[]},anCur=null,anArm='',anSel='';
 document.addEventListener('selectionchange',function(){var s=window.getSelection(),n=s&&s.rangeCount?s.getRangeAt(0).commonAncestorContainer:null;
 if(n&&n.nodeType!==1)n=n.parentNode;if(n&&n.closest&&n.closest('.an-body'))anSel=s.toString().trim();});
@@ -232,7 +236,7 @@ anSel='';
 f+=anActions('この場面の注釈を確定',(anAuth(n)?'<button type="button" id="an-del" class="ed-btn" onclick="anUnset()"'+(ED_ONLINE?'':' disabled')+'>確定を取り消す</button>':''));
 document.getElementById('an-form').innerHTML=f;}
 function anStay(next){try{sessionStorage.setItem('edMode','ann');sessionStorage.setItem('anOpen',next||(anCur?anCur.kind+':'+anCur.id:''));}catch(e){}}
-function anNext(n){for(var i=n;i<AN.scenes.length;i++)if(anPending(AN.scenes[i])&&AN.scenes[i].n!==n)return 's:'+AN.scenes[i].n;return 's:'+n;}
+function anNext(n){for(var i=n;i<AN.scenes.length;i++)if(anPending(AN.scenes[i])&&AN.scenes[i].n!==n)return 's:'+AN.scenes[i].n;for(var i=0;i<n&&i<AN.scenes.length;i++)if(anPending(AN.scenes[i])&&AN.scenes[i].n!==n)return 's:'+AN.scenes[i].n;return 's:'+n;}
 function anSave(ev){ev.preventDefault();if(!anCur)return false;
 if(anCur.kind==='p'&&anCur.id==='cand:語り手'){var nop=anNarrOp();anStay('');edPost(nop,'語り手を登録しました：'+(nop.fields.name||anConfIds()[nop.id]||nop.id)+'（地の文で指す語：'+nop.fields.pronouns.join('・')+'）。移動の人物に使います。');return false;}
 if(anCur.kind==='p'){var op=anPersonOp('confirmed');anStay('');edPost(op,'登録しました：'+op.fields.name+(op.fields.id?'（'+op.fields.id+'）':'')+'。場面ごとの登場人物の候補に加わります。');return false;}
@@ -245,10 +249,18 @@ function anBulk(){var ops=[];AN.scenes.forEach(function(s){var a=anAuth(s.n);if(
 var b=document.getElementById('an-bulk');if(!ops.length){edMsg('一括確定できる場面はありません（確定した人物の名前が地の文に出る未確定の場面がありません）。',true);return;}
 if(anArm!=='bulk'){anArm='bulk';b.textContent=ops.length+'場面の登場人物を確定します。もう一度押すと実行';return;}
 anStay();edPostOps(ops,ops.length+'場面の登場人物を、確定した人物の名前が地の文に出る場面として確定しました（移動は確定していません）。');}
+function edRestore(raw){var o;try{o=JSON.parse(raw);}catch(e){return;}if(!o||!o.kind)return;
+var id=o.id||'',host=o.host||'';
+if(o.kind==='character'){if(!id||!edChar(id)){id='';if(o.name){for(var i=ED.characters.length-1;i>=0;i--)if(ED.characters[i].name===o.name){id=ED.characters[i].id;break;}}}
+if(id&&edChar(id))edOpen('character',id,'');}
+else if(o.kind==='foreshadowing'){if(!id||!edFs(host,id)){id='';var ch=edChar(host);if(ch&&o.name){for(var i=ch.foreshadowings.length-1;i>=0;i--)if(ch.foreshadowings[i].label===o.name){id=ch.foreshadowings[i].id;break;}}}
+if(id&&edFs(host,id))edOpen('foreshadowing',id,host);}
+else if(o.kind==='entry'){if(!id||!edEntry(id)){id='';if(o.name){for(var i=ED.entries.length-1;i>=0;i--)if(ED.entries[i].name===o.name){id=ED.entries[i].id;break;}}}
+if(id&&edEntry(id))edOpen('entry',id,'');}}
 (function(){edList();var m=null;try{m=sessionStorage.getItem('edMsg');sessionStorage.removeItem('edMsg');}catch(e){}
 if(m){var b=document.querySelector('nav button[data-tab="s4"]');if(b)tab('s4',b);edMsg(m,false);}
-var md=null,op=null;try{md=sessionStorage.getItem('edMode');op=sessionStorage.getItem('anOpen');sessionStorage.removeItem('anOpen');}catch(e){}
-if(md==='ann'){edMode('ann');if(op){var i=op.indexOf(':');anOpen(op.slice(0,i),op.slice(i+1));}}
+var md=null,op=null,eo=null;try{md=sessionStorage.getItem('edMode');op=sessionStorage.getItem('anOpen');sessionStorage.removeItem('anOpen');eo=sessionStorage.getItem('edOpen');sessionStorage.removeItem('edOpen');}catch(e){}
+if(md==='ann'){edMode('ann');if(op){var i=op.indexOf(':');anOpen(op.slice(0,i),op.slice(i+1));}}else if(eo){edRestore(eo);}
 if(!ED_ONLINE)edMsg('この画面はファイルとして開かれているため、編集内容を保存できません。python scripts/viewer/viewer_cli.py serve で開いてください。',true);
 if(ED.commentNote)edMsg(ED.commentNote,true);})();
 """
