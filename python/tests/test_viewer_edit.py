@@ -386,6 +386,7 @@ function boot(edDataObj, storage, fieldOverrides, fetchResp) {
   };
   let reloaded = false;
   const document = {
+    addEventListener() {},
     getElementById(id) {
       if (els[id]) return els[id];
       if (id.startsWith('f-') && fieldOverrides && Object.prototype.hasOwnProperty.call(fieldOverrides, id.slice(2))) {
