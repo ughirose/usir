@@ -21,7 +21,7 @@ def run_command(cmd, cwd=REPO_ROOT, check=True):
 def run_python_tests():
     print("\n--- [GATE 2] Running Python LOOCV Golden Suite ---")
     py_dir = os.path.join(REPO_ROOT, "python")
-    cmd = "uv run pytest tests/ -v"
+    cmd = "uv run --locked pytest tests/ -v"
     return run_command(cmd, cwd=py_dir, check=False)
 
 

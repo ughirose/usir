@@ -4,14 +4,20 @@
   "private": true,
   "license": "MIT OR Apache-2.0",
   "description": "Universal Style Genome (USIR / Nishiki) Monorepo",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": ">=12 <13"
+  },
   "scripts": {
     "build": "pnpm -r run build",
     "test": "vitest run",
     "test:core": "pnpm --filter @nishiki/usir-core test",
     "test:mcp": "pnpm --filter @nishiki/usir-mcp test",
     "test:bridges": "pnpm --filter @nishiki/usir-bridges test",
-    "test:py": "cd python && uv run pytest",
-    "test:all": "pnpm test && pnpm run test:py"
+    "test:py": "cd python && uv run --locked pytest",
+    "test:all": "pnpm test && pnpm run test:py",
+    "diag:parity": "python scripts/parity_diag.py"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
