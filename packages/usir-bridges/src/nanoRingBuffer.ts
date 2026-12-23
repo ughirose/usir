@@ -59,7 +59,10 @@ export class NanoStyleRingBuffer {
    */
   constructor(bufferOrCapacity: ArrayBufferLike | number = 32) {
     if (typeof bufferOrCapacity === 'number') {
-      const cap = Math.max(2, bufferOrCapacity);
+      // Normalize: non-finite -> default 32; otherwise floor, minimum 2.
+      const cap = Number.isFinite(bufferOrCapacity)
+        ? Math.max(2, Math.floor(bufferOrCapacity))
+        : 32;
       const totalBytes = NANO_HEADER_BYTE_LENGTH + cap * NANO_FRAME_BYTE_LENGTH;
       // Default to SharedArrayBuffer if available, otherwise ArrayBuffer
       if (typeof SharedArrayBuffer !== 'undefined') {

@@ -316,5 +316,25 @@ describe('@nishiki/usir-bridges Comprehensive Test Suite (TASK-362 & Ecosystem)'
       expect(ring.isEmpty()).toBe(true);
       expect(ring.availableRead()).toBe(0);
     });
+
+    it('normalizes fractional capacity to an integer and round-trips without RangeError', () => {
+      const ring = new NanoStyleRingBuffer(2.5);
+      expect(Number.isInteger(ring.capacity)).toBe(true);
+      expect(ring.capacity).toBe(2);
+      for (let i = 0; i < 10; i++) {
+        const frame = new Uint8Array(128).fill(i + 1);
+        expect(() => ring.writeFrame(frame)).not.toThrow();
+        const out = ring.readFrame();
+        expect(out).not.toBeNull();
+        expect(out![0]).toBe(i + 1);
+      }
+    });
+
+    it('falls back to default capacity 32 for non-finite values and floors at 2', () => {
+      expect(new NanoStyleRingBuffer(NaN).capacity).toBe(32);
+      expect(new NanoStyleRingBuffer(Infinity).capacity).toBe(32);
+      expect(new NanoStyleRingBuffer(1).capacity).toBe(2);
+      expect(new NanoStyleRingBuffer(-5).capacity).toBe(2);
+    });
   });
 });
