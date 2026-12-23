@@ -15,6 +15,7 @@ Plane: `DEV-71` / ブランチ: `feat/parity-diag-v1` / GitHub Actions: 不使�
 - `.node-version`（新規）
 - `python/.python-version`（新規）
 - `package.json`（`packageManager`, `engines`, `test:py --locked`, `diag:parity`）
+- `pnpm-lock.yaml`（`packageManager: pnpm@12.8.1` に伴う pnpm 12 の `packageManagerDependencies` ロック追記）
 - `scripts/harness.py`（`uv run --locked pytest`）
 - `scripts/parity_diag.py`（新規: 1 発パリティ診断 CLI）
 - `python/tests/test_parity_diag.py`（新規: 単体テスト 4 件）
