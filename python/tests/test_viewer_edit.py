@@ -383,6 +383,8 @@ function boot(edDataObj, storage, fieldOverrides, fetchResp) {
     'ed-grid': { style: { display: '' } },
     'an-grid': { style: { display: 'none' } },
     'ed-del': { textContent: '削除' },
+    'dr-data': { textContent: JSON.stringify({ nScenes: 40, items: [], kindLabel: {}, relationLabel: {} }) },
+    'dr-item': { innerHTML: '' },
   };
   let reloaded = false;
   const document = {
