@@ -115,3 +115,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc_rebuild\rebuild_p
 ```
 
 > **注意**: pnpm v12 では `npm_config_store_dir` ではなく `pnpm_config_store_dir` / `pnpm_config_cache_dir` を使用する。リハーサル完了後は一時ディレクトリを削除する。
+
+### Phase 1 非破壊インストーラ実測（`winget download`・v3 追加）
+
+既存PCの導入済みツールを上書きせずに Phase 1 の実ネットワーク取得サイズ・所要時間を実測する場合は、`winget download` を一時ディレクトリへ向けて実行し、計測後に削除する：
+
+```powershell
+winget download --id OpenJS.NodeJS.24 --exact --source winget -d "$env:TEMP\winget_dl" --accept-package-agreements --accept-source-agreements
+```
+
+- Phase 0 の疎通チェックは `tcp://github.com:443` が失敗した場合に自動で `HEAD https://github.com`（システム/環境プロキシ経由）へフォールバックする。
+- Phase 1 は既存コマンドの有無だけでなく `manifest.json` のバージョン境界（`min_version` / `max_version_exclusive`）を検査し、範囲外であれば導入ステップへ進む。

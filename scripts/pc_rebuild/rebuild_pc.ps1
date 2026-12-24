@@ -70,6 +70,83 @@ function Test-TcpEndpoint {
     }
 }
 
+function Test-HttpsEndpoint {
+    param(
+        [string]$Url,
+        [int]$TimeoutMs = 5000
+    )
+    try {
+        [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
+        $req = [System.Net.HttpWebRequest]::Create($Url)
+        $req.Method = "HEAD"
+        $req.Timeout = $TimeoutMs
+        $req.ReadWriteTimeout = $TimeoutMs
+        $req.AllowAutoRedirect = $true
+        $resp = $req.GetResponse()
+        try {
+            return ([int]$resp.StatusCode -ge 200 -and [int]$resp.StatusCode -lt 500)
+        } finally {
+            $resp.Close()
+        }
+    } catch [System.Net.WebException] {
+        if ($null -ne $_.Exception.Response) {
+            $code = [int]$_.Exception.Response.StatusCode
+            $_.Exception.Response.Close()
+            return ($code -ge 200 -and $code -lt 500)
+        }
+        return $false
+    } catch {
+        return $false
+    }
+}
+
+function Parse-SemVer {
+    param([string]$Text)
+    if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
+    $m = [regex]::Match($Text, '(\d+)\.(\d+)(?:\.(\d+))?')
+    if (-not $m.Success) { return $null }
+    $major = [int]$m.Groups[1].Value
+    $minor = [int]$m.Groups[2].Value
+    $patch = if ($m.Groups[3].Success -and $m.Groups[3].Value -ne "") { [int]$m.Groups[3].Value } else { 0 }
+    return [System.Version]::new($major, $minor, $patch)
+}
+
+function Test-VersionBounds {
+    param(
+        [System.Version]$Actual,
+        [string]$MinVersion,
+        [string]$MaxVersionExclusive
+    )
+    if ($null -eq $Actual) { return $false }
+    if (-not [string]::IsNullOrWhiteSpace($MinVersion)) {
+        $minV = Parse-SemVer $MinVersion
+        if ($Actual -lt $minV) { return $false }
+    }
+    if (-not [string]::IsNullOrWhiteSpace($MaxVersionExclusive)) {
+        $maxV = Parse-SemVer $MaxVersionExclusive
+        if ($Actual -ge $maxV) { return $false }
+    }
+    return $true
+}
+
+function Get-ToolVersionLine {
+    param([string]$CommandName)
+    $cmd = Get-Command $CommandName -ErrorAction SilentlyContinue
+    if ($null -eq $cmd) { return $null }
+    try {
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            $out = & $CommandName --version 2>&1 | Select-Object -First 1
+            return [string]$out
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
+    } catch {
+        return $null
+    }
+}
+
 function Invoke-StepCommand {
     param(
         [string]$Label,
@@ -139,16 +216,22 @@ Run-Phase -PhaseId "phase0_preflight" -PhaseName "Preflight & Network Check" -Bu
         if (-not $SkipNetworkCheck) {
             $netSw = [System.Diagnostics.Stopwatch]::StartNew()
             $reachable = Test-TcpEndpoint -HostName "github.com" -Port 443 -TimeoutMs 5000
-            $netSw.Stop()
-            if (-not $reachable) {
-                throw "HTTPS connectivity check failed for github.com:443 (timeout 5000ms)."
+            if ($reachable) {
+                $netSw.Stop()
+                Write-Output ("  [OK] HTTPS tcp://github.com:443 reachable ({0:N2}s)" -f $netSw.Elapsed.TotalSeconds)
+            } else {
+                $httpsOk = Test-HttpsEndpoint -Url "https://github.com" -TimeoutMs 5000
+                $netSw.Stop()
+                if (-not $httpsOk) {
+                    throw "HTTPS connectivity check failed for github.com:443 and https://github.com (timeout 5000ms)."
+                }
+                Write-Output ("  [OK] HTTPS https://github.com reachable via HTTP/proxy fallback ({0:N2}s)" -f $netSw.Elapsed.TotalSeconds)
             }
-            Write-Output ("  [OK] HTTPS tcp://github.com:443 reachable ({0:N2}s)" -f $netSw.Elapsed.TotalSeconds)
         } else {
             Write-Output "  [SKIP] network check skipped (-SkipNetworkCheck)"
         }
     } else {
-        Write-Output "  [DRY-RUN] check: winget --version; tcp://github.com:443"
+        Write-Output "  [DRY-RUN] check: winget --version; tcp://github.com:443 (fallback https://github.com)"
     }
 }
 
@@ -162,8 +245,15 @@ Run-Phase -PhaseId "phase1_toolchain" -PhaseName "Core Toolchain Installation" -
             }
             $existing = Get-Command $pkg.command -ErrorAction SilentlyContinue
             if ($null -ne $existing) {
-                Write-Output ("  [OK] {0} already present ({1})" -f $pkg.command, $pkg.id)
-                continue
+                $verLine = Get-ToolVersionLine $pkg.command
+                $ver = Parse-SemVer $verLine
+                $verOk = ($null -ne $ver) -and (Test-VersionBounds -Actual $ver -MinVersion $pkg.min_version -MaxVersionExclusive $pkg.max_version_exclusive)
+                if ($verOk) {
+                    Write-Output ("  [OK] {0} {1} satisfies ({2})" -f $pkg.command, $ver.ToString(), $pkg.id)
+                    continue
+                }
+                $verText = if ($null -ne $ver) { $ver.ToString() } else { "unknown" }
+                Write-Output ("  [WARN] {0} {1} out of bounds for {2} (req >={3}) -> installing" -f $pkg.command, $verText, $pkg.id, $pkg.min_version)
             }
             $cmdText = "winget install --id $($pkg.id) --exact --source winget --accept-package-agreements --accept-source-agreements --silent"
             Invoke-StepCommand -Label "winget:$($pkg.id)" -DisplayCmd $cmdText -Action {
@@ -177,14 +267,23 @@ Run-Phase -PhaseId "phase1_toolchain" -PhaseName "Core Toolchain Installation" -
 
     # pnpm exact version
     $pnpmCmd = Get-Command pnpm -ErrorAction SilentlyContinue
-    if ($null -eq $pnpmCmd) {
+    $pnpmSatisfied = $false
+    if ($null -ne $pnpmCmd) {
+        $pnpmVer = Parse-SemVer (Get-ToolVersionLine "pnpm")
+        if (($null -ne $pnpmVer) -and (Test-VersionBounds -Actual $pnpmVer -MinVersion $manifest.pnpm.min_version -MaxVersionExclusive $manifest.pnpm.max_version_exclusive)) {
+            $pnpmSatisfied = $true
+            Write-Output ("  [OK] pnpm {0} satisfies ({1})" -f $pnpmVer.ToString(), $pnpmCmd.Source)
+        } else {
+            $pText = if ($null -ne $pnpmVer) { $pnpmVer.ToString() } else { "unknown" }
+            Write-Output ("  [WARN] pnpm {0} out of bounds (req >={1}, <{2}) -> installing pnpm@{3}" -f $pText, $manifest.pnpm.min_version, $manifest.pnpm.max_version_exclusive, $manifest.pnpm.exact_version)
+        }
+    }
+    if (-not $pnpmSatisfied) {
         $pnpmInstall = "npm install -g pnpm@$($manifest.pnpm.exact_version)"
         Invoke-StepCommand -Label "pnpm" -DisplayCmd $pnpmInstall -Action {
             & npm install -g ("pnpm@" + $manifest.pnpm.exact_version)
             if ($LASTEXITCODE -ne 0) { throw "npm install pnpm failed (exit $LASTEXITCODE)" }
         }
-    } else {
-        Write-Output ("  [OK] pnpm already present ({0})" -f $pnpmCmd.Source)
     }
 
     # git global config
