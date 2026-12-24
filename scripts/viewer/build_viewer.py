@@ -522,7 +522,7 @@ STATS = {}
 
 
 def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, editable: bool = False,
-          show_pov_candidates: bool = False, negative_ledger_path=None) -> str:
+          show_pov_candidates: bool = False, negative_ledger_path=None, state_ledger_path=None) -> str:
     """editable=True adds the 「編集」 tab (viewer_editor) for `viewer_cli.py serve`; the default output is unchanged.
 
     pov_contamination is dormant by default (D3, display only): its flags are not shown, and their count and refs are kept in
@@ -579,6 +579,19 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         neg_exclusions = _nl.load_exclusions(neg_path, work=work)
         if neg_exclusions.is_empty():
             neg_exclusions = None
+
+    state_stats = None
+    st_path = Path(state_ledger_path) if state_ledger_path is not None else (
+        (resolved_ledger.parent / "state_ledger.jsonl") if resolved_ledger is not None else (d / "state_ledger.jsonl")
+    )
+    if st_path.exists():
+        import state_ledger as _sl
+        st_sum = _sl.summarize_path(st_path, work=work)
+        if st_sum["total"] > 0:
+            state_stats = {k: st_sum[k] for k in (
+                "total", "active", "superseded", "by_kind", "by_action",
+                "causal_links", "negative_links", "tracked_targets",
+            )}
 
     # --- 物語構造
     # Per scene: the author-confirmed annotation of the ledger (sceneAnnotations) wins per part (present / moves); else the
@@ -967,6 +980,8 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         STATS[work]["scene_annotations"] = len(scene_ann)
     if neg_excluded_diag:
         STATS[work]["negative_excluded_diagnostics"] = len(neg_excluded_diag)
+    if state_stats is not None:
+        STATS[work]["state_ledger"] = state_stats
 
     css = """
 :root{color-scheme:light;--bg:#f6f4ef;--fg:#2b2620;--muted:#6c6358;--card:#fffdf8;--line:#dfd8cb;--line2:#e6dfd1;--row:#ece5d8;--quote:#fcfaf4;

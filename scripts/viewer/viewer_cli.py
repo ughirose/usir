@@ -25,6 +25,7 @@ If the default ledger (<data-root>/<work>/characters.yaml) does not exist, serve
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -33,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import urllib.parse
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -46,6 +48,7 @@ import dryrun_impact  # noqa: E402
 import ledger_edit  # noqa: E402
 import ledger_structure  # noqa: E402
 import negative_ledger  # noqa: E402
+import state_ledger  # noqa: E402
 
 sys.path.append(str(HERE.parent))
 from fetch_aozora import clean_aozora_text  # noqa: E402
@@ -69,10 +72,11 @@ class ViewerServer(HTTPServer):
     """Single-threaded on purpose: build_viewer.build() mutates module globals."""
 
     def __init__(self, port, work, ledger: Path, data_root=None, stale_scenes=5, show_pov_candidates=False,
-                 negative_ledger_path: Path | None = None):
+                 negative_ledger_path: Path | None = None, state_ledger_path: Path | None = None):
         self.work = work
         self.ledger = ledger
         self.negative_ledger_path = Path(negative_ledger_path).resolve() if negative_ledger_path else negative_ledger.default_ledger_path(ledger)
+        self.state_ledger_path = Path(state_ledger_path).resolve() if state_ledger_path else state_ledger.default_ledger_path(ledger)
         self.data_root = data_root
         self.stale_scenes = stale_scenes
         self.show_pov_candidates = show_pov_candidates
@@ -94,7 +98,8 @@ class ViewerServer(HTTPServer):
         return build_viewer.build(self.work, self.data_root, ledger_path=self.ledger,
                                   stale_scenes=self.stale_scenes, editable=True,
                                   show_pov_candidates=self.show_pov_candidates,
-                                  negative_ledger_path=self.negative_ledger_path)
+                                  negative_ledger_path=self.negative_ledger_path,
+                                  state_ledger_path=self.state_ledger_path)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -126,8 +131,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._host_ok():
             return self._send(403, b"forbidden", "text/plain; charset=utf-8")
-        path = self.path.split("?", 1)[0]
-        if path != "/":
+        parsed = urllib.parse.urlsplit(self.path)
+        if parsed.path == "/api/state-log":
+            params = urllib.parse.parse_qs(parsed.query)
+            try:
+                status, body = read_state_log(self.server, params)
+            except Exception as e:
+                return self._json(500, {"ok": False, "errors": [f"状態遷移台帳の読込に失敗しました: {e}"]})
+            return self._json(status, body)
+        if parsed.path != "/":
             return self._send(404, b"not found", "text/plain; charset=utf-8")
         try:
             page = self.server.render()
@@ -143,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if 0 < length <= MAX_BODY else b""  # read before any reply
         if not self._host_ok() or self.headers.get("Origin") is None:
             return self._json(403, {"ok": False, "errors": ["この要求は受け付けません（送信元が一致しません）"]})
-        if self.path not in ("/api/ops", "/api/dryrun", "/api/negative"):
+        if self.path not in ("/api/ops", "/api/dryrun", "/api/negative", "/api/state-log"):
             return self._json(404, {"ok": False, "errors": ["not found"]})
         if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
             return self._json(415, {"ok": False, "errors": ["Content-Type は application/json にしてください"]})
@@ -159,11 +171,20 @@ class Handler(BaseHTTPRequestHandler):
                 status, body = run_dryrun(self.server, req)
             elif self.path == "/api/negative":
                 status, body = append_negative(self.server, req)
+            elif self.path == "/api/state-log":
+                status, body = append_state_log(self.server, req)
             else:
                 ops = req.get("ops") if isinstance(req, dict) else None
-                status, body = apply_and_save(self.server, ops)
+                reason = str(req.get("reason") or "") if isinstance(req, dict) else ""
+                caused_by = req.get("caused_by") if isinstance(req, dict) and isinstance(req.get("caused_by"), list) else None
+                status, body = apply_and_save(self.server, ops, reason=reason, caused_by=caused_by)
         except Exception as e:  # 台帳ファイルの不正など。保存前の例外なので台帳は元のまま
-            what = "試算" if self.path == "/api/dryrun" else ("負の知識台帳への追記" if self.path == "/api/negative" else "保存")
+            what_map = {
+                "/api/dryrun": "試算",
+                "/api/negative": "負の知識台帳への追記",
+                "/api/state-log": "状態遷移台帳への追記",
+            }
+            what = what_map.get(self.path, "保存")
             return self._json(500, {"ok": False, "errors": [
                 f"台帳ファイルを読めないか、内容が不正なため{what}できませんでした（台帳は変更していません）: {e}"]})
         self._json(status, body)
@@ -192,8 +213,74 @@ def append_negative(server: ViewerServer, req) -> tuple[int, dict]:
     return 200, {"ok": True, "entry": entry, "errors": []}
 
 
-def apply_and_save(server: ViewerServer, ops) -> tuple[int, dict]:
+def read_state_log(server: ViewerServer, params: dict[str, list[str]]) -> tuple[int, dict]:
+    """Read-only query over the work's state_ledger.jsonl (summary + timeline, or causal trace)."""
+    try:
+        entries = state_ledger.load_entries(server.state_ledger_path, verify=True)
+    except state_ledger.StateLedgerIntegrityError as e:
+        return 500, {"ok": False, "errors": [str(e)]}
+    trace_id = (params.get("trace") or [None])[0]
+    if trace_id:
+        direction = (params.get("direction") or ["both"])[0]
+        try:
+            traced = state_ledger.trace_causality(entries, trace_id, direction=direction)
+        except state_ledger.StateLedgerValidationError as e:
+            return 400, {"ok": False, "errors": [str(e)]}
+        return 200, {"ok": True, "trace": traced, "errors": []}
+    target_id = (params.get("target_id") or [None])[0]
+    kind = (params.get("kind") or [None])[0]
+    action = (params.get("action") or [None])[0]
+    include_sup = ((params.get("include_superseded") or ["0"])[0] in ("1", "true", "True"))
+    raw_limit = (params.get("limit") or ["50"])[0]
+    try:
+        limit = max(1, min(200, int(raw_limit)))
+    except ValueError:
+        return 400, {"ok": False, "errors": ["limit は整数にしてください"]}
+    summary = state_ledger.summarize_ledger(entries, work=server.work)
+    timeline = state_ledger.reconstruct_timeline(
+        entries,
+        work=server.work,
+        target_id=target_id,
+        kind=kind,
+        action=action,
+        include_superseded=include_sup,
+        limit=limit,
+    )
+    return 200, {"ok": True, "summary": summary, "entries": timeline, "errors": []}
+
+
+def append_state_log(server: ViewerServer, req) -> tuple[int, dict]:
+    """Append one validated transition / writing_log / supersede record to the work's state_ledger.jsonl."""
+    if not isinstance(req, dict):
+        return 400, {"ok": False, "errors": ["JSON はオブジェクトにしてください"]}
+    try:
+        entry = state_ledger.append_entry(
+            server.state_ledger_path,
+            work=req.get("work") if req.get("work") is not None else server.work,
+            kind=str(req.get("kind") or "writing_log"),
+            action=str(req.get("action") or "revise"),
+            target_type=str(req.get("target_type") or "manuscript"),
+            target_id=str(req.get("target_id") or server.work),
+            target_label=str(req.get("target_label") or ""),
+            from_state=req.get("from_state"),
+            to_state=req.get("to_state"),
+            reason=req.get("reason") or "",
+            trigger=str(req.get("trigger") or "author_decision"),
+            caused_by=req.get("caused_by"),
+            negative_entry_ids=req.get("negative_entry_ids"),
+            writing=req.get("writing"),
+            changes=req.get("changes"),
+            source=str(req.get("source") or "api"),
+            supersedes_id=req.get("supersedes_id"),
+        )
+    except (state_ledger.StateLedgerValidationError, state_ledger.StateLedgerIntegrityError) as e:
+        return 400, {"ok": False, "errors": [str(e)]}
+    return 200, {"ok": True, "entry": entry, "errors": []}
+
+
+def apply_and_save(server: ViewerServer, ops, *, reason: str = "", caused_by: list[str] | None = None) -> tuple[int, dict]:
     doc = ledger_edit.load_ledger_doc(server.ledger)
+    before_data = copy.deepcopy(doc.data)
     res = ledger_edit.apply_ops(doc, ops, server.n_scenes)
     if not res["ok"]:
         return 400, {"ok": False, "errors": res["errors"], "cautions": res["warnings"]}
@@ -204,14 +291,15 @@ def apply_and_save(server: ViewerServer, ops) -> tuple[int, dict]:
         shutil.copy2(bak, server.ledger)
         return 500, {"ok": False, "errors": [f"保存後の再生成に失敗したため元に戻しました: {e}"]}
     neg_added = []
+    neg_by_target: dict[str, list[str]] = {}
     for op in ops or []:
         if not isinstance(op, dict) or op.get("op") != "upsert":
             continue
         fields = op.get("fields") or {}
         if not isinstance(fields, dict) or fields.get("status") != "rejected":
             continue
-        reason = (op.get("rejectionReason") or fields.get("rejectionReason") or "").strip()
-        if not reason:
+        rej_reason = (op.get("rejectionReason") or fields.get("rejectionReason") or "").strip()
+        if not rej_reason:
             continue
         kind_map = {"character": "character", "entry": "entry", "foreshadowing": "foreshadowing"}
         tt = kind_map.get(op.get("kind"))
@@ -223,18 +311,37 @@ def apply_and_save(server: ViewerServer, ops) -> tuple[int, dict]:
                     kind="rejection",
                     target_type=tt,
                     reason_code=str(op.get("reasonCode") or fields.get("reasonCode") or "other"),
-                    reason=reason,
+                    reason=rej_reason,
                     match={"term": str(term), "aliases": fields.get("aliases") or [], "id": op.get("id")},
                     work=server.work,
                     scope="work",
                     source="viewer_ops",
                 )
                 neg_added.append(entry["id"])
+                if op.get("id"):
+                    neg_by_target.setdefault(str(op["id"]), []).append(entry["id"])
             except (negative_ledger.LedgerValidationError, negative_ledger.LedgerIntegrityError):
                 pass
+    state_added: list[str] = []
+    try:
+        st_entries = state_ledger.record_ops_transitions(
+            server.state_ledger_path,
+            work=server.work,
+            before_doc=before_data,
+            after_doc=doc.data,
+            ops=ops,
+            negative_by_target=neg_by_target,
+            caused_by=caused_by,
+            reason=reason,
+        )
+        state_added = [e["id"] for e in st_entries]
+    except (state_ledger.StateLedgerValidationError, state_ledger.StateLedgerIntegrityError):
+        pass
     out = {"ok": True, "errors": [], "cautions": res["warnings"]}
     if neg_added:
         out["negativeEntries"] = neg_added
+    if state_added:
+        out["stateEntries"] = state_added
     return 200, out
 
 
@@ -293,7 +400,8 @@ EMPTY_LEDGER = "# 作家登録の設定台帳（viewer_cli.py serve が空の台
 
 
 def make_server(work: str, ledger, data_root=None, port: int = 0, stale_scenes: int = 5,
-                show_pov_candidates: bool = False, negative_ledger_path=None) -> ViewerServer:
+                show_pov_candidates: bool = False, negative_ledger_path=None,
+                state_ledger_path=None) -> ViewerServer:
     """A work with no ledger at the default path (<data-root>/<work>/characters.yaml) starts with an empty ledger file there,
     so a new work can be edited from the page. An existing file is never overwritten; a missing --ledger path is an error."""
     path = resolve_ledger(work, data_root, ledger)
@@ -305,7 +413,8 @@ def make_server(work: str, ledger, data_root=None, port: int = 0, stale_scenes: 
             raise FileNotFoundError(f"作品データ（diagnose.json）が見つかりません: {path.parent}")
         path.write_text(EMPTY_LEDGER, encoding="utf-8", newline="\n")
         created = True
-    srv = ViewerServer(port, work, path, data_root, stale_scenes, show_pov_candidates, negative_ledger_path=negative_ledger_path)
+    srv = ViewerServer(port, work, path, data_root, stale_scenes, show_pov_candidates,
+                       negative_ledger_path=negative_ledger_path, state_ledger_path=state_ledger_path)
     srv.created_ledger = created
     return srv
 
@@ -494,7 +603,8 @@ def cmd_build(a) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(build_viewer.build(a.work, a.data_root, ledger_path=a.ledger, stale_scenes=a.stale_scenes,
                                       show_pov_candidates=a.show_pov_candidates,
-                                      negative_ledger_path=getattr(a, "negative_ledger", None)), encoding="utf-8")
+                                      negative_ledger_path=getattr(a, "negative_ledger", None),
+                                      state_ledger_path=getattr(a, "state_ledger", None)), encoding="utf-8")
     print(json.dumps(build_viewer.STATS[a.work], ensure_ascii=False))
     print("wrote", out, out.stat().st_size, "bytes")
     return 0
@@ -534,7 +644,8 @@ def cmd_suggest(a) -> int:
 def cmd_serve(a) -> int:
     try:
         srv = make_server(a.work, a.ledger, a.data_root, a.port, a.stale_scenes, a.show_pov_candidates,
-                          negative_ledger_path=getattr(a, "negative_ledger", None))
+                          negative_ledger_path=getattr(a, "negative_ledger", None),
+                          state_ledger_path=getattr(a, "state_ledger", None))
     except FileNotFoundError as e:
         print(f"起動できません: {e}", file=sys.stderr, flush=True)
         return 2
@@ -567,6 +678,7 @@ def main(argv=None) -> int:
     common.add_argument("work", help="work id, e.g. 000148_000751")
     common.add_argument("--ledger", default=None, help="author ledger YAML (default: <data-root>/<work>/characters.yaml)")
     common.add_argument("--negative-ledger", default=None, help="append-only negative knowledge JSONL (default: sibling negative_ledger.jsonl)")
+    common.add_argument("--state-ledger", default=None, help="append-only state transition & writing log JSONL (default: sibling state_ledger.jsonl)")
     common.add_argument("--data-root", default=None)
     common.add_argument("--stale-scenes", type=int, default=5)
     common.add_argument("--show-pov-candidates", action="store_true", help="list the dormant pov_contamination flags as candidates")
