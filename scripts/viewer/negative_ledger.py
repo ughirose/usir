@@ -775,6 +775,12 @@ def _cmd_check_edit(a: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     ap = argparse.ArgumentParser(description="USIR Negative Knowledge Ledger (append-only JSONL)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
