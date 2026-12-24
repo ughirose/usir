@@ -70,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File scripts\pc_rebuild\verify_pc_env.ps1 -R
 | 2026-12-31 | Jules セッション退避 | DEV-3 |
 | 2027-01-02 | CI 最小限復旧 | DEV-93 |
 
-- `HALT-usir.md` が現存（理由 `ci-red:CI`）。Relay の usir 自動実行は停止中。
+- `HALT-usir.md` は 2026-12-24 に解除済み（12-25 確認）。usir は `ci: false` で main の CI は未監視、解除後の実タスク完走は未検証（relay `docs/reports/2026-12-24_usir_halt_v1.md`）。
 - 週上限は完全ではない。予定時間を短く申告して延びると300分を超え得る。`status` に `CORRUPTED_LEDGER_LINES` が出たら、台帳の壊れた行を確認する（その行は集計に入らない）。
 
 ## 詳細
