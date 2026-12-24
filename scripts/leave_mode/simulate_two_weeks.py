@@ -42,11 +42,11 @@ class Ledger:
     def __init__(self, path: Path) -> None:
         self.path = path
 
-    def cli(self, *args: str) -> tuple[int, dict[str, Any], str]:
+    def cli(self, *args: str, as_json: bool = True) -> tuple[int, dict[str, Any], str]:
         proc = subprocess.run(
             # -S: エンジンは標準ライブラリのみ。site の読み込み (環境により約3秒) を省く
             [sys.executable, "-S", str(CLI_PATH), "--config", str(CONFIG_PATH),
-             "--ledger", str(self.path), "--json", *args],
+             "--ledger", str(self.path), *(["--json"] if as_json else []), *args],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
         )
         try:
@@ -276,6 +276,25 @@ def s8_truncated(ld: Ledger, c: Checks) -> None:
     c.eq("S8-4", "途中で切れた行の後の記録が失われない", 50.0, total)
 
 
+def s9_human_output(ld: Ledger, c: Checks) -> None:
+    """--json なし (人が手で打つ形)。[終了コード, 例外終了したか] を見る。"""
+    def human(*args: str) -> list[Any]:
+        rc, _, err = ld.cli(*args, as_json=False)
+        return [rc, "Traceback" in err]
+
+    ld.init(t("2027-01-04", "08:00"))
+    at = t("2027-01-04", "21:00")
+    c.eq("S9-1", "--json なしの session start が正常終了", [0, False],
+         human("session", "start", "--task-id", "WRITE", "--estimated-minutes", "30", "--now", at))
+    c.eq("S9-2", "--json なしの wip move の拒否が理由を表示", [1, False],
+         human("wip", "move", "--task-id", "WRITE", "--status", "waiting", "--now", at))
+    c.eq("S9-3", "--json なしの session stop が正常終了", [0, False], human("session", "stop", "--now", plus(at, 30)))
+    c.eq("S9-4", "--json なしの wip add が正常終了", [0, False],
+         human("wip", "add", "--task-id", "PR-A", "--title", "A", "--status", "waiting", "--now", plus(at, 31)))
+    c.eq("S9-5", "--json なしの status と report が正常終了", [[0, False], [0, False]],
+         [human("status", "--now", plus(at, 32)), human("report", "--weeks", "2", "--now", plus(at, 32))])
+
+
 SCENARIOS: list[tuple[str, Callable[[Ledger, Checks], None]]] = [
     ("S1 標準の2週間", s1_standard),
     ("S2 需要過多", s2_overdemand),
@@ -290,6 +309,7 @@ SCENARIOS: list[tuple[str, Callable[[Ledger, Checks], None]]] = [
     ("S8 必須キー欠落", _corruption("S8-2", "必須キー欠落", b'{"type":"session_stopped"}\n')),
     ("S8 不正な UTF-8", _corruption("S8-3", "不正な UTF-8", b"\xff\xfe\x00bad\n")),
     ("S8 途中で切れた行", s8_truncated),
+    ("S9 人が手で打つ形", s9_human_output),
 ]
 
 

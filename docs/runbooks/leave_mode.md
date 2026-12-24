@@ -65,7 +65,7 @@ python scripts/leave_mode/leave_mode.py report --weeks 2 --json
 ```powershell
 python scripts/leave_mode/simulate_two_weeks.py
 ```
-一時台帳だけを使う。終了コードは全件 PASS で `0`、GAP か ERROR があれば `1`。2026-12-24 時点は PASS 22 / GAP 8 で、`1` が正常な現状値。GAP の一覧は `docs/reports/2026-12-24_leave_sim_v1.md` §3。
+一時台帳だけを使う。終了コードは全件 PASS で `0`、GAP か ERROR があれば `1`。2026-12-24 時点は PASS 24 / GAP 11 で、`1` が正常な現状値。GAP の一覧は `docs/reports/2026-12-24_leave_sim_v1.md` §3。
 
 ### 実地の2週間（手動）
 **開始前**
@@ -75,6 +75,8 @@ python scripts/leave_mode/simulate_two_weeks.py
 $ledger = "$env:USERPROFILE\leave_mode\ledger.jsonl"
 python -S scripts/leave_mode/leave_mode.py --ledger $ledger init --mode leave
 ```
+**`session start`、`wip add`、`wip move` には `--json` を付ける**（`leave_mode.py --ledger $ledger --json session start …`）。付けないと、台帳に記録した後の画面表示で例外終了する。例外が出たら再実行せず、`status` で記録の有無を確かめる。§2 の例も同じ。
+
 `-S` は起動時間の短縮用（この PC では1回約2.9秒の起動待ちがなくなる）。
 
 **毎回**

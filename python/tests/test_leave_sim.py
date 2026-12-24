@@ -26,6 +26,9 @@ KNOWN_GAPS = {
     "S7-7": 0,                  # 緊急解除が週別集計に出ない
     "S8-2": [1, None, None],    # 必須キー欠落で CLI が異常終了する
     "S8-3": [2, None, None],    # 不正な UTF-8 で CLI が異常終了する
+    "S9-1": [1, True],          # --json なしの session start が記録後に例外終了する
+    "S9-2": [1, True],          # --json なしの拒否表示が例外になる
+    "S9-4": [1, True],          # --json なしの wip add が記録後に例外終了する
     "S8-4": 30.0,               # 途中で切れた行に次の記録がつながり失われる
 }
 
@@ -46,7 +49,7 @@ def outcome() -> dict[str, Any]:
 
 def test_all_scenarios_complete(outcome: dict[str, Any]) -> None:
     assert [r for r in outcome["checks"] if r["status"] == "ERROR"] == []
-    assert len(outcome["checks"]) == 30
+    assert len(outcome["checks"]) == 35
 
 
 def test_only_known_gaps_differ_from_spec(outcome: dict[str, Any]) -> None:
