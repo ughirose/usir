@@ -235,7 +235,19 @@ def _clean_changes(changes: dict[str, Any] | None) -> dict[str, Any]:
     return out
 
 
+def _clip(val: Any, max_len: int) -> str:
+    """Fit free text from the viewer into a record field, so that a long name or reason never drops the record."""
+    s = CTRL_RE.sub(" ", str(val)).strip()
+    return s if len(s) <= max_len else s[: max_len - 1] + "…"
+
+
 # ------------------------------------------------------------------ verification & loading
+
+def _jsonl_lines(text: str) -> list[str]:
+    """Split on LF only: str.splitlines() also breaks on U+0085 etc., which are legal inside a JSON string."""
+    lines = text.split("\n")
+    return lines[:-1] if lines[-1] == "" else lines
+
 
 def verify_ledger(path: Path) -> dict[str, Any]:
     """Verify append-only JSONL integrity: JSON syntax, seq, hash chain, and internal causal refs."""
@@ -260,7 +272,7 @@ def verify_ledger(path: Path) -> dict[str, Any]:
     count = 0
 
     raw_text = path.read_text(encoding="utf-8")
-    for line_no, raw in enumerate(raw_text.splitlines(), 1):
+    for line_no, raw in enumerate(_jsonl_lines(raw_text), 1):
         if not raw.strip():
             errors.append(f"line {line_no}: empty line is not allowed in append-only JSONL")
             continue
@@ -336,7 +348,7 @@ def load_entries(path: Path, *, verify: bool = True) -> list[dict[str, Any]]:
         if not res["ok"]:
             raise StateLedgerIntegrityError("; ".join(res["errors"][:5]))
     entries: list[dict[str, Any]] = []
-    for raw in path.read_text(encoding="utf-8").splitlines():
+    for raw in _jsonl_lines(path.read_text(encoding="utf-8")):
         if raw.strip():
             entries.append(json.loads(raw))
     return entries
@@ -743,11 +755,11 @@ def record_ops_transitions(
         if not isinstance(op, dict):
             continue
         kind_raw = op.get("kind")
-        if kind_raw == "sceneAnnotation":
-            sc = op.get("scene")
-            if not isinstance(sc, int) or isinstance(sc, bool):
+        if kind_raw == "scene":  # ledger_edit._op_scene: the 1-based scene number is in `id`
+            try:
+                key = ("scene_annotation", f"scene:{int(op.get('id'))}")
+            except (TypeError, ValueError):
                 continue
-            key = ("scene_annotation", f"scene:{sc}")
         elif kind_raw in ("character", "entry", "foreshadowing"):
             oid = op.get("id")
             if not oid:
@@ -769,7 +781,7 @@ def record_ops_transitions(
         action, from_state, to_state = _classify_status_action(before_obj, after_obj, tt)
         diff = _diff_fields(before_obj, after_obj)
         label_src = after_obj or before_obj or {}
-        label = str(label_src.get("name") or label_src.get("label") or tid)
+        label = _clip(label_src.get("name") or label_src.get("label") or tid, LABEL_MAX)
 
         op_reason = (
             op.get("reason")
@@ -796,7 +808,7 @@ def record_ops_transitions(
             target_label=label,
             from_state=from_state,
             to_state=to_state,
-            reason=str(op_reason).strip(),
+            reason=_clip(op_reason, REASON_MAX),
             trigger="viewer_ops",
             caused_by=op_caused,
             negative_entry_ids=neg_refs,
@@ -814,7 +826,7 @@ def record_ops_transitions(
         after_obj = after_idx[key]
         action, from_state, to_state = _classify_status_action(None, after_obj, tt)
         diff = _diff_fields(None, after_obj)
-        label = str(after_obj.get("name") or after_obj.get("label") or tid)
+        label = _clip(after_obj.get("name") or after_obj.get("label") or tid, LABEL_MAX)
         entry = append_entry(
             path,
             work=work,
@@ -825,7 +837,7 @@ def record_ops_transitions(
             target_label=label,
             from_state=from_state,
             to_state=to_state,
-            reason=str(reason).strip(),
+            reason=_clip(reason, REASON_MAX),
             trigger="viewer_ops",
             caused_by=list(base_caused),
             negative_entry_ids=list(neg_map.get(tid) or []),
