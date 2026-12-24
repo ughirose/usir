@@ -194,3 +194,4 @@
 - 2026-12-16 段C main 合流: docs/stage-c-positive-control（9bb6b40）を main へマージ（衝突は本ファイル末尾の1か所のみ、両行を残した）。測定値・結論の変更なし。レポート docs/reports/2026-12-16_stage_c_merge_v1.md
 - 2026-12-16 relay T-20261214-011 取込: presalesShowcase の差分トークン化の空白クラスを \s に統一（TS・Python、U+3000・U+00A0 の回帰テスト付き）を main へマージ。検証は USIR_SKIP_LATENCY=1 と data/ 依存6ファイル除外で TS 435 passed、Python 1291 passed。Ollama 依存の失敗は再現せず（11434 待ち受け無し）。TS/Python の \s 対象文字差は未対処。レポート docs/reports/2026-12-16_relay_t011_merge_v1.md
 - 2026-12-20 relay T-20261217-001（編集タブで開くが場面注釈モードで非表示フォームを開く）と T-20261217-009（clean_aozora_text の本文欠落）を手動で取込（元 a43c6a1・093bcf5）。ローカルで pnpm test 436 件、pytest 1297 passed / 28 skipped。Actions 不使用。relay の相手レビューは未実施。
+- 2026-12-24 育休モード2週間模擬の自動確認（DEV-103）: `scripts/leave_mode/simulate_two_weeks.py` を追加。PASS 24 / GAP 11 / ERROR 0。GAP は `leave_mode.py` の不備で未修正。実地の2週間は未実施（推奨 2027-01-04〜17）。レポート docs/reports/2026-12-24_leave_sim_v1.md、手順 docs/runbooks/leave_mode.md §3
