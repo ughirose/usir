@@ -61,6 +61,40 @@ python scripts/leave_mode/leave_mode.py session start --task-id INC-001 --title 
 python scripts/leave_mode/leave_mode.py report --weeks 2 --json
 ```
 
+### 自動確認（実地の前・エンジン変更後）
+```powershell
+python scripts/leave_mode/simulate_two_weeks.py
+```
+一時台帳だけを使う。終了コードは全件 PASS で `0`、GAP か ERROR があれば `1`。2026-12-24 時点は PASS 22 / GAP 8 で、`1` が正常な現状値。GAP の一覧は `docs/reports/2026-12-24_leave_sim_v1.md` §3。
+
+### 実地の2週間（手動）
+**開始前**
+1. ツールの入った `main` のチェックアウトを1つ決め、2週間はそこから実行する。
+2. 台帳は絶対パスで指定する。既定値は実行フォルダからの相対パスのため、場所が変わると別の台帳になる。
+```powershell
+$ledger = "$env:USERPROFILE\leave_mode\ledger.jsonl"
+python -S scripts/leave_mode/leave_mode.py --ledger $ledger init --mode leave
+```
+`-S` は起動時間の短縮用（この PC では1回約2.9秒の起動待ちがなくなる）。
+
+**毎回**
+1. 開始: `session start --task-id <ID> --estimated-minutes <分>`。予定時間は省略しない（省略すると残り時間を超えても開始できる）。
+2. 終了: `session stop`。
+3. 忘れた分は `log --minutes <分> --at <終了時刻> --allow-post-facto --note "記録漏れ"` で足す。
+
+**毎週日曜の夜**: `report --weeks 2 --json` を保存し、記録漏れの回数、中断の回数、負担の自己評価（1〜5）を DEV-103 にコメントする。緊急解除の回数は台帳の `override_reason` を見て手で数える（集計値は正しくない）。
+
+**合格基準**
+| 項目 | 基準 |
+|---|---|
+| 週の合計 | 2週とも300分以下（`total_minutes` の値で判定する） |
+| 緊急解除 | 2週で1回以下、理由の記載あり |
+| 記録漏れ | 全セッションの20%以下 |
+| 台帳 | `corrupted_ledger_lines` が0 |
+| 負担 | 自己評価が2週とも3以下（1=軽い、5=続けられない） |
+
+**中止条件**: 週300分を超えた、台帳が読めない（コマンドがエラーで終わる）、負担が5になった、のいずれか。中止した時点の台帳を残し、理由を DEV-103 に書く。
+
 ## 4. ローカルフック / Relay 連携時の終了コード規約
 `leave_mode.py check` は機械連携用に以下の終了コードを返す:
 - `0`: 許可（`allow`、または `--strict-soft` 未指定時の `warn`、または `--force-reason` 付き `override`）
