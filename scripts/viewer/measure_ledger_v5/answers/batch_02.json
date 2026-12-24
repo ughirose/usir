@@ -1,0 +1,8 @@
+{"batch": "batch_02", "answers": [
+ {"id": "I081", "verdict": "not_real", "confidence": 2, "reason": "圭さんとの二人の会話で碌さんも対話の当事者と読める。同席を妨げる記述はなく自然。", "evidence": "「飲んでもいい」と圭さんは泰然たる返事をした。"},
+ {"id": "I062", "verdict": "not_real", "confidence": 3, "reason": "二人の掛け合いが続き、圭さんは対話相手として居ると自然に読める。", "evidence": "と碌さんは大恐悦である"},
+ {"id": "I091", "verdict": "not_real", "confidence": 2, "reason": "到着、下車、広場、河原への移動が順に描かれ、幻想描写として繋がりに矛盾はない。", "evidence": "そして間もなく、あの汽車から見えたきれいな河原に来ました"},
+ {"id": "I095", "verdict": "not_real", "confidence": 3, "reason": "信一が仙吉を責め、私が傍で見る構図で一貫し、場所や人物や視点の食い違いはない。", "evidence": "信一と一緒に徒らをする気にはなれなかった"},
+ {"id": "I069", "verdict": "not_real", "confidence": 2, "reason": "碌さんと相手の二人の会話で、相手は圭さんと読める。背中流しの話も続き自然。", "evidence": "「痩せたろう」と碌さんが気の毒な事を聞く。"},
+ {"id": "I032", "verdict": "not_real", "confidence": 3, "reason": "圭さんは戻って碌さんと合流し、二人で歩く途中も雨。雨風の中に立つのは整合する。", "evidence": "圭さんは坊主頭を振り立てながら、薄の中を泳いでくる"}
+]}

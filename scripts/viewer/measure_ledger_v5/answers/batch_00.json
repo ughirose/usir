@@ -1,0 +1,8 @@
+{"batch": "batch_00", "answers": [
+ {"id": "I044", "verdict": "not_real", "confidence": 3, "reason": "動きと身体描写を重ねた切迫感とユーモアのある語りで、冷静すぎる温度差は感じない。", "evidence": "一生懸命に、傘の柄にかじりついている"},
+ {"id": "I093", "verdict": "not_real", "confidence": 2, "reason": "路の折れ、噴火口の位置変化、二人の会話は一貫し、場所や視点の食い違いは見当たらない。", "evidence": "あの煙りが前に見えたんだが、もうずっと、後ろになってしまった"},
+ {"id": "I060", "verdict": "not_real", "confidence": 2, "reason": "二人で食事中の会話が続き、碌さんの台詞があっても不自然ではない。抜粋に矛盾はない。", "evidence": "君ビールを飲むか"},
+ {"id": "I029", "verdict": "not_real", "confidence": 3, "reason": "直前で温泉に入ると決めて庭へ降り、次の章で湯槽にいるのは自然な移動。", "evidence": "ちょいと夕飯前に温泉に這入ろう"},
+ {"id": "I085", "verdict": "not_real", "confidence": 2, "reason": "碌さんの相手が自分の生家を語っており、話者が圭さんでも会話は自然につながる。", "evidence": "僕は豆腐屋の子だよ"},
+ {"id": "I036", "verdict": "not_real", "confidence": 3, "reason": "台所で返事をした宿の者が部屋に呼ばれて来ており、同じ宿内で矛盾はない。", "evidence": "御早う……御呼びになりましたか"}
+]}

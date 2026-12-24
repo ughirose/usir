@@ -1,0 +1,24 @@
+{
+ "ledger_count": 147,
+ "ledger_head_sha256": "fecd5158c4f45837c78dbf60c33defc339a6bb9eb0695222a5916afb1a276a85",
+ "total": 102,
+ "excluded": 42,
+ "excluded_unpinned": 42,
+ "kept": 60,
+ "changed_input_rejudge": [],
+ "batches": 10,
+ "files": {
+  "items.json": "580b674af87e738f112a18e706145d5648350a09c2cc26c45a4eea4abf4ca0c2",
+  "excluded.json": "f4056b2dfe52e037d8673a0765feac3d3646dee33434857e9bfb7effad821c88",
+  "batches/batch_00.json": "ba828b6399a6f27120dd80e7e499b1556f66f401aff267c9c79cce8f6c3a3875",
+  "batches/batch_01.json": "f6b3f4f530f2f5585acec7694112b4156b318a2f402c56fc37e83b1526b3a42f",
+  "batches/batch_02.json": "5e72bc15add8fee20e97f21744d6f527db1513a1658be5e9d4ea6d34d59ff208",
+  "batches/batch_03.json": "7558ba8ab863fbc6c7a0449e81fc4f8adbce5fbce3e1d2a564c461963401f055",
+  "batches/batch_04.json": "18017b278532355a1cc6438ea3855c977211f9c8b9c6db608d584f0dfa5b469e",
+  "batches/batch_05.json": "31a5a73c41ccfba2c1c65347b5172c06ad31b3927f9d90a7f2cc82c8192dca94",
+  "batches/batch_06.json": "7b7d83a76fa0f315e92cc24f194f6021b089fcc6e7b745861258ee7e0100d7fe",
+  "batches/batch_07.json": "0d658e676f29a7ff5124ff90186125cc314bf179b926f7e8f4f404757bb2696b",
+  "batches/batch_08.json": "50663fd985d549f81b2f1b42c37906a6f9f97f4fba756ab87f4e27381953c663",
+  "batches/batch_09.json": "8d14853aa07182652b2147e8bcb2d259f0808621628fc91c023f7f5ef6ddf9fd"
+ }
+}

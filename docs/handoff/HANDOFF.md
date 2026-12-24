@@ -218,3 +218,12 @@
 ## 2026-12-25 NordVPN切断調査 結果回収・残件修正 v2（DEV-126 / DEV-112）
 - v1（`docs/reports/2026-12-24_nordvpn_remote_v1.md`）の未コミット・Drive 未アップロードを解消し、読取専用の検証スクリプト `scripts/nordvpn/verify_nordvpn_remote.py`（UTF-8 バイト上限 `--max-bytes`・トークンマスク付き）と回帰テスト 17 件（`python/tests/test_nordvpn_remote.py`、17 passed）を追加。
 - 24 時間以内の `claude-code` 自動更新（`2.1.355` → `2.1.358`）を実測確認し、案A（`VpnEnabledForApps`）の必要性を実証。実機監査は現行 `FAIL`（1,489 bytes、GUI 切替前）。残り: ユーザーによる NordVPN GUI の案A 切替と VPN 接続下 5〜10 分の連続稼働確認（`DEV-112` オープン維持）。レポート docs/reports/2026-12-25_nordvpn_remote_v2.md
+
+## 2026-12-25 健全性監査 残存の最終確認 v4（DEV-106）
+- v1 の 24 件を再確認し、解消 22、統合して終了 1、残存 1。残存は CP932 での失敗 2 テスト（`test_cli_title_option`、`test_cli_end_to_end_and_stress_100`。`PYTHONUTF8=1` では成功）。v2・v3 の残作業表から漏れていた。修正はしていない。
+- 未検証: 全テスト、E2E、8080 の画面操作。
+- 残り: DEV-3（期限 12/31）、CP932 の修正、DEV-93、DEV-103、孤立フォルダ `C:\dev\worldcraft-headless-audit-v2`。レポート docs/reports/2026-12-25_health_audit_v4.md
+
+## 2026-12-25 負の知識台帳 v5（DEV-133）
+- 裏づけのなかった棄却46件（`000148_000751`）を現行の抜粋で盲検再判定し、46件とも `not_real`。旧記録を撤回し、ハッシュ付きで追記した。実台帳は193件（有効101、撤回済み46、撤回の記録46）。証跡は `scripts/viewer/measure_ledger_v5/`。
+- 限界: 判定者は Sonnet のみ。対照を含む60件すべてが `not_real` で、陽性対照は使っていない。残り: 旧形式42件（v6）、`unclear` の I070。レポート docs/reports/2026-12-25_negative_ledger_v5.md
