@@ -48,6 +48,7 @@ def test_real_replay_records_every_direct_edit(result):
     assert a["missing_direct"] == {} and a["wrong_action"] == []
     assert a["extra"] == a["duplicate"] == 0
     assert a["negative_added"] == a["negative_linked"] == 1
+    assert a["expected_cascade"] == a["correct_cascade"] == 10 and a["opaque_change_records"] == 0
 
 
 @needs_data
@@ -59,7 +60,8 @@ def test_real_revision_pairs_and_causality(result):
     assert c["trace_full_match"] == c["entries"] and c["trace_cross_work"] == 0
     assert c["supersede_restored"] == c["supersede_cases"] == 20
     d = r["phase_d"]
-    assert d["ok"] and d["prefix_unchanged"]
+    assert c["latest_state_match"] == c["latest_state_total"] == c["targets_without_work_filter"]
+    assert d["ok"] and d["prefix_unchanged"] and d["whole_tail_removed_detected"]
     assert d["edit_detected"] == d["drop_detected"] == d["swap_detected"] == d["tamper_trials"]
 
 

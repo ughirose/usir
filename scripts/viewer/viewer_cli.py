@@ -222,8 +222,11 @@ def read_state_log(server: ViewerServer, params: dict[str, list[str]]) -> tuple[
     trace_id = (params.get("trace") or [None])[0]
     if trace_id:
         direction = (params.get("direction") or ["both"])[0]
+        raw_depth = (params.get("max_depth") or [str(state_ledger.DEFAULT_TRACE_DEPTH)])[0]
+        if not (raw_depth.isascii() and raw_depth.isdigit() and 1 <= int(raw_depth) <= 100000):
+            return 400, {"ok": False, "errors": ["max_depth は 1〜100000 の整数にしてください"]}
         try:
-            traced = state_ledger.trace_causality(entries, trace_id, direction=direction)
+            traced = state_ledger.trace_causality(entries, trace_id, direction=direction, max_depth=int(raw_depth))
         except state_ledger.StateLedgerValidationError as e:
             return 400, {"ok": False, "errors": [str(e)]}
         return 200, {"ok": True, "trace": traced, "errors": []}
