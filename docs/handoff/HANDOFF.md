@@ -199,3 +199,6 @@
 
 ## 2026-12-25 健全性監査 残存18件の上位5項目（DEV-106）
 - 解消 14、部分解消 1、残存 3。決定台帳に DEC-161〜169、OPEN_DECISIONS の未決は 26 → 17、worktree 7 件を削除（データは C:\dev\_branch_backup_2026-12-25）。コード変更なし、テストは未実行。残り: Open PR 7 件、DEV-38、DEV-23（usir-phase15、nishiki-p4dprep、Temp の base）、DEV-3（期限 12/31）。レポート docs/reports/2026-12-25_health_audit_v2.md
+
+## 2026-12-25 負の知識台帳 v3（DEV-120）
+- `negative_ledger.py` の U+0085 による読み取り不能と、`viewer_cli.py` `apply_and_save()` での棄却記録の無通知の欠落を再現し修正。台帳系＋viewer_edit 57 passed、実台帳 101 件は不変。viewer 全テストとブラウザ操作は未実施。残り: 画面に棄却理由の送信処理が見当たらない、名前なしの棄却が ID で登録される（未再現）。レポート docs/reports/2026-12-25_negative_ledger_v3.md
