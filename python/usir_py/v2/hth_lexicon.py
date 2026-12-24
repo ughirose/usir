@@ -62,7 +62,7 @@ def pack_lower32_sensory(vec_8d: np.ndarray) -> int:
     lower32 = 0
     for d in range(8):
         val = float(vec_8d[d]) if d < len(vec_8d) else 0.0
-        q = int(np.clip(np.round(val * 15.0), 0, 15))
+        q = min(15, max(0, round(val * 15.0)))  # round() is half-even, as np.round
         lower32 |= (q & 0xF) << (4 * d)
     return lower32 & 0xFFFFFFFF
 
@@ -403,6 +403,8 @@ class HTHLexicon:
         
         # Initialize morphological tokenizer
         self.tokenizer = Tokenizer()
+        # Content-word entries by (lemma or surface, pos_major). Callers get a copy (they set is_negated).
+        self._content_cache: Dict[Tuple[str, str], HTHEntry] = {}
 
     # --------------------------------------------------------------------------
     # Deterministic Mapping to 256-Node Laplacian Ontology
@@ -487,7 +489,7 @@ class HTHLexicon:
         """
         physical_energy = float(np.mean(sensory[0:6]))
         formal_penalty = float(sensory[6])
-        base_c = float(np.clip(1.25 * physical_energy - 0.35 * formal_penalty, 0.05, 0.98))
+        base_c = min(0.98, max(0.05, 1.25 * physical_energy - 0.35 * formal_penalty))
         if primary_octant is not None:
             if primary_octant in (0, 1):
                 base_c = min(base_c, 0.48)
@@ -627,6 +629,10 @@ class HTHLexicon:
         if not target:
             target = surface
 
+        cached = self._content_cache.get((target, pos_major))
+        if cached is not None:
+            return cached.copy()
+
         node_indices = [self._map_char_to_node_index(ch) for ch in target]
         if not node_indices:
             node_indices = [0]
@@ -648,7 +654,7 @@ class HTHLexicon:
         pos_2bit = 0 if pos_major == "名詞" else 1 if pos_major == "動詞" else 2 if pos_major == "形容詞" else 3
         raw_hth_64 = pack_64bit_hth(pos_2bit, h_code, pack_lower32_sensory(mean_vec))
 
-        return HTHEntry(
+        entry = HTHEntry(
             token=target,
             pos=pos_major,
             h_code=h_code,
@@ -658,6 +664,8 @@ class HTHLexicon:
             is_negated=is_neg,
             raw_hth_64=raw_hth_64,
         )
+        self._content_cache[(target, pos_major)] = entry
+        return entry.copy()
 
     # --------------------------------------------------------------------------
     # OPEN-01: Contextual Polysemy Damping Gate
