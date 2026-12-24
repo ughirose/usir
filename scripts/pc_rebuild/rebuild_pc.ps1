@@ -23,6 +23,7 @@ param(
     [switch]$SkipClone,
     [switch]$SkipDeps,
     [switch]$SkipVerify,
+    [switch]$SkipNetworkCheck,
     [switch]$RunSmokeTests,
     [string]$JsonReportPath = ""
 )
@@ -48,6 +49,27 @@ if ([string]::IsNullOrWhiteSpace($TargetDir)) {
 $totalSw = [System.Diagnostics.Stopwatch]::StartNew()
 $phaseResults = New-Object System.Collections.Generic.List[object]
 
+function Test-TcpEndpoint {
+    param(
+        [string]$HostName,
+        [int]$Port = 443,
+        [int]$TimeoutMs = 5000
+    )
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $iar = $client.BeginConnect($HostName, $Port, $null, $null)
+        if (-not $iar.AsyncWaitHandle.WaitOne($TimeoutMs, $false)) {
+            return $false
+        }
+        $client.EndConnect($iar)
+        return $true
+    } catch {
+        return $false
+    } finally {
+        $client.Dispose()
+    }
+}
+
 function Invoke-StepCommand {
     param(
         [string]$Label,
@@ -56,11 +78,16 @@ function Invoke-StepCommand {
     )
     if ($DryRun) {
         Write-Output ("  [DRY-RUN] {0}: {1}" -f $Label, $DisplayCmd)
-        return $true
+        return
     }
     Write-Output ("  [RUN] {0}: {1}" -f $Label, $DisplayCmd)
-    & $Action
-    return $true
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $Action
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
 }
 
 function Run-Phase {
@@ -109,10 +136,20 @@ Run-Phase -PhaseId "phase0_preflight" -PhaseName "Preflight & Network Check" -Bu
         if (-not (Get-Command winget -ErrorAction SilentlyContinue) -and -not $SkipWinget) {
             throw "winget is not available. Install App Installer from Microsoft Store first."
         }
+        if (-not $SkipNetworkCheck) {
+            $netSw = [System.Diagnostics.Stopwatch]::StartNew()
+            $reachable = Test-TcpEndpoint -HostName "github.com" -Port 443 -TimeoutMs 5000
+            $netSw.Stop()
+            if (-not $reachable) {
+                throw "HTTPS connectivity check failed for github.com:443 (timeout 5000ms)."
+            }
+            Write-Output ("  [OK] HTTPS tcp://github.com:443 reachable ({0:N2}s)" -f $netSw.Elapsed.TotalSeconds)
+        } else {
+            Write-Output "  [SKIP] network check skipped (-SkipNetworkCheck)"
+        }
     } else {
-        Write-Output "  [DRY-RUN] check: winget --version; Test-NetConnection github.com -Port 443"
+        Write-Output "  [DRY-RUN] check: winget --version; tcp://github.com:443"
     }
-    return "ps=$psVer"
 }
 
 # Phase 1: Core Toolchain
@@ -132,7 +169,7 @@ Run-Phase -PhaseId "phase1_toolchain" -PhaseName "Core Toolchain Installation" -
             Invoke-StepCommand -Label "winget:$($pkg.id)" -DisplayCmd $cmdText -Action {
                 & winget install --id $pkg.id --exact --source winget --accept-package-agreements --accept-source-agreements --silent
                 if ($LASTEXITCODE -ne 0) { throw "winget install failed for $($pkg.id) (exit $LASTEXITCODE)" }
-            } | Out-Null
+            }
         }
     } else {
         Write-Output "  [SKIP] winget phase skipped (-SkipWinget)"
@@ -145,7 +182,7 @@ Run-Phase -PhaseId "phase1_toolchain" -PhaseName "Core Toolchain Installation" -
         Invoke-StepCommand -Label "pnpm" -DisplayCmd $pnpmInstall -Action {
             & npm install -g ("pnpm@" + $manifest.pnpm.exact_version)
             if ($LASTEXITCODE -ne 0) { throw "npm install pnpm failed (exit $LASTEXITCODE)" }
-        } | Out-Null
+        }
     } else {
         Write-Output ("  [OK] pnpm already present ({0})" -f $pnpmCmd.Source)
     }
@@ -163,17 +200,16 @@ Run-Phase -PhaseId "phase1_toolchain" -PhaseName "Core Toolchain Installation" -
             Invoke-StepCommand -Label "git-config" -DisplayCmd $cfgCmd -Action {
                 & git config --global $prop.Name $prop.Value
                 if ($LASTEXITCODE -ne 0) { throw "git config failed for $($prop.Name)" }
-            } | Out-Null
+            }
         }
     }
-    return "toolchain_checked"
 }
 
 # Phase 2: Interactive Auth
 Run-Phase -PhaseId "phase2_auth" -PhaseName "Interactive Auth Recovery" -BudgetSec 240 -Body {
     if ($SkipAuth) {
         Write-Output "  [SKIP] auth phase skipped (-SkipAuth)"
-        return "skipped"
+        return
     }
     $authed = $false
     if (Get-Command gh -ErrorAction SilentlyContinue) {
@@ -185,30 +221,29 @@ Run-Phase -PhaseId "phase2_auth" -PhaseName "Interactive Auth Recovery" -BudgetS
     }
     if ($authed) {
         Write-Output "  [OK] gh already authenticated"
-        return "already_authed"
+        return
     }
     Invoke-StepCommand -Label "gh-auth" -DisplayCmd "gh auth login -p https -w && gh auth setup-git" -Action {
         & gh auth login -p https -w
         if ($LASTEXITCODE -ne 0) { throw "gh auth login failed (exit $LASTEXITCODE)" }
         & gh auth setup-git
         if ($LASTEXITCODE -ne 0) { throw "gh auth setup-git failed (exit $LASTEXITCODE)" }
-    } | Out-Null
-    return "auth_flow"
+    }
 }
 
 # Phase 3: Repo Clone / Sync
 Run-Phase -PhaseId "phase3_repo" -PhaseName "Repository Clone & Backup Hook" -BudgetSec 180 -Body {
     if ($SkipClone) {
         Write-Output "  [SKIP] repo clone skipped (-SkipClone)"
-        return "skipped"
+        return
     }
     if (Test-Path (Join-Path $TargetDir ".git")) {
         Write-Output ("  [OK] repository already exists at {0}" -f $TargetDir)
         Invoke-StepCommand -Label "git-fetch" -DisplayCmd "git -C $TargetDir fetch origin $($manifest.repo.default_branch)" -Action {
             & git -C $TargetDir fetch origin $manifest.repo.default_branch
             if ($LASTEXITCODE -ne 0) { throw "git fetch failed (exit $LASTEXITCODE)" }
-        } | Out-Null
-        return "existing_repo"
+        }
+        return
     }
     $cloneCmd = "gh repo clone $($manifest.repo.slug) $TargetDir"
     Invoke-StepCommand -Label "repo-clone" -DisplayCmd $cloneCmd -Action {
@@ -218,34 +253,32 @@ Run-Phase -PhaseId "phase3_repo" -PhaseName "Repository Clone & Backup Hook" -Bu
         }
         & gh repo clone $manifest.repo.slug $TargetDir
         if ($LASTEXITCODE -ne 0) { throw "gh repo clone failed (exit $LASTEXITCODE)" }
-    } | Out-Null
-    return "cloned"
+    }
 }
 
 # Phase 4: Dependency Hydration
 Run-Phase -PhaseId "phase4_deps" -PhaseName "Dependency Hydration (pnpm + uv locked)" -BudgetSec 420 -Body {
     if ($SkipDeps) {
         Write-Output "  [SKIP] dependency hydration skipped (-SkipDeps)"
-        return "skipped"
+        return
     }
     Invoke-StepCommand -Label "pnpm-install" -DisplayCmd "pnpm --dir $TargetDir install --frozen-lockfile --config.strictDepBuilds=false" -Action {
         & pnpm --dir $TargetDir install --frozen-lockfile --config.strictDepBuilds=false
         if ($LASTEXITCODE -ne 0) { throw "pnpm install --frozen-lockfile failed (exit $LASTEXITCODE)" }
-    } | Out-Null
+    }
 
     $pyDir = Join-Path $TargetDir "python"
     Invoke-StepCommand -Label "uv-sync" -DisplayCmd "uv --directory $pyDir sync --locked" -Action {
         & uv --directory $pyDir sync --locked
         if ($LASTEXITCODE -ne 0) { throw "uv sync --locked failed (exit $LASTEXITCODE)" }
-    } | Out-Null
-    return "hydrated"
+    }
 }
 
 # Phase 5: Verification
 Run-Phase -PhaseId "phase5_verify" -PhaseName "Environment & Smoke Verification" -BudgetSec 180 -Body {
     if ($SkipVerify) {
         Write-Output "  [SKIP] verify skipped (-SkipVerify)"
-        return "skipped"
+        return
     }
     $verifyScript = Join-Path $ScriptDir "verify_pc_env.ps1"
     $smokeFlag = if ($RunSmokeTests) { " -RunSmokeTests" } else { "" }
@@ -258,8 +291,7 @@ Run-Phase -PhaseId "phase5_verify" -PhaseName "Environment & Smoke Verification"
         if ($RunSmokeTests) { $vArgs["RunSmokeTests"] = $true }
         & $verifyScript @vArgs
         if ($LASTEXITCODE -ne 0) { throw "verify_pc_env.ps1 failed (exit $LASTEXITCODE)" }
-    } | Out-Null
-    return "verified"
+    }
 }
 
 $totalSw.Stop()
