@@ -22,9 +22,10 @@ def test_real_ledger_artifact_exists_and_verifies():
     assert REAL_LEDGER.exists(), "docs/viewer/real_negative_ledger.jsonl must be committed"
     ver = nl.verify_ledger(REAL_LEDGER)
     assert ver["ok"] is True
-    assert ver["count"] == 101
+    # 101 (v1-v2) + 46 retractions + 46 records of the v5 rejudge
+    assert ver["count"] == 193
     assert ver["active_count"] == 101
-    assert ver["superseded_count"] == 0
+    assert ver["superseded_count"] == 46
 
 
 def test_phase_a_diagnostics_zero_fp_and_zero_cross_work_leakage():

@@ -223,3 +223,7 @@
 - v1 の 24 件を再確認し、解消 22、統合して終了 1、残存 1。残存は CP932 での失敗 2 テスト（`test_cli_title_option`、`test_cli_end_to_end_and_stress_100`。`PYTHONUTF8=1` では成功）。v2・v3 の残作業表から漏れていた。修正はしていない。
 - 未検証: 全テスト、E2E、8080 の画面操作。
 - 残り: DEV-3（期限 12/31）、CP932 の修正、DEV-93、DEV-103、孤立フォルダ `C:\dev\worldcraft-headless-audit-v2`。レポート docs/reports/2026-12-25_health_audit_v4.md
+
+## 2026-12-25 負の知識台帳 v5（DEV-133）
+- 裏づけのなかった棄却46件（`000148_000751`）を現行の抜粋で盲検再判定し、46件とも `not_real`。旧記録を撤回し、ハッシュ付きで追記した。実台帳は193件（有効101、撤回済み46、撤回の記録46）。証跡は `scripts/viewer/measure_ledger_v5/`。
+- 限界: 判定者は Sonnet のみ。対照を含む60件すべてが `not_real` で、陽性対照は使っていない。残り: 旧形式42件（v6）、`unclear` の I070。レポート docs/reports/2026-12-25_negative_ledger_v5.md

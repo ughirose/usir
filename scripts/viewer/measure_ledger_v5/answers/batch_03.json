@@ -1,0 +1,8 @@
+{"batch": "batch_03", "answers": [
+ {"id": "I096", "verdict": "not_real", "confidence": 2, "reason": "翌朝の宿での二人の会話で、腹痛や豆、前日の出来事の振り返りは互いに整合する。", "evidence": "半日山のなかを馳けあるいて、ようやく下りて見たら元の所"},
+ {"id": "I082", "verdict": "not_real", "confidence": 3, "reason": "谷に落ちた相手と碌さんの呼び合いで、相手が圭さんとして居ることは自然に読める。", "evidence": "碌さんは腹の痛いのも、足の豆も忘れて"},
+ {"id": "I086", "verdict": "not_real", "confidence": 3, "reason": "呼びかけに応じ傘と帯で引き上げる場面で、相手の圭さんの存在は本文から分かる。", "evidence": "僕の身体は十七貫六百目あるんだから"},
+ {"id": "I077", "verdict": "not_real", "confidence": 3, "reason": "宿で碌さんと相手が会話を続けており、圭さんが相手として居ると自然に読める。", "evidence": "「乾いてるなら、取り寄せてやろう」と碌さんは"},
+ {"id": "I102", "verdict": "not_real", "confidence": 3, "reason": "狼ごっこの続きで信一、仙吉、私の位置と語りは一貫している。", "evidence": "二人ともだらしなく大の字なりに土間へ倒れたまゝ"},
+ {"id": "I071", "verdict": "not_real", "confidence": 2, "reason": "豆腐屋の思い出を語る側と聞く碌さんの二人の会話で、語り手が居るのは明らか。", "evidence": "「僕は豆腐屋の子だよ」"}
+]}
