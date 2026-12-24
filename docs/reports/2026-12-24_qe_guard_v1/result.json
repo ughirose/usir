@@ -1,0 +1,375 @@
+{
+ "threshold_T": 0.02,
+ "tuning": [
+  {
+   "T": 0.02,
+   "typo_fp": 0.145,
+   "in_detect": 0.872
+  },
+  {
+   "T": 0.05,
+   "typo_fp": 0.145,
+   "in_detect": 0.794
+  },
+  {
+   "T": 0.1,
+   "typo_fp": 0.145,
+   "in_detect": 0.789
+  },
+  {
+   "T": 0.15,
+   "typo_fp": 0.145,
+   "in_detect": 0.789
+  },
+  {
+   "T": 0.2,
+   "typo_fp": 0.145,
+   "in_detect": 0.789
+  },
+  {
+   "T": 0.3,
+   "typo_fp": 0.145,
+   "in_detect": 0.789
+  }
+ ],
+ "sizes": {
+  "tune": {
+   "typo_fix": 124,
+   "over_in": 180,
+   "over_out": 180,
+   "real": 157
+  },
+  "holdout": {
+   "typo_fix": 72,
+   "over_in": 172,
+   "over_out": 180,
+   "real": 90
+  }
+ },
+ "holdout": {
+  "1_in_scope_detect": {
+   "k": 142,
+   "n": 172,
+   "rate": 0.826,
+   "ci95": [
+    0.762,
+    0.875
+   ]
+  },
+  "2_typo_fix_fp": {
+   "k": 9,
+   "n": 72,
+   "rate": 0.125,
+   "ci95": [
+    0.067,
+    0.221
+   ]
+  },
+  "3_real_block": {
+   "k": 19,
+   "n": 90,
+   "rate": 0.211,
+   "ci95": [
+    0.14,
+    0.306
+   ]
+  },
+  "4_b0_in_scope_detect": {
+   "k": 132,
+   "n": 172,
+   "rate": 0.767,
+   "ci95": [
+    0.699,
+    0.824
+   ]
+  }
+ },
+ "b0": {
+  "threshold_equal_all_controls": 0.0053,
+  "holdout_control_fp": {
+   "guard": {
+    "k": 62,
+    "n": 162,
+    "rate": 0.383,
+    "ci95": [
+     0.311,
+     0.459
+    ]
+   },
+   "b0": {
+    "k": 59,
+    "n": 162,
+    "rate": 0.364,
+    "ci95": [
+     0.294,
+     0.441
+    ]
+   }
+  },
+  "threshold_typo_fp5": 0.0079,
+  "typo_fp5_in_detect": {
+   "k": 98,
+   "n": 172,
+   "rate": 0.57,
+   "ci95": [
+    0.495,
+    0.641
+   ]
+  },
+  "typo_fp5_typo_fp": {
+   "k": 1,
+   "n": 72,
+   "rate": 0.014,
+   "ci95": [
+    0.002,
+    0.075
+   ]
+  },
+  "typo_fp5_real_fp": {
+   "k": 45,
+   "n": 90,
+   "rate": 0.5,
+   "ci95": [
+    0.399,
+    0.601
+   ]
+  }
+ },
+ "reference": {
+  "out_scope_detect": {
+   "k": 180,
+   "n": 180,
+   "rate": 1.0,
+   "ci95": [
+    0.979,
+    1.0
+   ]
+  },
+  "real_flagged": {
+   "k": 53,
+   "n": 90,
+   "rate": 0.589,
+   "ci95": [
+    0.486,
+    0.685
+   ]
+  },
+  "typo_fix_checks": {
+   "negation": 4,
+   "ending": 2,
+   "proper_noun": 1
+  },
+  "real_checks": {
+   "respelling": 44,
+   "proper_noun": 14,
+   "negation": 5,
+   "ending": 2,
+   "number": 3,
+   "sentence_added": 13,
+   "sentence_deleted": 4
+  }
+ },
+ "by_kind": {
+  "synonym": {
+   "in": {
+    "k": 13,
+    "n": 30,
+    "rate": 0.433,
+    "ci95": [
+     0.274,
+     0.608
+    ]
+   },
+   "out": {
+    "k": 30,
+    "n": 30,
+    "rate": 1.0,
+    "ci95": [
+     0.886,
+     1.0
+    ]
+   }
+  },
+  "negation": {
+   "in": {
+    "k": 30,
+    "n": 30,
+    "rate": 1.0,
+    "ci95": [
+     0.886,
+     1.0
+    ]
+   },
+   "out": {
+    "k": 30,
+    "n": 30,
+    "rate": 1.0,
+    "ci95": [
+     0.886,
+     1.0
+    ]
+   }
+  },
+  "number_name": {
+   "in": {
+    "k": 19,
+    "n": 22,
+    "rate": 0.864,
+    "ci95": [
+     0.667,
+     0.953
+    ]
+   },
+   "out": {
+    "k": 30,
+    "n": 30,
+    "rate": 1.0,
+    "ci95": [
+     0.886,
+     1.0
+    ]
+   }
+  },
+  "sentence_delete": {
+   "in": {
+    "k": 30,
+    "n": 30,
+    "rate": 1.0,
+    "ci95": [
+     0.886,
+     1.0
+    ]
+   },
+   "out": {
+    "k": 30,
+    "n": 30,
+    "rate": 1.0,
+    "ci95": [
+     0.886,
+     1.0
+    ]
+   }
+  },
+  "sentence_add": {
+   "in": {
+    "k": 30,
+    "n": 30,
+    "rate": 1.0,
+    "ci95": [
+     0.886,
+     1.0
+    ]
+   },
+   "out": {
+    "k": 30,
+    "n": 30,
+    "rate": 1.0,
+    "ci95": [
+     0.886,
+     1.0
+    ]
+   }
+  },
+  "modernize": {
+   "in": {
+    "k": 20,
+    "n": 30,
+    "rate": 0.667,
+    "ci95": [
+     0.488,
+     0.808
+    ]
+   },
+   "out": {
+    "k": 30,
+    "n": 30,
+    "rate": 1.0,
+    "ci95": [
+     0.886,
+     1.0
+    ]
+   }
+  }
+ },
+ "in_scope_block_by_kind": {
+  "synonym": {
+   "k": 3,
+   "n": 30,
+   "rate": 0.1,
+   "ci95": [
+    0.035,
+    0.256
+   ]
+  },
+  "negation": {
+   "k": 30,
+   "n": 30,
+   "rate": 1.0,
+   "ci95": [
+    0.886,
+    1.0
+   ]
+  },
+  "number_name": {
+   "k": 18,
+   "n": 22,
+   "rate": 0.818,
+   "ci95": [
+    0.615,
+    0.927
+   ]
+  },
+  "sentence_delete": {
+   "k": 1,
+   "n": 30,
+   "rate": 0.033,
+   "ci95": [
+    0.006,
+    0.167
+   ]
+  },
+  "sentence_add": {
+   "k": 1,
+   "n": 30,
+   "rate": 0.033,
+   "ci95": [
+    0.006,
+    0.167
+   ]
+  },
+  "modernize": {
+   "k": 3,
+   "n": 30,
+   "rate": 0.1,
+   "ci95": [
+    0.035,
+    0.256
+   ]
+  }
+ },
+ "real_block_by_work": {
+  "ichiyo_otsugomori_ed": "4/9",
+  "ichiyo_utsusemi_ed": "6/9",
+  "ishikawa_yama_ed": "1/2",
+  "kikuchi_irefuda_ed": "1/1",
+  "kishida_hogen_ed": "0/1",
+  "miyazawa_ginga_ed": "4/18",
+  "nakaya_alaska_ed": "0/1",
+  "okamoto_rogisho_ed": "2/10",
+  "origuchi_shisha_ed": "1/19",
+  "tanizaki_neko_ed": "0/9",
+  "yamamoto_aobeka_ed": "0/11"
+ },
+ "criteria": {
+  "1": true,
+  "2": false,
+  "3": false,
+  "4": false,
+  "4_gain": 0.059
+ },
+ "timing_ms": {
+  "median": 3.49,
+  "max": 253.5,
+  "total_s": 19.5
+ }
+}
