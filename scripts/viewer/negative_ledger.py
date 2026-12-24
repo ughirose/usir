@@ -97,6 +97,24 @@ def _compute_entry_sha(entry_without_sha: dict[str, Any]) -> str:
     return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()
 
 
+def diagnostic_input_sha256(item: dict[str, Any]) -> str:
+    """Hash of what the judge reads (claim + excerpts), independent of the scene numbering base.
+
+    The measurement numbers scenes from 0 and the viewer from 1, so scene numbers in the claim and labels are masked.
+    """
+    def norm(val: Any) -> str:
+        return str(val or "").replace("\r\n", "\n")
+
+    def mask(val: Any) -> str:
+        return re.sub(r"場面\d+", "場面#", norm(val))
+
+    payload = {
+        "claim": mask(item.get("claim")),
+        "context": [[mask(c.get("label")), norm(c.get("text"))] for c in item.get("context") or []],
+    }
+    return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()
+
+
 def _clean_text(val: Any, label: str, max_len: int, required: bool = False) -> str:
     if val is None:
         s = ""
@@ -172,6 +190,11 @@ def _normalize_match(kind: str, target_type: str, raw: Any) -> dict[str, Any]:
                 out["ref"] = _clean_text(raw["ref"], "match.ref", TERM_MAX)
             if raw.get("span_text"):
                 out["span_text"] = _clean_text(raw["span_text"], "match.span_text", EVIDENCE_MAX)
+            if raw.get("input_sha256"):
+                pin = raw["input_sha256"]
+                if not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{64}", pin):
+                    raise LedgerValidationError(f"match.input_sha256 は 64 桁の 16 進数にしてください（{pin!r}）")
+                out["input_sha256"] = pin
         elif target_type == "rewrite":
             pat = _clean_text(raw.get("after_pattern") or raw.get("term"), "match.after_pattern", EVIDENCE_MAX, required=True)
             out["after_pattern"] = _validate_regex(pat, "match.after_pattern")
@@ -441,6 +464,7 @@ class ExclusionRules:
         scene: int | None = None,
         ref: str | None = None,
         span_text: str | None = None,
+        input_sha256: str | None = None,
     ) -> dict[str, Any] | None:
         for r in self.excluded_diagnostics:
             if r["rule"] != rule:
@@ -452,6 +476,8 @@ class ExclusionRules:
             if r.get("span_text") is not None:
                 if not span_text or r["span_text"] not in span_text:
                     continue
+            if r.get("input_sha256") is not None and r["input_sha256"] != input_sha256:
+                continue  # rejected on another claim / excerpt: judge again
             return r
         return None
 
@@ -508,6 +534,7 @@ class ExclusionRules:
                 scene=scene_val,
                 ref=it.get("ref"),
                 span_text=ctx_blob or str(it.get("claim") or ""),
+                input_sha256=diagnostic_input_sha256(it),
             )
             if hit is not None:
                 excluded.append({
@@ -697,6 +724,7 @@ def compile_exclusions(
                         "scene": m.get("scene"),
                         "ref": m.get("ref"),
                         "span_text": m.get("span_text"),
+                        "input_sha256": m.get("input_sha256"),
                     })
             elif tt == "rewrite":
                 if isinstance(m.get("after_pattern"), str) and m["after_pattern"]:
