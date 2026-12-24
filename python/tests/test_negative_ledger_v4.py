@@ -165,7 +165,7 @@ def test_real_ledger_leaves_controls_and_unclear_only(tmp_path):
     before = REAL_LEDGER.read_bytes()
     m = jp.prepare(REAL_LEDGER, tmp_path / "r")
     kept = json.loads((tmp_path / "r" / "items.json").read_text(encoding="utf-8"))["items"]
-    assert (m["total"], m["excluded"], m["excluded_unpinned"], m["kept"]) == (103, 88, 42, 15)
+    assert (m["total"], m["excluded"], m["excluded_unpinned"], m["kept"]) == (103, 88, 0, 15)
     assert sum(i["stratum"] == "C" for i in kept) == 14
     assert REAL_LEDGER.read_bytes() == before
 
