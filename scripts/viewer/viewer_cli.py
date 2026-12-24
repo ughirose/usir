@@ -311,7 +311,7 @@ def apply_and_save(server: ViewerServer, ops, *, reason: str = "", caused_by: li
                     kind="rejection",
                     target_type=tt,
                     reason_code=str(op.get("reasonCode") or fields.get("reasonCode") or "other"),
-                    reason=rej_reason,
+                    reason=state_ledger._clip(rej_reason, negative_ledger.REASON_MAX),
                     match={"term": str(term), "aliases": fields.get("aliases") or [], "id": op.get("id")},
                     work=server.work,
                     scope="work",
@@ -320,8 +320,8 @@ def apply_and_save(server: ViewerServer, ops, *, reason: str = "", caused_by: li
                 neg_added.append(entry["id"])
                 if op.get("id"):
                     neg_by_target.setdefault(str(op["id"]), []).append(entry["id"])
-            except (negative_ledger.LedgerValidationError, negative_ledger.LedgerIntegrityError):
-                pass
+            except (negative_ledger.LedgerValidationError, negative_ledger.LedgerIntegrityError) as e:
+                res["warnings"].append(f"設定は保存しましたが、負の知識台帳への記録に失敗しました（次回の候補から除外されません）: {e}")
     state_added: list[str] = []
     try:
         st_entries = state_ledger.record_ops_transitions(

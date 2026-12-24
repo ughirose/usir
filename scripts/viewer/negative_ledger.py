@@ -223,7 +223,8 @@ def load_entries(path: Path) -> list[dict[str, Any]]:
         return []
     entries: list[dict[str, Any]] = []
     text = p.read_text(encoding="utf-8")
-    for lineno, raw_line in enumerate(text.splitlines(), 1):
+    # LF only: str.splitlines() also breaks on U+0085, which is legal inside a JSON string.
+    for lineno, raw_line in enumerate(text.split("\n"), 1):
         line = raw_line.strip()
         if not line:
             continue
