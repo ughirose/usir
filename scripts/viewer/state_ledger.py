@@ -29,6 +29,8 @@ import json
 import os
 import re
 import sys
+import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -69,6 +71,7 @@ VALID_TRIGGERS = (
     "revision",
     "cli",
     "manual",
+    "cascade",
 )
 VALID_SOURCES = ("viewer_ops", "api", "cli", "manual")
 
@@ -86,6 +89,8 @@ MAX_NEG_REFS = 20
 MAX_SCENES = 200
 MAX_CHANGE_KEYS = 30
 MAX_VALUE_PREVIEW = 120
+DEFAULT_TRACE_DEPTH = 20
+LOCK_TIMEOUT_S = 10.0
 
 
 class StateLedgerValidationError(ValueError):
@@ -99,6 +104,69 @@ class StateLedgerIntegrityError(ValueError):
 def default_ledger_path(characters_ledger_path: Path) -> Path:
     """Sibling `state_ledger.jsonl` next to a work's `characters.yaml`."""
     return Path(characters_ledger_path).resolve().parent / DEFAULT_FILENAME
+
+
+def head_path(path: Path) -> Path:
+    """File outside the ledger holding its last known count and hash (a hash chain alone cannot show a removed tail)."""
+    path = Path(path)
+    return path.with_name(f"{path.stem}.head.json")
+
+
+def _read_head(path: Path) -> tuple[dict[str, Any] | None, str]:
+    """Return (head, error). A missing head is not an error: ledgers written before v3 have none."""
+    hp = head_path(path)
+    try:
+        head = json.loads(hp.read_text(encoding="utf-8"))
+        if type(head["count"]) is int and head["count"] > 0 and SHA256_RE.match(head["last_sha256"]):
+            return head, ""
+    except FileNotFoundError:
+        return None, ""
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None, f"控え {hp.name} を読めません（台帳が正しいと確認できたら、控えを削除してください）"
+
+
+def _write_head(path: Path, count: int, last_sha: str) -> None:
+    """Replace the head atomically. The record is already on disk, so a failure here must not look like a failed append:
+    a head that lags behind the ledger is valid and the next append renews it."""
+    hp = head_path(path)
+    tmp = hp.with_name(hp.name + ".tmp")
+    for _ in range(20):
+        try:
+            tmp.write_text(_canonical_json({"count": count, "last_sha256": last_sha}) + "\n", encoding="utf-8", newline="\n")
+            os.replace(tmp, hp)
+            return
+        except OSError:  # Windows: a reader has the file open
+            time.sleep(0.01)
+
+
+@contextmanager
+def _ledger_lock(path: Path):
+    """Exclusive lock between processes, so that no record is appended between the verification and the write."""
+    with open(path.with_name(path.name + ".lock"), "a+b") as fh:
+        deadline = time.monotonic() + LOCK_TIMEOUT_S
+        while True:
+            try:
+                fh.seek(0)
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise StateLedgerIntegrityError("他のプロセスが台帳に書き込み中のため追記できませんでした") from None
+                time.sleep(0.01)
+        try:
+            yield
+        finally:
+            if os.name == "nt":
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(fh, fcntl.LOCK_UN)
 
 
 def _canonical_json(obj: dict[str, Any]) -> str:
@@ -211,11 +279,20 @@ def _preview_val(val: Any) -> Any:
     if isinstance(val, str):
         s = CTRL_RE.sub(" ", val.strip())
         return s if len(s) <= MAX_VALUE_PREVIEW else s[: MAX_VALUE_PREVIEW - 1] + "…"
-    if isinstance(val, list):
-        return f"[{len(val)} items]"
-    if isinstance(val, dict):
-        return f"{{{len(val)} keys}}"
+    if isinstance(val, (list, dict)):
+        return _clip(json.dumps(val, ensure_ascii=False, separators=(",", ":"), default=str), MAX_VALUE_PREVIEW)
     return str(val)[:MAX_VALUE_PREVIEW]
+
+
+def _preview_pair(before: Any, after: Any) -> dict[str, Any]:
+    """Preview both sides; when shortening makes different values look the same, mark each with a short hash."""
+    out = {"before": _preview_val(before), "after": _preview_val(after)}
+    if before != after and out["before"] == out["after"]:
+        for k, v in (("before", before), ("after", after)):
+            raw = json.dumps(v, ensure_ascii=False, sort_keys=True, default=str)
+            digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8]
+            out[k] = f"{_clip(out[k], MAX_VALUE_PREVIEW - 10)} #{digest}"
+    return out
 
 
 def _clean_changes(changes: dict[str, Any] | None) -> dict[str, Any]:
@@ -228,7 +305,9 @@ def _clean_changes(changes: dict[str, Any] | None) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for k, v in changes.items():
         ck = _clean_text(k, "changes key", 64, required=True)
-        if isinstance(v, dict) and set(v.keys()) <= {"before", "after"}:
+        if isinstance(v, dict) and set(v.keys()) == {"before", "after"}:
+            out[ck] = _preview_pair(v["before"], v["after"])
+        elif isinstance(v, dict) and set(v.keys()) <= {"before", "after"}:
             out[ck] = {sk: _preview_val(sv) for sk, sv in v.items()}
         else:
             out[ck] = _preview_val(v)
@@ -250,28 +329,40 @@ def _jsonl_lines(text: str) -> list[str]:
 
 
 def verify_ledger(path: Path) -> dict[str, Any]:
-    """Verify append-only JSONL integrity: JSON syntax, seq, hash chain, and internal causal refs."""
+    """Verify append-only JSONL integrity: JSON syntax, seq, hash chain, internal causal refs, and the tail (head file)."""
     path = Path(path)
+    # The head is read first: a concurrent append can then only make the ledger longer than the head, which is valid.
+    head, head_error = _read_head(path)
+    restore_hint = f"意図した復元なら控え {head_path(path).name} を削除してください"
     if not path.exists():
+        missing = [head_error] if head_error else []
+        if head is not None:
+            missing.append(f"台帳ファイルがありません（控えでは {head['count']} 件。{restore_hint}）")
         return {
-            "ok": True,
+            "ok": not missing,
             "exists": False,
             "count": 0,
             "active_count": 0,
             "superseded_count": 0,
             "last_seq": 0,
             "last_sha256": GENESIS_SHA,
-            "errors": [],
+            "tail_checked": head is not None,
+            "errors": missing,
         }
 
-    errors: list[str] = []
+    errors: list[str] = [head_error] if head_error else []
+    head_sha: str | None = None
     seen_ids: set[str] = set()
     superseded_ids: set[str] = set()
     prev_sha = GENESIS_SHA
     expected_seq = 1
     count = 0
 
-    raw_text = path.read_text(encoding="utf-8")
+    try:
+        raw_text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as e:
+        raw_text = ""
+        errors.append(f"台帳が UTF-8 ではありません（{e}）")
     for line_no, raw in enumerate(_jsonl_lines(raw_text), 1):
         if not raw.strip():
             errors.append(f"line {line_no}: empty line is not allowed in append-only JSONL")
@@ -324,6 +415,13 @@ def verify_ledger(path: Path) -> dict[str, Any]:
         prev_sha = obj.get("entry_sha256") if isinstance(obj.get("entry_sha256"), str) else actual_sha
         expected_seq += 1
         count += 1
+        if head is not None and count == head["count"]:
+            head_sha = prev_sha
+
+    if head is not None and count < head["count"]:
+        errors.append(f"末尾の記録が失われています（台帳 {count} 件、控え {head['count']} 件。{restore_hint}）")
+    elif head is not None and head_sha != head["last_sha256"]:
+        errors.append(f"{head['count']} 件目のハッシュが控えと一致しません（{restore_hint}）")
 
     active_count = count - len(superseded_ids)
     return {
@@ -334,6 +432,7 @@ def verify_ledger(path: Path) -> dict[str, Any]:
         "superseded_count": len(superseded_ids),
         "last_seq": count,
         "last_sha256": prev_sha,
+        "tail_checked": head is not None,
         "errors": errors,
     }
 
@@ -341,12 +440,12 @@ def verify_ledger(path: Path) -> dict[str, Any]:
 def load_entries(path: Path, *, verify: bool = True) -> list[dict[str, Any]]:
     """Load all entries from an append-only state_ledger.jsonl."""
     path = Path(path)
-    if not path.exists():
-        return []
     if verify:
         res = verify_ledger(path)
         if not res["ok"]:
             raise StateLedgerIntegrityError("; ".join(res["errors"][:5]))
+    if not path.exists():
+        return []
     entries: list[dict[str, Any]] = []
     for raw in _jsonl_lines(path.read_text(encoding="utf-8")):
         if raw.strip():
@@ -356,7 +455,15 @@ def load_entries(path: Path, *, verify: bool = True) -> list[dict[str, Any]]:
 
 # ------------------------------------------------------------------ append
 
-def append_entry(
+def append_entry(path: Path, **fields: Any) -> dict[str, Any]:
+    """Validate and strictly append one causal record to `state_ledger.jsonl` (fields: see `_append_locked`)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _ledger_lock(path):
+        return _append_locked(path, **fields)
+
+
+def _append_locked(
     path: Path,
     *,
     work: str,
@@ -377,8 +484,6 @@ def append_entry(
     supersedes_id: str | None = None,
     ts: str | None = None,
 ) -> dict[str, Any]:
-    """Validate and strictly append one causal record to `state_ledger.jsonl`."""
-    path = Path(path)
     w = _clean_text(work, "work", ID_MAX, required=True)
     if kind not in VALID_KINDS:
         raise StateLedgerValidationError(f"kind は {VALID_KINDS} のいずれかにしてください（{kind!r}）")
@@ -465,12 +570,12 @@ def append_entry(
 
     entry["entry_sha256"] = _compute_entry_sha(entry)
 
-    path.parent.mkdir(parents=True, exist_ok=True)
     line = _canonical_json(entry) + "\n"
     with open(path, "a", encoding="utf-8", newline="\n") as fh:
         fh.write(line)
         fh.flush()
         os.fsync(fh.fileno())
+    _write_head(path, seq, entry["entry_sha256"])
     return entry
 
 
@@ -487,9 +592,12 @@ def trace_causality(
     entry_id: str,
     *,
     direction: str = "both",
-    max_depth: int = 20,
+    max_depth: int = DEFAULT_TRACE_DEPTH,
 ) -> dict[str, Any]:
-    """Trace causal ancestors and/or descendants of `entry_id` across the append-only DAG."""
+    """Trace causal ancestors and/or descendants of `entry_id` across the append-only DAG.
+
+    `truncated` is True when records beyond `max_depth` were left out.
+    """
     if direction not in ("both", "ancestors", "descendants"):
         raise StateLedgerValidationError(f"direction は both/ancestors/descendants のいずれかです（{direction!r}）")
     by_id = {e["id"]: e for e in entries if isinstance(e.get("id"), str)}
@@ -522,6 +630,7 @@ def trace_causality(
     descendants: list[dict[str, Any]] = []
     edges: list[dict[str, str]] = []
     edge_set: set[tuple[str, str]] = set()
+    truncated = False
 
     def _add_edge(src: str, dst: str) -> None:
         if (src, dst) not in edge_set:
@@ -534,6 +643,7 @@ def trace_causality(
         while queue:
             cur, depth = queue.pop(0)
             if depth >= max_depth:
+                truncated = truncated or any(p not in visited for p in parents_of.get(cur, []))
                 continue
             for p in parents_of.get(cur, []):
                 _add_edge(p, cur)
@@ -548,6 +658,7 @@ def trace_causality(
         while queue:
             cur, depth = queue.pop(0)
             if depth >= max_depth:
+                truncated = truncated or any(ch not in visited for ch in children_of.get(cur, []))
                 continue
             for ch in children_of.get(cur, []):
                 _add_edge(cur, ch)
@@ -567,6 +678,8 @@ def trace_causality(
         "descendants": descendants,
         "edges": edges,
         "external_refs": scoped_external,
+        "truncated": truncated,
+        "max_depth": max_depth,
     }
 
 
@@ -604,8 +717,12 @@ def reconstruct_timeline(
 
 
 def summarize_ledger(entries: list[dict[str, Any]], *, work: str | None = None) -> dict[str, Any]:
-    """Produce a compact summary of transitions, writing logs, causal links, and latest entity states."""
+    """Produce a compact summary of transitions, writing logs, causal links, and latest entity states.
+
+    `latest_states` keys are `type:id`, or `work/type:id` when `work` is not given and the ledger holds several works.
+    """
     scoped = [e for e in entries if work is None or e.get("work") == work]
+    several_works = len({e.get("work") for e in scoped}) > 1
     superseded = {e["supersedes_id"] for e in scoped if e.get("kind") == "supersede" and e.get("supersedes_id")}
     by_kind: dict[str, int] = {}
     by_action: dict[str, int] = {}
@@ -623,6 +740,8 @@ def summarize_ledger(entries: list[dict[str, Any]], *, work: str | None = None) 
         negative_links += len(cause.get("negative_entry_ids") or [])
         if k == "transition" and e.get("id") not in superseded:
             key = f"{e.get('target_type')}:{e.get('target_id')}"
+            if several_works:
+                key = f"{e.get('work')}/{key}"
             latest_states[key] = {
                 "state": e.get("to_state"),
                 "action": a,
@@ -677,7 +796,7 @@ def _diff_fields(before: dict[str, Any] | None, after: dict[str, Any] | None) ->
         return {k: {"before": None, "after": _preview_val(v)} for k, v in (after or {}).items()
                 if k not in ("foreshadowings",) and v is not None}
     if after is None:
-        return {"deleted": {"before": _preview_val(before.get("name") or before.get("label") or before.get("id")), "after": None}}
+        return {"deleted": {"before": _preview_val(before.get("name") or before.get("label") or before.get("id") or before), "after": None}}
     diff: dict[str, Any] = {}
     keys = set(before.keys()) | set(after.keys())
     for k in sorted(keys):
@@ -685,7 +804,7 @@ def _diff_fields(before: dict[str, Any] | None, after: dict[str, Any] | None) ->
             continue
         bv, av = before.get(k), after.get(k)
         if bv != av:
-            diff[k] = {"before": _preview_val(bv), "after": _preview_val(av)}
+            diff[k] = _preview_pair(bv, av)
             if len(diff) >= MAX_CHANGE_KEYS:
                 break
     return diff
@@ -730,6 +849,19 @@ def _classify_status_action(before_obj: dict[str, Any] | None, after_obj: dict[s
     return "revise", prev_status, next_status
 
 
+def _without_nested(obj: dict[str, Any] | None) -> dict[str, Any] | None:
+    """A character without its foreshadowings, which are compared as targets of their own."""
+    return None if obj is None else {k: v for k, v in obj.items() if k != "foreshadowings"}
+
+
+def _mentions(val: Any, target_id: str) -> bool:
+    if isinstance(val, dict):
+        return any(str(k) == target_id or _mentions(v, target_id) for k, v in val.items())
+    if isinstance(val, list):
+        return any(_mentions(v, target_id) for v in val)
+    return val == target_id
+
+
 def record_ops_transitions(
     path: Path,
     *,
@@ -741,7 +873,11 @@ def record_ops_transitions(
     caused_by: list[str] | None = None,
     reason: str = "",
 ) -> list[dict[str, Any]]:
-    """Diff before/after ledger docs for applied viewer ops and append causal transition entries."""
+    """Diff before/after ledger docs for applied viewer ops and append causal transition entries.
+
+    Changes that no op names (e.g. the annotations a deleted character was in) follow with trigger `cascade`,
+    caused by the delete whose target they mention, or by every delete of the same save when none is mentioned.
+    """
     if not ops:
         return []
     before_idx = _index_doc(before_doc)
@@ -845,6 +981,37 @@ def record_ops_transitions(
             source="viewer_ops",
         )
         appended.append(entry)
+
+    direct = list(appended)
+    deletes = [e for e in direct if e["action"] == "delete"] or direct
+    host_of = {str(f["id"]): str(c.get("id")) for c in before_doc.get("characters") or [] if isinstance(c, dict)
+               for f in c.get("foreshadowings") or [] if isinstance(f, dict) and f.get("id") is not None}
+    for key in sorted(set(before_idx) - seen_targets):
+        tt, tid = key
+        before_obj, after_obj = _without_nested(before_idx[key]), _without_nested(after_idx.get(key))
+        if before_obj == after_obj:
+            continue
+        action, from_state, to_state = _classify_status_action(before_obj, after_obj, tt)
+        causes = [e for e in deletes if _mentions(before_obj, e["target_id"])
+                  or (tt == "foreshadowing" and e["target_type"] == "character" and host_of.get(tid) == e["target_id"])] or deletes
+        names = "、".join(e["target_label"] or e["target_id"] for e in causes)
+        label_src = after_obj or before_obj or {}
+        appended.append(append_entry(
+            path,
+            work=work,
+            kind="transition",
+            action=action,
+            target_type=tt,
+            target_id=tid,
+            target_label=_clip(label_src.get("name") or label_src.get("label") or tid, LABEL_MAX),
+            from_state=from_state,
+            to_state=to_state,
+            reason=_clip(f"連動変更（{names}）", REASON_MAX),
+            trigger="cascade",
+            caused_by=[e["id"] for e in causes][:MAX_CAUSED_BY] or list(base_caused),
+            changes=_diff_fields(before_obj, after_obj),
+            source="viewer_ops",
+        ))
     return appended
 
 
@@ -949,7 +1116,7 @@ def main(argv: list[str] | None = None) -> int:
     p_tr.add_argument("ledger")
     p_tr.add_argument("--id", required=True)
     p_tr.add_argument("--direction", choices=("both", "ancestors", "descendants"), default="both")
-    p_tr.add_argument("--max-depth", type=int, default=20)
+    p_tr.add_argument("--max-depth", type=int, default=DEFAULT_TRACE_DEPTH)
 
     p_sum = sub.add_parser("summary", help="summarize ledger and show recent timeline")
     p_sum.add_argument("ledger")

@@ -586,7 +586,11 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     )
     if st_path.exists():
         import state_ledger as _sl
-        st_sum = _sl.summarize_path(st_path, work=work)
+        try:
+            st_sum = _sl.summarize_path(st_path, work=work)
+        except _sl.StateLedgerIntegrityError as e:  # a broken log must not block the page or the saving of settings
+            st_sum = {"total": 0}
+            state_stats = {"error": str(e)}
         if st_sum["total"] > 0:
             state_stats = {k: st_sum[k] for k in (
                 "total", "active", "superseded", "by_kind", "by_action",

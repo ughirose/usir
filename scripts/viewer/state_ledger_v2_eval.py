@@ -346,6 +346,7 @@ def phase_d(ledger: Path, prefix: bytes, tmp: Path) -> dict[str, Any]:
 
     def detected(new: list[str], tail: str = "\n") -> bool:
         p.write_bytes(("\n".join(new) + tail).encode("utf-8"))
+        sl.head_path(p).write_bytes(sl.head_path(ledger).read_bytes())
         return not sl.verify_ledger(p)["ok"]
 
     idx = list(range(0, len(lines) - 1, 25))
@@ -413,6 +414,27 @@ def phase_e(tmp: Path) -> dict[str, Any]:
     return out
 
 
+# ------------------------------------------------------------------ Phase F (synthetic, 5000 records)
+
+def phase_f(tmp: Path, n: int = 5000) -> dict[str, Any]:
+    p = tmp / "large.jsonl"
+    kw = {"work": "w", "kind": "writing_log", "action": "note", "target_type": "work", "target_id": "w", "reason": "規模の計測"}
+    first = sl.append_entry(p, **kw)
+    lines, prev = [sl._canonical_json(first)], first["entry_sha256"]
+    for i in range(2, n + 1):
+        e = {**first, "seq": i, "id": f"stl-{i:06d}", "prev_sha256": prev}
+        prev = e["entry_sha256"] = sl._compute_entry_sha(e)
+        lines.append(sl._canonical_json(e))
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    t0 = time.perf_counter()
+    ok = sl.verify_ledger(p)["ok"]
+    t1 = time.perf_counter()
+    for _ in range(10):
+        sl.append_entry(p, **kw)
+    t2 = time.perf_counter()
+    return {"records": n, "ok": ok, "verify_ms": round((t1 - t0) * 1000, 1), "append_ms": round((t2 - t1) * 100, 1)}
+
+
 def run_all(ledger_out: Path) -> dict[str, Any]:
     ledger_out = Path(ledger_out)
     with tempfile.TemporaryDirectory() as td, fixed_clock():
@@ -423,7 +445,8 @@ def run_all(ledger_out: Path) -> dict[str, Any]:
         prefix = work_ledger.read_bytes()
         b = phase_b(work_ledger)
         res = {"phase_a": a, "phase_b": b, "phase_c": phase_c(work_ledger, finals, tmp),
-               "phase_d": phase_d(work_ledger, prefix, tmp), "phase_e": phase_e(tmp)}
+               "phase_d": phase_d(work_ledger, prefix, tmp), "phase_e": phase_e(tmp),
+               "phase_f": phase_f(tmp)}
         ledger_out.parent.mkdir(parents=True, exist_ok=True)
         ledger_out.write_bytes(work_ledger.read_bytes())
     return res
