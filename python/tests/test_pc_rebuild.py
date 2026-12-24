@@ -192,3 +192,67 @@ def test_verify_pc_env_passes_on_current_machine_and_fails_on_impossible_manifes
     assert bad_data["ok"] is False
     node_check = next(c for c in bad_data["checks"] if c["name"] == "tool:node")
     assert node_check["passed"] is False
+
+
+@pytest.mark.skipif(sys.platform != "win32" or POWERSHELL is None, reason="Windows PowerShell required")
+def test_rebuild_phase1_detects_out_of_bounds_version_in_dry_run(tmp_path: Path) -> None:
+    bad_manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    for pkg in bad_manifest["winget_packages"]:
+        if pkg["command"] == "node":
+            pkg["min_version"] = "99.0.0"
+            pkg["max_version_exclusive"] = "100.0.0"
+    bad_manifest["pnpm"]["min_version"] = "99.0.0"
+    bad_manifest["pnpm"]["max_version_exclusive"] = "100.0.0"
+    bad_manifest_path = tmp_path / "oob_manifest.json"
+    bad_manifest_path.write_text(json.dumps(bad_manifest), encoding="utf-8")
+
+    report_path = tmp_path / "oob_dryrun.json"
+    cmd = [
+        POWERSHELL,
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(REBUILD_SCRIPT),
+        "-ManifestPath",
+        str(bad_manifest_path),
+        "-DryRun",
+        "-TargetDir",
+        str(REPO_ROOT),
+        "-JsonReportPath",
+        str(report_path),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0, f"OOB DryRun failed: {res.stdout}\n{res.stderr}"
+    assert "[WARN] node " in res.stdout
+    assert "[DRY-RUN] winget:OpenJS.NodeJS.24" in res.stdout
+    assert "[WARN] pnpm " in res.stdout
+    assert "[DRY-RUN] pnpm: npm install -g pnpm@" in res.stdout
+
+
+@pytest.mark.skipif(sys.platform != "win32" or POWERSHELL is None, reason="Windows PowerShell required")
+def test_rebuild_phase0_skip_network_check(tmp_path: Path) -> None:
+    report_path = tmp_path / "skip_net.json"
+    cmd = [
+        POWERSHELL,
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(REBUILD_SCRIPT),
+        "-TargetDir",
+        str(REPO_ROOT),
+        "-SkipNetworkCheck",
+        "-SkipWinget",
+        "-SkipAuth",
+        "-SkipClone",
+        "-SkipDeps",
+        "-JsonReportPath",
+        str(report_path),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0, f"SkipNetworkCheck failed: {res.stdout}\n{res.stderr}"
+    assert "[SKIP] network check skipped (-SkipNetworkCheck)" in res.stdout
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    assert data["within_budget"] is True
+
