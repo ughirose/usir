@@ -196,3 +196,6 @@
 - 2026-12-20 relay T-20261217-001（編集タブで開くが場面注釈モードで非表示フォームを開く）と T-20261217-009（clean_aozora_text の本文欠落）を手動で取込（元 a43c6a1・093bcf5）。ローカルで pnpm test 436 件、pytest 1297 passed / 28 skipped。Actions 不使用。relay の相手レビューは未実施。
 - 2026-12-24 育休モード2週間模擬の自動確認（DEV-103）: `scripts/leave_mode/simulate_two_weeks.py` を追加。PASS 24 / GAP 11 / ERROR 0。GAP は `leave_mode.py` の不備で未修正。実地の2週間は未実施（推奨 2027-01-04〜17）。レポート docs/reports/2026-12-24_leave_sim_v1.md、手順 docs/runbooks/leave_mode.md §3
 - 2026-12-24 育休モード模擬 v2（DEV-103）: v1 の GAP 11件を `scripts/leave_mode/leave_mode.py` で修正し、PASS 35 / GAP 0 / ERROR 0。残る限界は、予定時間を短く申告して延びると週300分を超えること（389分を実測）。usir の全テストは未実行。実地の2週間は未実施（推奨 2027-01-04〜17）。レポート docs/reports/2026-12-24_leave_sim_v2.md
+
+## 2026-12-25 健全性監査 残存18件の上位5項目（DEV-106）
+- 解消 14、部分解消 1、残存 3。決定台帳に DEC-161〜169、OPEN_DECISIONS の未決は 26 → 17、worktree 7 件を削除（データは C:\dev\_branch_backup_2026-12-25）。コード変更なし、テストは未実行。残り: Open PR 7 件、DEV-38、DEV-23（usir-phase15、nishiki-p4dprep、Temp の base）、DEV-3（期限 12/31）。レポート docs/reports/2026-12-25_health_audit_v2.md
