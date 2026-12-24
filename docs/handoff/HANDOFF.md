@@ -202,3 +202,8 @@
 
 ## 2026-12-25 負の知識台帳 v3（DEV-120）
 - `negative_ledger.py` の U+0085 による読み取り不能と、`viewer_cli.py` `apply_and_save()` での棄却記録の無通知の欠落を再現し修正。台帳系＋viewer_edit 57 passed、実台帳 101 件は不変。viewer 全テストとブラウザ操作は未実施。残り: 画面に棄却理由の送信処理が見当たらない、名前なしの棄却が ID で登録される（未再現）。レポート docs/reports/2026-12-25_negative_ledger_v3.md
+
+## 2026-12-25 健全性監査 残存3件の解消 v3（DEV-106）
+- 解消 17、統合して終了 1（DEV-38 → DEV-93）。Open PR 7 件をマージ、worktree 3 件を削除（退避先 C:\dev\_branch_backup_2026-12-25）、DEC-170。
+- 未検証: #945 の実 IME、#945 と #1086 を両方入れた main のテスト、全テストと E2E。8080 は未更新。
+- 残り: DEV-3（期限 12/31）、DEV-93、DEV-103。レポート docs/reports/2026-12-25_health_audit_v3.md
