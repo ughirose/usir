@@ -335,8 +335,8 @@ def apply_and_save(server: ViewerServer, ops, *, reason: str = "", caused_by: li
             reason=reason,
         )
         state_added = [e["id"] for e in st_entries]
-    except (state_ledger.StateLedgerValidationError, state_ledger.StateLedgerIntegrityError):
-        pass
+    except (state_ledger.StateLedgerValidationError, state_ledger.StateLedgerIntegrityError) as e:
+        res["warnings"].append(f"設定は保存しましたが、状態遷移台帳への記録に失敗しました（一部だけ記録された可能性があります）: {e}")
     out = {"ok": True, "errors": [], "cautions": res["warnings"]}
     if neg_added:
         out["negativeEntries"] = neg_added
