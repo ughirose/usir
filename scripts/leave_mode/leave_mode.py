@@ -88,7 +88,6 @@ class TimeInterval:
     duration_minutes: float
     source: str
     clamped: bool = False
-    override_used: bool = False
 
 
 @dataclass
@@ -99,7 +98,7 @@ class LedgerState:
     tasks: dict[str, WipTask]
     active_session: ActiveSession | None
     intervals: list[TimeInterval]
-    override_count: int
+    override_times: list[datetime]
     clamped_count: int
     corrupted_lines: int
     event_count: int
@@ -275,8 +274,13 @@ def build_policy(
 def append_event(ledger_path: Path, event: dict[str, Any]) -> None:
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     line = json.dumps(event, ensure_ascii=False, separators=(",", ":"))
-    with ledger_path.open("a", encoding="utf-8", newline="\n") as fh:
-        fh.write(line + "\n")
+    with ledger_path.open("ab+") as fh:
+        # 前回の書き込みが途中で切れていたら改行を補い、次の記録がつながって失われるのを防ぐ
+        if fh.seek(0, 2) > 0:
+            fh.seek(-1, 2)
+            if fh.read(1) != b"\n":
+                line = "\n" + line
+        fh.write((line + "\n").encode("utf-8"))
 
 
 def replay_ledger(
@@ -290,7 +294,8 @@ def replay_ledger(
     tasks: dict[str, WipTask] = {}
     active_session: ActiveSession | None = None
     intervals: list[TimeInterval] = []
-    override_count = 0
+    # 1回の操作が複数イベントを残すため (時刻, 理由) で1回にまとめる
+    overrides_seen: dict[tuple[datetime, str], None] = {}
     clamped_count = 0
     corrupted_lines = 0
     event_count = 0
@@ -303,109 +308,112 @@ def replay_ledger(
             tasks=tasks,
             active_session=active_session,
             intervals=intervals,
-            override_count=override_count,
+            override_times=[],
             clamped_count=clamped_count,
             corrupted_lines=corrupted_lines,
             event_count=event_count,
         )
 
-    with ledger_path.open("r", encoding="utf-8") as fh:
+    with ledger_path.open("rb") as fh:
         for raw_line in fh:
-            line = raw_line.strip()
-            if not line:
+            if not raw_line.strip():
                 continue
+            # 壊れた行 (不正な UTF-8 / JSON、必須キー欠落、不正な値) は1行だけ飛ばして数える
             try:
-                ev = json.loads(line)
-                if not isinstance(ev, dict) or "type" not in ev:
-                    corrupted_lines += 1
-                    continue
-            except json.JSONDecodeError:
+                ev = json.loads(raw_line.decode("utf-8"))
+                if not isinstance(ev, dict):
+                    raise ValueError("ledger event must be an object")
+                ev_type = ev["type"]
+                override_key = None
+                if ev.get("override_used"):
+                    override_key = (
+                        parse_iso_datetime(str(ev["ts"]), tz),
+                        str(ev.get("override_reason") or ""),
+                    )
+
+                if ev_type == "mode_changed":
+                    new_mode = str(ev.get("mode", mode))
+                    overrides = ev.get("overrides") or {}
+                    policy = build_policy(config, new_mode, overrides)
+                    mode = new_mode
+
+                elif ev_type == "wip_added":
+                    tid = str(ev["task_id"])
+                    status = str(ev.get("status", "active"))
+                    if status not in VALID_WIP_STATUSES:
+                        status = "active"
+                    ts = str(ev.get("ts", ""))
+                    tasks[tid] = WipTask(
+                        task_id=tid,
+                        title=str(ev.get("title", tid)),
+                        status=status,
+                        created_at=ts,
+                        updated_at=ts,
+                        source=str(ev.get("source", "manual")),
+                        history=[{"ts": ts, "status": status, "event": "wip_added"}],
+                    )
+
+                elif ev_type == "wip_transitioned":
+                    tid = str(ev["task_id"])
+                    new_status = str(ev["status"])
+                    ts = str(ev.get("ts", ""))
+                    if tid in tasks and new_status in VALID_WIP_STATUSES:
+                        tasks[tid].status = new_status
+                        tasks[tid].updated_at = ts
+                        tasks[tid].history.append(
+                            {"ts": ts, "status": new_status, "event": "wip_transitioned"}
+                        )
+
+                elif ev_type == "session_started":
+                    parse_iso_datetime(str(ev["started_at"]), tz)  # 不正な時刻はここで破損行にする
+                    active_session = ActiveSession(
+                        session_id=str(ev["session_id"]),
+                        task_id=str(ev["task_id"]),
+                        started_at=str(ev["started_at"]),
+                        note=str(ev.get("note", "")),
+                    )
+
+                elif ev_type == "session_stopped":
+                    sess_id = str(ev.get("session_id", ""))
+                    started_dt = parse_iso_datetime(str(ev["started_at"]), tz)
+                    dur = float(ev.get("duration_minutes", 0.0))
+                    clamped = bool(ev.get("clamped", False))
+                    eff_end = started_dt + timedelta(minutes=max(0.0, dur))
+                    intervals.append(
+                        TimeInterval(
+                            task_id=str(ev.get("task_id", "")),
+                            started_at=started_dt,
+                            ended_at=eff_end,
+                            duration_minutes=max(0.0, dur),
+                            source="session",
+                            clamped=clamped,
+                        )
+                    )
+                    if clamped:
+                        clamped_count += 1
+                    if active_session and active_session.session_id == sess_id:
+                        active_session = None
+
+                elif ev_type == "time_logged":
+                    at_dt = parse_iso_datetime(str(ev["logged_at"]), tz)
+                    dur = float(ev.get("duration_minutes", 0.0))
+                    start_dt = at_dt - timedelta(minutes=max(0.0, dur))
+                    intervals.append(
+                        TimeInterval(
+                            task_id=str(ev.get("task_id", "")),
+                            started_at=start_dt,
+                            ended_at=at_dt,
+                            duration_minutes=max(0.0, dur),
+                            source="manual_log",
+                            clamped=False,
+                        )
+                    )
+
+                event_count += 1
+                if override_key is not None:
+                    overrides_seen[override_key] = None
+            except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
                 corrupted_lines += 1
-                continue
-
-            event_count += 1
-            ev_type = ev["type"]
-            if ev.get("override_used"):
-                override_count += 1
-
-            if ev_type == "mode_changed":
-                new_mode = str(ev.get("mode", mode))
-                overrides = ev.get("overrides") or {}
-                policy = build_policy(config, new_mode, overrides)
-                mode = new_mode
-
-            elif ev_type == "wip_added":
-                tid = str(ev["task_id"])
-                status = str(ev.get("status", "active"))
-                if status not in VALID_WIP_STATUSES:
-                    status = "active"
-                ts = str(ev.get("ts", ""))
-                tasks[tid] = WipTask(
-                    task_id=tid,
-                    title=str(ev.get("title", tid)),
-                    status=status,
-                    created_at=ts,
-                    updated_at=ts,
-                    source=str(ev.get("source", "manual")),
-                    history=[{"ts": ts, "status": status, "event": "wip_added"}],
-                )
-
-            elif ev_type == "wip_transitioned":
-                tid = str(ev["task_id"])
-                new_status = str(ev["status"])
-                ts = str(ev.get("ts", ""))
-                if tid in tasks and new_status in VALID_WIP_STATUSES:
-                    tasks[tid].status = new_status
-                    tasks[tid].updated_at = ts
-                    tasks[tid].history.append(
-                        {"ts": ts, "status": new_status, "event": "wip_transitioned"}
-                    )
-
-            elif ev_type == "session_started":
-                active_session = ActiveSession(
-                    session_id=str(ev["session_id"]),
-                    task_id=str(ev["task_id"]),
-                    started_at=str(ev["started_at"]),
-                    note=str(ev.get("note", "")),
-                )
-
-            elif ev_type == "session_stopped":
-                sess_id = str(ev.get("session_id", ""))
-                started_dt = parse_iso_datetime(str(ev["started_at"]), tz)
-                dur = float(ev.get("duration_minutes", 0.0))
-                clamped = bool(ev.get("clamped", False))
-                if clamped:
-                    clamped_count += 1
-                eff_end = started_dt + timedelta(minutes=max(0.0, dur))
-                intervals.append(
-                    TimeInterval(
-                        task_id=str(ev.get("task_id", "")),
-                        started_at=started_dt,
-                        ended_at=eff_end,
-                        duration_minutes=max(0.0, dur),
-                        source="session",
-                        clamped=clamped,
-                        override_used=bool(ev.get("override_used", False)),
-                    )
-                )
-                if active_session and active_session.session_id == sess_id:
-                    active_session = None
-
-            elif ev_type == "time_logged":
-                at_dt = parse_iso_datetime(str(ev["logged_at"]), tz)
-                dur = float(ev.get("duration_minutes", 0.0))
-                start_dt = at_dt - timedelta(minutes=max(0.0, dur))
-                intervals.append(
-                    TimeInterval(
-                        task_id=str(ev.get("task_id", "")),
-                        started_at=start_dt,
-                        ended_at=at_dt,
-                        duration_minutes=max(0.0, dur),
-                        source="manual_log",
-                        clamped=False,
-                        override_used=bool(ev.get("override_used", False)),
-                    )
-                )
 
     return LedgerState(
         mode=mode,
@@ -414,7 +422,7 @@ def replay_ledger(
         tasks=tasks,
         active_session=active_session,
         intervals=intervals,
-        override_count=override_count,
+        override_times=[ts for ts, _ in overrides_seen],
         clamped_count=clamped_count,
         corrupted_lines=corrupted_lines,
         event_count=event_count,
@@ -436,17 +444,16 @@ def compute_week_usage(
     committed = 0.0
     by_task: dict[str, float] = {}
     week_clamped = 0
-    week_overrides = 0
+    week_overrides = sum(w_start <= ts < w_end for ts in state.override_times)
 
     for iv in state.intervals:
         mins = overlap_minutes(iv.started_at, iv.ended_at, w_start, w_end)
         if mins > 0.0:
             committed += mins
             by_task[iv.task_id] = round(by_task.get(iv.task_id, 0.0) + mins, 2)
-            if iv.clamped:
-                week_clamped += 1
-            if iv.override_used:
-                week_overrides += 1
+        # 週をまたぐ打ち切りは開始した週だけで数える
+        if iv.clamped and w_start <= iv.started_at < w_end:
+            week_clamped += 1
 
     in_flight = 0.0
     in_flight_stale = False
@@ -556,6 +563,17 @@ def evaluate_gate(
     elif est > 0 and projected_minutes > hard:
         reasons_block.append(
             f"PROJECTED_HARD_LIMIT_EXCEEDED: current {usage['total_minutes']:.1f}m + est {est:.1f}m = {projected_minutes:.1f}m > {hard:.1f}m"
+        )
+    elif (
+        action == "start_session"
+        and est == 0
+        and usage["total_minutes"] + state.policy.budget.stale_session_timeout_minutes > hard
+    ):
+        # 予定時間なしは、1回に計上されうる最大 (打ち切り上限) まで延びるものとして判定する
+        reasons_block.append(
+            f"ESTIMATE_REQUIRED: {usage['remaining_to_hard_minutes']:.1f}m left this week; "
+            f"specify --estimated-minutes (no estimate is treated as "
+            f"{state.policy.budget.stale_session_timeout_minutes:.0f}m)"
         )
     elif usage["soft_exceeded"] or (est > 0 and projected_minutes >= soft):
         reasons_warn.append(
@@ -708,7 +726,7 @@ def build_weekly_report(
                 "hard_limit_minutes": u["hard_limit_minutes"],
                 "status": (
                     "OVER_HARD"
-                    if u["hard_exceeded"]
+                    if u["total_minutes"] > u["hard_limit_minutes"]
                     else ("OVER_SOFT" if u["soft_exceeded"] else "WITHIN_BUDGET")
                 ),
                 "clamped_sessions": u["clamped_sessions"],
@@ -729,7 +747,7 @@ def build_weekly_report(
             "weeks_within_soft_limit": sum(
                 1 for r in rows if r["status"] == "WITHIN_BUDGET"
             ),
-            "total_overrides": state.override_count,
+            "total_overrides": len(state.override_times),
             "total_clamped_sessions": state.clamped_count,
         },
         "weeks": rows,
@@ -742,7 +760,7 @@ def _print_result(payload: dict[str, Any], as_json: bool) -> None:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return
 
-    if "decision" in payload:
+    if "usage" in payload:
         u = payload["usage"]
         w = payload["wip"]
         print(
@@ -756,6 +774,8 @@ def _print_result(payload: dict[str, Any], as_json: bool) -> None:
             print(f"  WARN:  {r}")
         if payload.get("override_used"):
             print(f"  OVERRIDE: {payload['override_reason']}")
+        if payload.get("corrupted_ledger_lines"):
+            print(f"  WARN:  CORRUPTED_LEDGER_LINES: {payload['corrupted_ledger_lines']} line(s) skipped")
     elif "weeks" in payload:
         print(f"[{payload['mode'].upper()}] Weekly Report ({payload['weeks_covered']}w)")
         for row in payload["weeks"]:
