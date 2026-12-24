@@ -11,7 +11,7 @@ git -C C:\dev\usir worktree add --detach C:\dev\usir-leave origin/main
 python C:\dev\usir-leave\scripts\leave_mode\leave_mode.py --ledger $env:USERPROFILE\leave_mode\ledger.jsonl init --mode leave
 ```
 
-毎回。`--json` は省かない（省くと記録後にエラー表示になる不具合がある）。
+毎回。
 
 ```powershell
 Set-Location C:\dev\usir-leave
@@ -71,10 +71,10 @@ powershell -ExecutionPolicy Bypass -File scripts\pc_rebuild\verify_pc_env.ps1 -R
 | 2027-01-02 | CI 最小限復旧 | DEV-93 |
 
 - `HALT-usir.md` が現存（理由 `ci-red:CI`）。Relay の usir 自動実行は停止中。
-- 週上限は完全ではない。予定時間なしで開始すると300分を超え得る。台帳の行が壊れると記録が失われるか停止する。週報は緊急解除などを誤集計する。
+- 週上限は完全ではない。予定時間を短く申告して延びると300分を超え得る。`status` に `CORRUPTED_LEDGER_LINES` が出たら、台帳の壊れた行を確認する（その行は集計に入らない）。
 
 ## 詳細
 
-- 時間上限: [leave_mode.md](leave_mode.md) / 既知の差分: [leave_sim](../reports/2026-12-24_leave_sim_v1.md) §3
+- 時間上限: [leave_mode.md](leave_mode.md) / 既知の差分: [leave_sim v2](../reports/2026-12-24_leave_sim_v2.md) §4
 - PC 再構築: [pc_rebuild_30m.md](pc_rebuild_30m.md)
 - relay リポジトリ: `docs/RUNBOOK_restart_after_absence.md`（対処表）、`docs/RUNBOOK_FILE_STORE.md`（配備）
