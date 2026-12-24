@@ -1,0 +1,290 @@
+<#
+.SYNOPSIS
+  Idempotent 30-minute Windows PC rebuild orchestrator for USIR (DEV-97).
+.DESCRIPTION
+  Executes the 6-phase rebuild pipeline defined in manifest.json:
+    Phase 0: Preflight & network check
+    Phase 1: Core toolchain install (winget + pnpm + git global config)
+    Phase 2: Interactive authentication check/login (gh)
+    Phase 3: Repository clone / sync
+    Phase 4: Locked dependency hydration (pnpm + uv)
+    Phase 5: Environment & smoke verification
+  Supports -DryRun for zero-mutation rehearsal and JSON timing output.
+  Compatible with Windows PowerShell 5.1+.
+#>
+[CmdletBinding()]
+param(
+    [string]$ManifestPath = "",
+    [string]$TargetDir = "",
+    [switch]$DryRun,
+    [switch]$SkipWinget,
+    [switch]$SkipOptional,
+    [switch]$SkipAuth,
+    [switch]$SkipClone,
+    [switch]$SkipDeps,
+    [switch]$SkipVerify,
+    [switch]$RunSmokeTests,
+    [string]$JsonReportPath = ""
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) {
+    $ManifestPath = Join-Path $ScriptDir "manifest.json"
+}
+
+if (-not (Test-Path $ManifestPath)) {
+    Write-Error "Manifest not found: $ManifestPath"
+    exit 2
+}
+
+$manifest = Get-Content -Path $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ([string]::IsNullOrWhiteSpace($TargetDir)) {
+    $TargetDir = $manifest.repo.default_dir
+}
+
+$totalSw = [System.Diagnostics.Stopwatch]::StartNew()
+$phaseResults = New-Object System.Collections.Generic.List[object]
+
+function Invoke-StepCommand {
+    param(
+        [string]$Label,
+        [string]$DisplayCmd,
+        [scriptblock]$Action
+    )
+    if ($DryRun) {
+        Write-Output ("  [DRY-RUN] {0}: {1}" -f $Label, $DisplayCmd)
+        return $true
+    }
+    Write-Output ("  [RUN] {0}: {1}" -f $Label, $DisplayCmd)
+    & $Action
+    return $true
+}
+
+function Run-Phase {
+    param(
+        [string]$PhaseId,
+        [string]$PhaseName,
+        [int]$BudgetSec,
+        [scriptblock]$Body
+    )
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $status = "ok"
+    $note = ""
+    Write-Output ("=== {0}: {1} (budget {2}s) ===" -f $PhaseId, $PhaseName, $BudgetSec)
+    try {
+        & $Body
+    } catch {
+        $status = "failed"
+        $note = $_.Exception.Message
+        $sw.Stop()
+        $phaseResults.Add([pscustomobject]@{
+            id              = $PhaseId
+            name            = $PhaseName
+            status          = $status
+            elapsed_seconds = [math]::Round($sw.Elapsed.TotalSeconds, 3)
+            budget_seconds  = $BudgetSec
+            note            = $note
+        })
+        throw
+    }
+    $sw.Stop()
+    $phaseResults.Add([pscustomobject]@{
+        id              = $PhaseId
+        name            = $PhaseName
+        status          = $status
+        elapsed_seconds = [math]::Round($sw.Elapsed.TotalSeconds, 3)
+        budget_seconds  = $BudgetSec
+        note            = $note
+    })
+}
+
+# Phase 0: Preflight
+Run-Phase -PhaseId "phase0_preflight" -PhaseName "Preflight & Network Check" -BudgetSec 120 -Body {
+    $psVer = $PSVersionTable.PSVersion.ToString()
+    Write-Output ("  PowerShell: {0} | TargetDir: {1} | DryRun: {2}" -f $psVer, $TargetDir, [bool]$DryRun)
+    if (-not $DryRun) {
+        if (-not (Get-Command winget -ErrorAction SilentlyContinue) -and -not $SkipWinget) {
+            throw "winget is not available. Install App Installer from Microsoft Store first."
+        }
+    } else {
+        Write-Output "  [DRY-RUN] check: winget --version; Test-NetConnection github.com -Port 443"
+    }
+    return "ps=$psVer"
+}
+
+# Phase 1: Core Toolchain
+Run-Phase -PhaseId "phase1_toolchain" -PhaseName "Core Toolchain Installation" -BudgetSec 480 -Body {
+    if (-not $SkipWinget) {
+        foreach ($pkg in $manifest.winget_packages) {
+            if (-not $pkg.required -and $SkipOptional) {
+                Write-Output ("  [SKIP] optional package {0}" -f $pkg.id)
+                continue
+            }
+            $existing = Get-Command $pkg.command -ErrorAction SilentlyContinue
+            if ($null -ne $existing) {
+                Write-Output ("  [OK] {0} already present ({1})" -f $pkg.command, $pkg.id)
+                continue
+            }
+            $cmdText = "winget install --id $($pkg.id) --exact --source winget --accept-package-agreements --accept-source-agreements --silent"
+            Invoke-StepCommand -Label "winget:$($pkg.id)" -DisplayCmd $cmdText -Action {
+                & winget install --id $pkg.id --exact --source winget --accept-package-agreements --accept-source-agreements --silent
+                if ($LASTEXITCODE -ne 0) { throw "winget install failed for $($pkg.id) (exit $LASTEXITCODE)" }
+            } | Out-Null
+        }
+    } else {
+        Write-Output "  [SKIP] winget phase skipped (-SkipWinget)"
+    }
+
+    # pnpm exact version
+    $pnpmCmd = Get-Command pnpm -ErrorAction SilentlyContinue
+    if ($null -eq $pnpmCmd) {
+        $pnpmInstall = "npm install -g pnpm@$($manifest.pnpm.exact_version)"
+        Invoke-StepCommand -Label "pnpm" -DisplayCmd $pnpmInstall -Action {
+            & npm install -g ("pnpm@" + $manifest.pnpm.exact_version)
+            if ($LASTEXITCODE -ne 0) { throw "npm install pnpm failed (exit $LASTEXITCODE)" }
+        } | Out-Null
+    } else {
+        Write-Output ("  [OK] pnpm already present ({0})" -f $pnpmCmd.Source)
+    }
+
+    # git global config
+    foreach ($prop in $manifest.git_global_config.PSObject.Properties) {
+        $cur = ""
+        if (Get-Command git -ErrorAction SilentlyContinue) {
+            $cur = (& git config --global --get $prop.Name 2>$null | Select-Object -First 1)
+        }
+        if ($cur -eq $prop.Value) {
+            Write-Output ("  [OK] git config {0}={1}" -f $prop.Name, $prop.Value)
+        } else {
+            $cfgCmd = "git config --global $($prop.Name) $($prop.Value)"
+            Invoke-StepCommand -Label "git-config" -DisplayCmd $cfgCmd -Action {
+                & git config --global $prop.Name $prop.Value
+                if ($LASTEXITCODE -ne 0) { throw "git config failed for $($prop.Name)" }
+            } | Out-Null
+        }
+    }
+    return "toolchain_checked"
+}
+
+# Phase 2: Interactive Auth
+Run-Phase -PhaseId "phase2_auth" -PhaseName "Interactive Auth Recovery" -BudgetSec 240 -Body {
+    if ($SkipAuth) {
+        Write-Output "  [SKIP] auth phase skipped (-SkipAuth)"
+        return "skipped"
+    }
+    $authed = $false
+    if (Get-Command gh -ErrorAction SilentlyContinue) {
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $null = & gh auth status 2>&1
+        $authed = ($LASTEXITCODE -eq 0)
+        $ErrorActionPreference = $prevEap
+    }
+    if ($authed) {
+        Write-Output "  [OK] gh already authenticated"
+        return "already_authed"
+    }
+    Invoke-StepCommand -Label "gh-auth" -DisplayCmd "gh auth login -p https -w && gh auth setup-git" -Action {
+        & gh auth login -p https -w
+        if ($LASTEXITCODE -ne 0) { throw "gh auth login failed (exit $LASTEXITCODE)" }
+        & gh auth setup-git
+        if ($LASTEXITCODE -ne 0) { throw "gh auth setup-git failed (exit $LASTEXITCODE)" }
+    } | Out-Null
+    return "auth_flow"
+}
+
+# Phase 3: Repo Clone / Sync
+Run-Phase -PhaseId "phase3_repo" -PhaseName "Repository Clone & Backup Hook" -BudgetSec 180 -Body {
+    if ($SkipClone) {
+        Write-Output "  [SKIP] repo clone skipped (-SkipClone)"
+        return "skipped"
+    }
+    if (Test-Path (Join-Path $TargetDir ".git")) {
+        Write-Output ("  [OK] repository already exists at {0}" -f $TargetDir)
+        Invoke-StepCommand -Label "git-fetch" -DisplayCmd "git -C $TargetDir fetch origin $($manifest.repo.default_branch)" -Action {
+            & git -C $TargetDir fetch origin $manifest.repo.default_branch
+            if ($LASTEXITCODE -ne 0) { throw "git fetch failed (exit $LASTEXITCODE)" }
+        } | Out-Null
+        return "existing_repo"
+    }
+    $cloneCmd = "gh repo clone $($manifest.repo.slug) $TargetDir"
+    Invoke-StepCommand -Label "repo-clone" -DisplayCmd $cloneCmd -Action {
+        $parent = Split-Path -Parent $TargetDir
+        if (-not [string]::IsNullOrWhiteSpace($parent) -and -not (Test-Path $parent)) {
+            New-Item -ItemType Directory -Force -Path $parent | Out-Null
+        }
+        & gh repo clone $manifest.repo.slug $TargetDir
+        if ($LASTEXITCODE -ne 0) { throw "gh repo clone failed (exit $LASTEXITCODE)" }
+    } | Out-Null
+    return "cloned"
+}
+
+# Phase 4: Dependency Hydration
+Run-Phase -PhaseId "phase4_deps" -PhaseName "Dependency Hydration (pnpm + uv locked)" -BudgetSec 420 -Body {
+    if ($SkipDeps) {
+        Write-Output "  [SKIP] dependency hydration skipped (-SkipDeps)"
+        return "skipped"
+    }
+    Invoke-StepCommand -Label "pnpm-install" -DisplayCmd "pnpm --dir $TargetDir install --frozen-lockfile --config.strictDepBuilds=false" -Action {
+        & pnpm --dir $TargetDir install --frozen-lockfile --config.strictDepBuilds=false
+        if ($LASTEXITCODE -ne 0) { throw "pnpm install --frozen-lockfile failed (exit $LASTEXITCODE)" }
+    } | Out-Null
+
+    $pyDir = Join-Path $TargetDir "python"
+    Invoke-StepCommand -Label "uv-sync" -DisplayCmd "uv --directory $pyDir sync --locked" -Action {
+        & uv --directory $pyDir sync --locked
+        if ($LASTEXITCODE -ne 0) { throw "uv sync --locked failed (exit $LASTEXITCODE)" }
+    } | Out-Null
+    return "hydrated"
+}
+
+# Phase 5: Verification
+Run-Phase -PhaseId "phase5_verify" -PhaseName "Environment & Smoke Verification" -BudgetSec 180 -Body {
+    if ($SkipVerify) {
+        Write-Output "  [SKIP] verify skipped (-SkipVerify)"
+        return "skipped"
+    }
+    $verifyScript = Join-Path $ScriptDir "verify_pc_env.ps1"
+    $smokeFlag = if ($RunSmokeTests) { " -RunSmokeTests" } else { "" }
+    Invoke-StepCommand -Label "verify" -DisplayCmd "powershell -File $verifyScript -ManifestPath $ManifestPath -RepoPath $TargetDir$smokeFlag" -Action {
+        $vArgs = @{
+            ManifestPath = $ManifestPath
+            RepoPath     = $TargetDir
+        }
+        if ($SkipAuth) { $vArgs["SkipAuthCheck"] = $true }
+        if ($RunSmokeTests) { $vArgs["RunSmokeTests"] = $true }
+        & $verifyScript @vArgs
+        if ($LASTEXITCODE -ne 0) { throw "verify_pc_env.ps1 failed (exit $LASTEXITCODE)" }
+    } | Out-Null
+    return "verified"
+}
+
+$totalSw.Stop()
+$totalSec = [math]::Round($totalSw.Elapsed.TotalSeconds, 3)
+$withinBudget = ($totalSec -le [double]$manifest.budget_seconds)
+
+$summary = [pscustomobject]@{
+    schema          = "usir.pc_rebuild_run/1"
+    timestamp_utc   = (Get-Date).ToUniversalTime().ToString("o")
+    dry_run         = [bool]$DryRun
+    target_dir      = $TargetDir
+    elapsed_seconds = $totalSec
+    budget_seconds  = [int]$manifest.budget_seconds
+    within_budget   = $withinBudget
+    phases          = $phaseResults
+}
+
+if (-not [string]::IsNullOrWhiteSpace($JsonReportPath)) {
+    $parentDir = Split-Path -Parent $JsonReportPath
+    if (-not [string]::IsNullOrWhiteSpace($parentDir) -and -not (Test-Path $parentDir)) {
+        New-Item -ItemType Directory -Force -Path $parentDir | Out-Null
+    }
+    $jsonText = $summary | ConvertTo-Json -Depth 6
+    [System.IO.File]::WriteAllText($JsonReportPath, $jsonText, [System.Text.UTF8Encoding]::new($false))
+}
+
+Write-Output ("=== DONE: dry_run={0} elapsed={1:N2}s budget={2}s within_budget={3} ===" -f [bool]$DryRun, $totalSec, $manifest.budget_seconds, $withinBudget)
+if ($withinBudget) { exit 0 } else { exit 1 }
