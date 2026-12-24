@@ -4,6 +4,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 VIEWER = ROOT / "scripts" / "viewer"
 sys.path.insert(0, str(VIEWER))
@@ -12,6 +14,8 @@ import negative_ledger as nl  # noqa: E402
 import negative_ledger_v2_eval as v2  # noqa: E402
 
 REAL_LEDGER = ROOT / "docs" / "viewer" / "real_negative_ledger.jsonl"
+# relay's worktrees and CI check out without data/; phase C reads the real revision pairs there.
+REVISION_PAIRS = ROOT / "data" / "usir_v5_eval" / "real_revision_pairs_v1_1.jsonl"
 
 
 def test_real_ledger_artifact_exists_and_verifies():
@@ -59,6 +63,7 @@ def test_phase_b_real_candidate_exclusions_without_false_positives():
     assert res["total_moves_after"] == res["total_moves_before"] - 7
 
 
+@pytest.mark.skipif(not REVISION_PAIRS.exists(), reason="data/ not checked out")
 def test_phase_c_over_edit_guards_precision_and_fn_boundaries():
     res = v2.verify_phase_c_over_edit(REAL_LEDGER)
     assert res["real_revision_pairs_total"] == 439
