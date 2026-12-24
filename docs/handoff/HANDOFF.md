@@ -227,3 +227,8 @@
 ## 2026-12-25 負の知識台帳 v5（DEV-133）
 - 裏づけのなかった棄却46件（`000148_000751`）を現行の抜粋で盲検再判定し、46件とも `not_real`。旧記録を撤回し、ハッシュ付きで追記した。実台帳は193件（有効101、撤回済み46、撤回の記録46）。証跡は `scripts/viewer/measure_ledger_v5/`。
 - 限界: 判定者は Sonnet のみ。対照を含む60件すべてが `not_real` で、陽性対照は使っていない。残り: 旧形式42件（v6）、`unclear` の I070。レポート docs/reports/2026-12-25_negative_ledger_v5.md
+
+## 2026-12-25 CP932 で失敗するテスト 2 件の修正（DEV-106）
+- `scripts/viewer/viewer_cli.py` と `state_ledger.py` の `__main__` に、標準出力・標準エラーを UTF-8 にする指定を追加（`dryrun_adopt.py` と同じ書き方）。`test_cli_title_option` と `test_cli_end_to_end_and_stress_100` が、既定の文字コード（cp932）で成功するようになった。
+- 全 Python テスト（119 ファイル、`PYTHONUTF8` 未設定）: 1402 passed、30 skipped、失敗 0。
+- 挙動の変化: 2 つの CLI の出力は常に UTF-8 になる。パイプやリダイレクト先で CP932 として読むと文字化けする（リポジトリ内にそのような呼び出しは見つからない）。実際のコンソール画面での表示は未確認。
