@@ -1,0 +1,108 @@
+{
+  "schema": "usir.pc_rebuild_manifest/1",
+  "version": "1.0.0",
+  "target_os": "Windows 10/11 (PowerShell 5.1+)",
+  "budget_seconds": 1800,
+  "repo": {
+    "slug": "ughirose/usir",
+    "url": "https://github.com/ughirose/usir.git",
+    "default_branch": "main",
+    "default_dir": "C:\\dev\\usir"
+  },
+  "phases": [
+    {
+      "id": "phase0_preflight",
+      "name": "Preflight & Network Check",
+      "budget_seconds": 120
+    },
+    {
+      "id": "phase1_toolchain",
+      "name": "Core Toolchain Installation (winget + pnpm + git config)",
+      "budget_seconds": 480
+    },
+    {
+      "id": "phase2_auth",
+      "name": "Interactive Auth Recovery (GitHub / Cloud / IDE)",
+      "budget_seconds": 240
+    },
+    {
+      "id": "phase3_repo",
+      "name": "Repository Clone & Backup Restore Hook",
+      "budget_seconds": 180
+    },
+    {
+      "id": "phase4_deps",
+      "name": "Dependency Hydration (pnpm + uv locked)",
+      "budget_seconds": 420
+    },
+    {
+      "id": "phase5_verify",
+      "name": "Environment & Smoke Verification",
+      "budget_seconds": 180
+    }
+  ],
+  "winget_packages": [
+    {
+      "id": "Git.Git",
+      "command": "git",
+      "required": true,
+      "min_version": "2.40.0",
+      "max_version_exclusive": null,
+      "notes": "Git VCS"
+    },
+    {
+      "id": "GitHub.cli",
+      "command": "gh",
+      "required": true,
+      "min_version": "2.40.0",
+      "max_version_exclusive": null,
+      "notes": "GitHub CLI for auth, clone, and PR operations"
+    },
+    {
+      "id": "OpenJS.NodeJS.24",
+      "command": "node",
+      "required": true,
+      "min_version": "24.0.0",
+      "max_version_exclusive": "25.0.0",
+      "notes": "Matches package.json engines.node >=24 <25"
+    },
+    {
+      "id": "Python.Python.3.12",
+      "command": "python",
+      "required": true,
+      "min_version": "3.11.0",
+      "max_version_exclusive": null,
+      "notes": "Matches python/pyproject.toml requires-python >=3.11"
+    },
+    {
+      "id": "astral-sh.uv",
+      "command": "uv",
+      "required": true,
+      "min_version": "0.5.0",
+      "max_version_exclusive": null,
+      "notes": "Locked Python environment manager for uv.lock"
+    },
+    {
+      "id": "Microsoft.VisualStudioCode",
+      "command": "code",
+      "required": false,
+      "min_version": "1.80.0",
+      "max_version_exclusive": null,
+      "notes": "Optional editor"
+    }
+  ],
+  "pnpm": {
+    "exact_version": "12.8.1",
+    "min_version": "12.0.0",
+    "max_version_exclusive": "13.0.0",
+    "install_method": "npm install -g pnpm@12.8.1"
+  },
+  "git_global_config": {
+    "core.longpaths": "true",
+    "core.autocrlf": "input"
+  },
+  "smoke_tests": {
+    "ts_py_interop": "pnpm exec vitest run packages/usir-core/tests/usir-forge.test.ts",
+    "py_rebuild": "uv run --locked pytest -q tests/test_pc_rebuild.py"
+  }
+}
