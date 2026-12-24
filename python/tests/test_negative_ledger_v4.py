@@ -88,6 +88,16 @@ def test_changed_input_goes_back_to_the_judge(tmp_path, fake):
     assert m["excluded"] == 0 and m["changed_input_rejudge"] == ["I000"]
 
 
+def test_record_without_a_pin_still_matches_after_the_input_changed(tmp_path, fake):
+    """Known limit of the records written before v4: they match by rule + ref only, and are reported as unpinned."""
+    led = _ledger(tmp_path)
+    nl.append_entry(led, kind="rejection", target_type="diagnostic", reason="r", work="w1",
+                    match={"rule": "place_conflict", "ref": "sasae#0"})
+    fake[0]["context"][0]["text"] = "書き換えた本文"
+    m = jp.prepare(led, tmp_path / "r")
+    assert (m["excluded"], m["excluded_unpinned"]) == (1, 1)
+
+
 def test_control_is_never_excluded(tmp_path, fake):
     led = _ledger(tmp_path)
     nl.append_entry(led, kind="rejection", target_type="diagnostic", reason="r", match={"rule": "control"}, work="w1")
