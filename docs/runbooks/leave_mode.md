@@ -80,7 +80,7 @@ python -S scripts/leave_mode/leave_mode.py --ledger $ledger init --mode leave
 **毎回**
 1. 開始: `session start --task-id <ID> --estimated-minutes <分>`。予定時間は省略しない（省略すると残り時間を超えても開始できる）。
 2. 終了: `session stop`。
-3. 忘れた分は `log --minutes <分> --at <終了時刻> --allow-post-facto --note "記録漏れ"` で足す。
+3. 忘れた分は `log --task-id <ID> --minutes <分> --at <終了時刻> --allow-post-facto --note "記録漏れ"` で足す。
 
 **毎週日曜の夜**: `report --weeks 2 --json` を保存し、記録漏れの回数、中断の回数、負担の自己評価（1〜5）を DEV-103 にコメントする。緊急解除の回数は台帳の `override_reason` を見て手で数える（集計値は正しくない）。
 
