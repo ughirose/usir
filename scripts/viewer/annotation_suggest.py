@@ -740,14 +740,17 @@ def place_words(s: str, taken: set[str], person_terms: set[str], cap: int = MAX_
     return out
 
 
-def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, known_names: set[str] | None = None) -> dict:
+def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, known_names: set[str] | None = None,
+            negative_exclusions=None) -> dict:
     """ledger_people: confirmed characters [{id, name, aliases}]; known_names: every name / alias in the ledger (any
-    status), so rejected names are not proposed again."""
+    status), so rejected names are not proposed again. negative_exclusions: optional ExclusionRules from negative_ledger."""
     ledger_people = ledger_people or []
     known = set(known_names or set())
     for c in ledger_people:
         known.add(c["name"])
         known.update(c.get("aliases") or [])
+    if negative_exclusions is not None:
+        known.update(negative_exclusions.excluded_person_terms)
     cands = person_candidates(text, known)
     people = [{"key": c["id"], "name": c["name"], "aliases": c.get("aliases") or [], "confirmed": True,
                **({"pronouns": c["pronouns"]} if c.get("pronouns") else {})} for c in ledger_people]
@@ -762,8 +765,14 @@ def suggest(text: str, scenes: list, ledger_people: list[dict] | None = None, kn
                        **({"doubtful": True} if c.get("doubtful") else {})})
     sl = scene_texts(text, scenes)
     found = moves(sl, people, cap=None)
-    return {"version": VERSION, "people": people, "presence": presence(sl, people),
-            "moves": [r[:MAX_MOVES_PER_SCENE] for r in found], "movesExtra": [r[MAX_MOVES_PER_SCENE:] for r in found]}
+    excluded_moves = None
+    if negative_exclusions is not None:
+        found, excluded_moves = negative_exclusions.filter_moves(found, scene_base=1)
+    res = {"version": VERSION, "people": people, "presence": presence(sl, people),
+           "moves": [r[:MAX_MOVES_PER_SCENE] for r in found], "movesExtra": [r[MAX_MOVES_PER_SCENE:] for r in found]}
+    if excluded_moves is not None:
+        res["excludedMoves"] = excluded_moves
+    return res
 
 
 def examples(text: str, person: dict, n: int = 2, width: int = 18) -> list[str]:

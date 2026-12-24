@@ -57,10 +57,12 @@ def marked(text, s, e, before, after):
     return text[a:s] + "【" + text[s:e] + "】" + text[e:z]
 
 
-def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, scene_base=0, skipped=None, data_root=None):
+def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, scene_base=0, skipped=None, data_root=None,
+          negative_exclusions=None, excluded_items=None):
     # scene_base: added to scene numbers in claim texts and excerpt labels only (viewer passes 1; measurement keeps 0).
     # skipped: optional list that receives the spans whose rule has no claim wording here (not turned into items).
     # data_root: optional directory containing work folders (defaults to module-level DATA).
+    # negative_exclusions: optional ExclusionRules from negative_ledger to filter recorded false-positive diagnostics.
     rnd = random.Random(SEED)
     items, flagged = [], {}
     pres_pool = []
@@ -145,6 +147,10 @@ def build(work_filter=None, n_presence=N_PRESENCE_SAMPLE, n_control=N_CONTROL, s
         items.append({"work": w, "stratum": "C", "lens": "-", "rule": "control", "scene": i, "ref": f"control#{n}", "score": None,
                       "claim": "この場面には、読み手が違和感を覚える箇所（場所・登場人物・視点・語り口のつながりの食い違い）がある可能性がある。",
                       "context": [{"label": f"場面{i + scene_base}", "text": trunc_head(scene_text(text, j["scenes"], i), 1800)}]})
+    if negative_exclusions is not None:
+        items, neg_dropped = negative_exclusions.filter_judgment_items(items, scene_base=scene_base)
+        if excluded_items is not None:
+            excluded_items.extend(neg_dropped)
     for n, it in enumerate(items):
         it["id"] = f"I{n:03d}"
     return items, presence_total, len(pool)
