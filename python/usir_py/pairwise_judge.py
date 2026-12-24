@@ -21,12 +21,18 @@ DEFAULT_AXES: Tuple[str, ...] = (
 _CIRCLED = "①②③④⑤⑥⑦⑧⑨"
 
 
-def build_pairwise_prompt(text_1: str, text_2: str, axes: Optional[Sequence[str]] = None) -> str:
+def build_pairwise_prompt(
+    text_1: str,
+    text_2: str,
+    axes: Optional[Sequence[str]] = None,
+    negative_constraints: Optional[str] = None,
+) -> str:
     axes = list(axes) if axes is not None else list(DEFAULT_AXES)
     axis_lines = "\n".join(
         f"軸{i + 1}（{_CIRCLED[i] if i < len(_CIRCLED) else i + 1}）: {a}" for i, a in enumerate(axes)
     )
     fmt_lines = "\n".join(f"軸{i + 1}: <作品1|作品2|引き分け> <0|1|2>" for i in range(len(axes)))
+    neg_block = f"\n{negative_constraints.strip()}\n" if negative_constraints and negative_constraints.strip() else ""
     return f"""[匿名ペア比較評価]
 あなたは公平な第三者の文学評価者です。次の2つの作品は出所不明で匿名です。順序や長さで判断せず、内容のみで比較してください。
 
@@ -42,7 +48,7 @@ def build_pairwise_prompt(text_1: str, text_2: str, axes: Optional[Sequence[str]
 
 評価軸:
 {axis_lines}
-
+{neg_block}
 各軸について、優れている方（作品1 / 作品2 / 引き分け）と優劣の差（margin: 0=ほぼ同等, 1=やや優れる, 2=明確に優れる）を答えてください。
 出力は以下の形式のみとし、軸ごとに1行、説明文は書かないでください。
 {fmt_lines}

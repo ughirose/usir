@@ -522,7 +522,7 @@ STATS = {}
 
 
 def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, editable: bool = False,
-          show_pov_candidates: bool = False) -> str:
+          show_pov_candidates: bool = False, negative_ledger_path=None) -> str:
     """editable=True adds the 「編集」 tab (viewer_editor) for `viewer_cli.py serve`; the default output is unchanged.
 
     pov_contamination is dormant by default (D3, display only): its flags are not shown, and their count and refs are kept in
@@ -570,6 +570,16 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     resolved_ledger = Path(ledger_path) if ledger_path is not None else ((d / "characters.yaml") if (d / "characters.yaml").exists() else None)
     author_ledger = load_author_ledger(resolved_ledger) if resolved_ledger is not None else None
 
+    neg_exclusions = None
+    neg_path = Path(negative_ledger_path) if negative_ledger_path is not None else (
+        (resolved_ledger.parent / "negative_ledger.jsonl") if resolved_ledger is not None else (d / "negative_ledger.jsonl")
+    )
+    if neg_path.exists():
+        import negative_ledger as _nl
+        neg_exclusions = _nl.load_exclusions(neg_path, work=work)
+        if neg_exclusions.is_empty():
+            neg_exclusions = None
+
     # --- 物語構造
     # Per scene: the author-confirmed annotation of the ledger (sceneAnnotations) wins per part (present / moves); else the
     # merged machine annotation (annotations.json); else machine-extracted candidates (annotation_suggest), shown as such.
@@ -585,7 +595,10 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
     sugg = ann_stats = None
     if editable or any(not has_machine(i) and not (reviewed(i, "present") and reviewed(i, "moves")) for i in range(len(scenes))):
         import annotation_suggest
-        sugg = annotation_suggest.suggest(text, scenes, author_ledger["characters"] if author_ledger is not None else [], ledger_names)
+        sugg = annotation_suggest.suggest(
+            text, scenes, author_ledger["characters"] if author_ledger is not None else [], ledger_names,
+            negative_exclusions=neg_exclusions,
+        )
         ann_stats = {
             "people": sum(1 for p in sugg["people"] if not p["confirmed"]),
             "scenes_with_presence": sum(1 for r in sugg["presence"] if r),
@@ -785,7 +798,11 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
 
     # --- 診断の指摘（既定で非表示）。表示の区分けのみ（判定ロジック・items.json は変更しない）
     skipped = []
-    items, _pt, _cp = build_items.build(work_filter={work}, scene_base=1, skipped=skipped, data_root=data_dir)
+    neg_excluded_diag = []
+    items, _pt, _cp = build_items.build(
+        work_filter={work}, scene_base=1, skipped=skipped, data_root=data_dir,
+        negative_exclusions=neg_exclusions, excluded_items=neg_excluded_diag,
+    )
     unsupported = [s for s in skipped if s["work"] == work]  # rules with no viewer wording (e.g. sycophancy): counted, not shown
     flags = [it for it in items if it["work"] == work and it["stratum"] == "S1"]
     spans = {f"{l['id']}#{k}": s for l in diag["lenses"] for k, s in enumerate(l["spans"])}
@@ -948,6 +965,8 @@ def build(work: str, data_root=None, ledger_path=None, stale_scenes: int = 5, ed
         STATS[work]["annotation_candidates"] = ann_stats
     if scene_ann:
         STATS[work]["scene_annotations"] = len(scene_ann)
+    if neg_excluded_diag:
+        STATS[work]["negative_excluded_diagnostics"] = len(neg_excluded_diag)
 
     css = """
 :root{color-scheme:light;--bg:#f6f4ef;--fg:#2b2620;--muted:#6c6358;--card:#fffdf8;--line:#dfd8cb;--line2:#e6dfd1;--row:#ece5d8;--quote:#fcfaf4;

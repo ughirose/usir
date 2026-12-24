@@ -45,6 +45,7 @@ import build_viewer  # noqa: E402
 import dryrun_impact  # noqa: E402
 import ledger_edit  # noqa: E402
 import ledger_structure  # noqa: E402
+import negative_ledger  # noqa: E402
 
 sys.path.append(str(HERE.parent))
 from fetch_aozora import clean_aozora_text  # noqa: E402
@@ -67,9 +68,11 @@ def n_scenes_of(work: str, data_root) -> int:
 class ViewerServer(HTTPServer):
     """Single-threaded on purpose: build_viewer.build() mutates module globals."""
 
-    def __init__(self, port, work, ledger: Path, data_root=None, stale_scenes=5, show_pov_candidates=False):
+    def __init__(self, port, work, ledger: Path, data_root=None, stale_scenes=5, show_pov_candidates=False,
+                 negative_ledger_path: Path | None = None):
         self.work = work
         self.ledger = ledger
+        self.negative_ledger_path = Path(negative_ledger_path).resolve() if negative_ledger_path else negative_ledger.default_ledger_path(ledger)
         self.data_root = data_root
         self.stale_scenes = stale_scenes
         self.show_pov_candidates = show_pov_candidates
@@ -90,7 +93,8 @@ class ViewerServer(HTTPServer):
     def render(self) -> str:
         return build_viewer.build(self.work, self.data_root, ledger_path=self.ledger,
                                   stale_scenes=self.stale_scenes, editable=True,
-                                  show_pov_candidates=self.show_pov_candidates)
+                                  show_pov_candidates=self.show_pov_candidates,
+                                  negative_ledger_path=self.negative_ledger_path)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -139,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if 0 < length <= MAX_BODY else b""  # read before any reply
         if not self._host_ok() or self.headers.get("Origin") is None:
             return self._json(403, {"ok": False, "errors": ["この要求は受け付けません（送信元が一致しません）"]})
-        if self.path not in ("/api/ops", "/api/dryrun"):
+        if self.path not in ("/api/ops", "/api/dryrun", "/api/negative"):
             return self._json(404, {"ok": False, "errors": ["not found"]})
         if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
             return self._json(415, {"ok": False, "errors": ["Content-Type は application/json にしてください"]})
@@ -153,14 +157,39 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.path == "/api/dryrun":
                 status, body = run_dryrun(self.server, req)
+            elif self.path == "/api/negative":
+                status, body = append_negative(self.server, req)
             else:
                 ops = req.get("ops") if isinstance(req, dict) else None
                 status, body = apply_and_save(self.server, ops)
         except Exception as e:  # 台帳ファイルの不正など。保存前の例外なので台帳は元のまま
-            what = "試算" if self.path == "/api/dryrun" else "保存"
+            what = "試算" if self.path == "/api/dryrun" else ("負の知識台帳への追記" if self.path == "/api/negative" else "保存")
             return self._json(500, {"ok": False, "errors": [
                 f"台帳ファイルを読めないか、内容が不正なため{what}できませんでした（台帳は変更していません）: {e}"]})
         self._json(status, body)
+
+
+def append_negative(server: ViewerServer, req) -> tuple[int, dict]:
+    """Append one validated rejection / over_edit / supersede record to the work's negative_ledger.jsonl."""
+    if not isinstance(req, dict):
+        return 400, {"ok": False, "errors": ["JSON はオブジェクトにしてください"]}
+    try:
+        entry = negative_ledger.append_entry(
+            server.negative_ledger_path,
+            kind=str(req.get("kind") or "rejection"),
+            reason=req.get("reason") or "",
+            target_type=str(req.get("target_type") or "rewrite"),
+            reason_code=str(req.get("reason_code") or "other"),
+            match=req.get("match"),
+            work=req.get("work") if req.get("work") is not None else server.work,
+            scope=str(req.get("scope") or "work"),
+            source=str(req.get("source") or "viewer_ops"),
+            evidence=req.get("evidence"),
+            supersedes_id=req.get("supersedes_id"),
+        )
+    except (negative_ledger.LedgerValidationError, negative_ledger.LedgerIntegrityError) as e:
+        return 400, {"ok": False, "errors": [str(e)]}
+    return 200, {"ok": True, "entry": entry, "errors": []}
 
 
 def apply_and_save(server: ViewerServer, ops) -> tuple[int, dict]:
@@ -174,7 +203,39 @@ def apply_and_save(server: ViewerServer, ops) -> tuple[int, dict]:
     except Exception as e:
         shutil.copy2(bak, server.ledger)
         return 500, {"ok": False, "errors": [f"保存後の再生成に失敗したため元に戻しました: {e}"]}
-    return 200, {"ok": True, "errors": [], "cautions": res["warnings"]}
+    neg_added = []
+    for op in ops or []:
+        if not isinstance(op, dict) or op.get("op") != "upsert":
+            continue
+        fields = op.get("fields") or {}
+        if not isinstance(fields, dict) or fields.get("status") != "rejected":
+            continue
+        reason = (op.get("rejectionReason") or fields.get("rejectionReason") or "").strip()
+        if not reason:
+            continue
+        kind_map = {"character": "character", "entry": "entry", "foreshadowing": "foreshadowing"}
+        tt = kind_map.get(op.get("kind"))
+        term = fields.get("name") or fields.get("label") or op.get("id")
+        if tt and term:
+            try:
+                entry = negative_ledger.append_entry(
+                    server.negative_ledger_path,
+                    kind="rejection",
+                    target_type=tt,
+                    reason_code=str(op.get("reasonCode") or fields.get("reasonCode") or "other"),
+                    reason=reason,
+                    match={"term": str(term), "aliases": fields.get("aliases") or [], "id": op.get("id")},
+                    work=server.work,
+                    scope="work",
+                    source="viewer_ops",
+                )
+                neg_added.append(entry["id"])
+            except (negative_ledger.LedgerValidationError, negative_ledger.LedgerIntegrityError):
+                pass
+    out = {"ok": True, "errors": [], "cautions": res["warnings"]}
+    if neg_added:
+        out["negativeEntries"] = neg_added
+    return 200, out
 
 
 def _int_or_none(v):
@@ -232,7 +293,7 @@ EMPTY_LEDGER = "# 作家登録の設定台帳（viewer_cli.py serve が空の台
 
 
 def make_server(work: str, ledger, data_root=None, port: int = 0, stale_scenes: int = 5,
-                show_pov_candidates: bool = False) -> ViewerServer:
+                show_pov_candidates: bool = False, negative_ledger_path=None) -> ViewerServer:
     """A work with no ledger at the default path (<data-root>/<work>/characters.yaml) starts with an empty ledger file there,
     so a new work can be edited from the page. An existing file is never overwritten; a missing --ledger path is an error."""
     path = resolve_ledger(work, data_root, ledger)
@@ -244,7 +305,7 @@ def make_server(work: str, ledger, data_root=None, port: int = 0, stale_scenes: 
             raise FileNotFoundError(f"作品データ（diagnose.json）が見つかりません: {path.parent}")
         path.write_text(EMPTY_LEDGER, encoding="utf-8", newline="\n")
         created = True
-    srv = ViewerServer(port, work, path, data_root, stale_scenes, show_pov_candidates)
+    srv = ViewerServer(port, work, path, data_root, stale_scenes, show_pov_candidates, negative_ledger_path=negative_ledger_path)
     srv.created_ledger = created
     return srv
 
@@ -432,7 +493,8 @@ def cmd_build(a) -> int:
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(build_viewer.build(a.work, a.data_root, ledger_path=a.ledger, stale_scenes=a.stale_scenes,
-                                      show_pov_candidates=a.show_pov_candidates), encoding="utf-8")
+                                      show_pov_candidates=a.show_pov_candidates,
+                                      negative_ledger_path=getattr(a, "negative_ledger", None)), encoding="utf-8")
     print(json.dumps(build_viewer.STATS[a.work], ensure_ascii=False))
     print("wrote", out, out.stat().st_size, "bytes")
     return 0
@@ -449,7 +511,16 @@ def cmd_suggest(a) -> int:
     elif a.ledger:
         print(f"台帳ファイルが見つかりません: {path}", file=sys.stderr, flush=True)
         return 2
-    res = annotation_suggest.suggest(text, scenes, people, names)
+    neg_exclusions = None
+    neg_path = Path(a.negative_ledger) if getattr(a, "negative_ledger", None) else negative_ledger.default_ledger_path(path)
+    if neg_path.exists():
+        neg_exclusions = negative_ledger.load_exclusions(neg_path, work=a.work)
+        if neg_exclusions.is_empty():
+            neg_exclusions = None
+    elif getattr(a, "negative_ledger", None):
+        print(f"負の知識台帳が見つかりません: {neg_path}", file=sys.stderr, flush=True)
+        return 2
+    res = annotation_suggest.suggest(text, scenes, people, names, negative_exclusions=neg_exclusions)
     body = json.dumps(res, ensure_ascii=False, indent=1) + "\n"
     if a.out:
         Path(a.out).write_text(body, encoding="utf-8", newline="\n")
@@ -462,7 +533,8 @@ def cmd_suggest(a) -> int:
 
 def cmd_serve(a) -> int:
     try:
-        srv = make_server(a.work, a.ledger, a.data_root, a.port, a.stale_scenes, a.show_pov_candidates)
+        srv = make_server(a.work, a.ledger, a.data_root, a.port, a.stale_scenes, a.show_pov_candidates,
+                          negative_ledger_path=getattr(a, "negative_ledger", None))
     except FileNotFoundError as e:
         print(f"起動できません: {e}", file=sys.stderr, flush=True)
         return 2
@@ -494,6 +566,7 @@ def main(argv=None) -> int:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("work", help="work id, e.g. 000148_000751")
     common.add_argument("--ledger", default=None, help="author ledger YAML (default: <data-root>/<work>/characters.yaml)")
+    common.add_argument("--negative-ledger", default=None, help="append-only negative knowledge JSONL (default: sibling negative_ledger.jsonl)")
     common.add_argument("--data-root", default=None)
     common.add_argument("--stale-scenes", type=int, default=5)
     common.add_argument("--show-pov-candidates", action="store_true", help="list the dormant pov_contamination flags as candidates")
