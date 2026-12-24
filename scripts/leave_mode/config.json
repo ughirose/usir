@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "default_mode": "leave",
+  "timezone": "Asia/Tokyo",
+  "week_start": "monday",
+  "leave_mode_bounds": {
+    "min_hard_limit_minutes": 180,
+    "max_hard_limit_minutes": 300
+  },
+  "profiles": {
+    "leave": {
+      "label": "育休モード (Human-Bounded AI DevOps)",
+      "weekly_budget": {
+        "soft_limit_minutes": 180,
+        "hard_limit_minutes": 300,
+        "max_session_minutes": 60,
+        "stale_session_timeout_minutes": 90
+      },
+      "wip_limits": {
+        "max_active_tasks": 1,
+        "max_waiting_tasks": 2,
+        "max_total_open_wip": 3
+      }
+    },
+    "normal": {
+      "label": "通常モード",
+      "weekly_budget": {
+        "soft_limit_minutes": 900,
+        "hard_limit_minutes": 1500,
+        "max_session_minutes": 180,
+        "stale_session_timeout_minutes": 240
+      },
+      "wip_limits": {
+        "max_active_tasks": 3,
+        "max_waiting_tasks": 5,
+        "max_total_open_wip": 8
+      }
+    }
+  }
+}
