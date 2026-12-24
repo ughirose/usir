@@ -160,21 +160,31 @@ if (-not [string]::IsNullOrWhiteSpace($RepoPath)) {
             $ErrorActionPreference = "Continue"
 
             $tsSw = [System.Diagnostics.Stopwatch]::StartNew()
-            $null = & pnpm exec vitest run packages/usir-core/tests/usir-forge.test.ts 2>&1
+            $tsOut = @(& pnpm exec vitest run packages/usir-core/tests/usir-forge.test.ts 2>&1)
             $tsExit = $LASTEXITCODE
             $tsSw.Stop()
-            Add-Check -Name "smoke:ts_py_interop" -Required $true -Passed ($tsExit -eq 0) -Detail ("exit={0} elapsed={1:N2}s" -f $tsExit, $tsSw.Elapsed.TotalSeconds)
+            $tsDetail = ("exit={0} elapsed={1:N2}s" -f $tsExit, $tsSw.Elapsed.TotalSeconds)
+            if ($tsExit -ne 0) {
+                $tsTail = (($tsOut | Select-Object -Last 3) -join " | ").Trim()
+                if (-not [string]::IsNullOrWhiteSpace($tsTail)) { $tsDetail += " err=" + $tsTail }
+            }
+            Add-Check -Name "smoke:ts_py_interop" -Required $true -Passed ($tsExit -eq 0) -Detail $tsDetail
 
             $pySw = [System.Diagnostics.Stopwatch]::StartNew()
             Push-Location (Join-Path $RepoPath "python")
             try {
-                $null = & uv run --locked pytest -q tests/test_pc_rebuild.py 2>&1
+                $pyOut = @(& uv run --locked pytest -q tests/test_pc_rebuild.py 2>&1)
                 $pyExit = $LASTEXITCODE
             } finally {
                 Pop-Location
             }
             $pySw.Stop()
-            Add-Check -Name "smoke:py_rebuild" -Required $true -Passed ($pyExit -eq 0) -Detail ("exit={0} elapsed={1:N2}s" -f $pyExit, $pySw.Elapsed.TotalSeconds)
+            $pyDetail = ("exit={0} elapsed={1:N2}s" -f $pyExit, $pySw.Elapsed.TotalSeconds)
+            if ($pyExit -ne 0) {
+                $pyTail = (($pyOut | Select-Object -Last 3) -join " | ").Trim()
+                if (-not [string]::IsNullOrWhiteSpace($pyTail)) { $pyDetail += " err=" + $pyTail }
+            }
+            Add-Check -Name "smoke:py_rebuild" -Required $true -Passed ($pyExit -eq 0) -Detail $pyDetail
 
             $ErrorActionPreference = $prevEap
         } finally {

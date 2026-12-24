@@ -103,6 +103,39 @@ def test_rebuild_dry_run_produces_valid_json_report(tmp_path: Path) -> None:
     assert data["within_budget"] is True
     assert len(data["phases"]) == 6
     assert all(p["status"] == "ok" for p in data["phases"])
+    # Ensure no leaked bare phase return strings in stdout
+    stdout_lines = [line.strip() for line in res.stdout.splitlines()]
+    for leaked in ("toolchain_checked", "already_authed", "hydrated", "verified"):
+        assert leaked not in stdout_lines, f"Unexpected leaked return token in stdout: {leaked}"
+
+
+@pytest.mark.skipif(sys.platform != "win32" or POWERSHELL is None, reason="Windows PowerShell required")
+def test_rebuild_live_preflight_and_verify_surface_output(tmp_path: Path) -> None:
+    report_path = tmp_path / "rebuild_live.json"
+    cmd = [
+        POWERSHELL,
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(REBUILD_SCRIPT),
+        "-TargetDir",
+        str(REPO_ROOT),
+        "-SkipWinget",
+        "-SkipAuth",
+        "-SkipClone",
+        "-SkipDeps",
+        "-JsonReportPath",
+        str(report_path),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0, f"Live preflight+verify failed: {res.stdout}\n{res.stderr}"
+    assert "HTTPS tcp://github.com:443 reachable" in res.stdout
+    assert "PC Rebuild Verify: ok=True" in res.stdout
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    assert data["dry_run"] is False
+    assert data["within_budget"] is True
+    assert all(p["status"] == "ok" for p in data["phases"])
 
 
 @pytest.mark.skipif(sys.platform != "win32" or POWERSHELL is None, reason="Windows PowerShell required")

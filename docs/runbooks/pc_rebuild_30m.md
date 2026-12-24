@@ -99,3 +99,19 @@ powershell -ExecutionPolicy Bypass -File scripts\pc_rebuild\verify_pc_env.ps1 -R
 | `pnpm` / `uv` が Phase 4 で見つからない | Phase 1 直後で `PATH` 未反映 | PowerShell を開き直して `rebuild_pc.ps1` を再実行（冪等） |
 | `ExecutionPolicy` で `.ps1` が拒否される | Windows 既定の実行ポリシー | `powershell -ExecutionPolicy Bypass -File ...` で実行 |
 | 30分予算を超過した | 低速回線・初回 `winget` ソース更新遅延 | `-SkipOptional` で VS Code 等を後回しにし、コア開発環境を優先復旧 |
+
+---
+
+## 6. 隔離コールドキャッシュ実測リハーサル手順（DEV-118）
+
+既存PCのローカルキャッシュを使わずに Phase 0〜5 の実測再現を行う場合は、以下のようにキャッシュ先を一時空ディレクトリへ隔離して `rebuild_pc.ps1` を実行する：
+
+```powershell
+$env:pnpm_config_store_dir = "$env:TEMP\cold_pnpm_store"
+$env:pnpm_config_cache_dir = "$env:TEMP\cold_pnpm_cache"
+$env:UV_CACHE_DIR          = "$env:TEMP\cold_uv_cache"
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc_rebuild\rebuild_pc.ps1 `
+  -TargetDir "$env:TEMP\rehearsal_usir" -RunSmokeTests -JsonReportPath "$env:TEMP\rehearsal_report.json"
+```
+
+> **注意**: pnpm v12 では `npm_config_store_dir` ではなく `pnpm_config_store_dir` / `pnpm_config_cache_dir` を使用する。リハーサル完了後は一時ディレクトリを削除する。
