@@ -214,3 +214,7 @@
 ## 2026-12-25 負の知識台帳 v4（DEV-124）
 - `scripts/viewer/judge_pipeline.py` を追加し、台帳の除外 → 判定バッチ → 回答 → 追記 → 次回除外をつないだ。実台帳で 103 件中 88 件を除外。新規の判定はせず、保存済みの回答で確認。実台帳 101 件は不変。
 - 全 Python テストは 2 failed（`origin/main` と同じ文字コードの問題）。残り: 既存 88 件中 46 件は現行の抜粋で裏づけがなく、旧形式の記録は診断の並びが変わると別の指摘を除外しうる。レポート docs/reports/2026-12-25_negative_ledger_v4.md
+
+## 2026-12-25 NordVPN切断調査 結果回収・残件修正 v2（DEV-126 / DEV-112）
+- v1（`docs/reports/2026-12-24_nordvpn_remote_v1.md`）の未コミット・Drive 未アップロードを解消し、読取専用の検証スクリプト `scripts/nordvpn/verify_nordvpn_remote.py`（UTF-8 バイト上限 `--max-bytes`・トークンマスク付き）と回帰テスト 17 件（`python/tests/test_nordvpn_remote.py`、17 passed）を追加。
+- 24 時間以内の `claude-code` 自動更新（`2.1.355` → `2.1.358`）を実測確認し、案A（`VpnEnabledForApps`）の必要性を実証。実機監査は現行 `FAIL`（1,489 bytes、GUI 切替前）。残り: ユーザーによる NordVPN GUI の案A 切替と VPN 接続下 5〜10 分の連続稼働確認（`DEV-112` オープン維持）。レポート docs/reports/2026-12-25_nordvpn_remote_v2.md
