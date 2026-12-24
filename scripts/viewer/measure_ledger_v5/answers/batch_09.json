@@ -1,0 +1,8 @@
+{"batch": "batch_09", "answers": [
+{"id": "I034", "verdict": "not_real", "confidence": 3, "reason": "台所の方で返事をしたのは呼ばれた男で、圭さんは台所にいない。宿の部屋の会話が続いている。", "evidence": "台所の方で返事がある。男の声だ。"},
+{"id": "I092", "verdict": "not_real", "confidence": 2, "reason": "林を抜けた草原で二人が合流し、灰と雨の中で道を相談する流れは一貫している。", "evidence": "ようやく追いつく碌さんを待ち受けて"},
+{"id": "I099", "verdict": "not_real", "confidence": 2, "reason": "湯槽から風呂場を出て阿蘇を眺める流れは自然。竹刀と小手は人を指す言い方と読める。", "evidence": "風呂場を出ると、ひやりと吹く秋風が"},
+{"id": "I089", "verdict": "not_real", "confidence": 2, "reason": "赤ん坊を引き取る経緯と兵六の来訪は時系列がつながり、矛盾は見当たらない。", "evidence": "三人になって帰宅すると、思いがけない兵六さんがきて"},
+{"id": "I035", "verdict": "not_real", "confidence": 3, "reason": "台所の方で返事をしたのは呼ばれた男で、碌さんは手を敲いて呼んだ側。場所の食い違いはない。", "evidence": "手をぽんぽん敲く。台所の方で返事がある。"},
+{"id": "I072", "verdict": "not_real", "confidence": 2, "reason": "名は出ないが谷の相手と碌さんが引き上げの相談をしており、相手の存在は明らか。", "evidence": "「そこだ。そこへ、ちょっと、首を出して見てくれ」"}
+]}

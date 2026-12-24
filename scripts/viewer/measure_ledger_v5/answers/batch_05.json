@@ -1,0 +1,8 @@
+{"batch": "batch_05", "answers": [
+{"id": "I041", "verdict": "not_real", "confidence": 3, "reason": "決意の会話の後の雨と灰の道中の描写は自然な転換で、温度差は引っかからない。", "evidence": "二人は煢々として無人の境を行く"},
+{"id": "I075", "verdict": "not_real", "confidence": 3, "reason": "冒頭で帰ってきた圭さんに相手が問いかける対話で、相手が居ることは明らか。", "evidence": "「どこへ行ったね」"},
+{"id": "I068", "verdict": "not_real", "confidence": 3, "reason": "本文に『宿の先生』は現れず、台詞は二人と宿の者の会話として読め、指摘の前提が合わない。", "evidence": "「御早う……御呼びになりましたか」"},
+{"id": "I088", "verdict": "not_real", "confidence": 3, "reason": "谷底から呼ぶ相手を引き上げる場面で、もう一人が谷に居ることは本文から明らか。", "evidence": "薄暗い谷底を半町ばかり登った所に"},
+{"id": "I101", "verdict": "not_real", "confidence": 2, "reason": "安江、文吉、音枝の金銭をめぐる話は筋が通り、視点の移りも語りとして自然。", "evidence": "文吉は文吉で別のむな算用をしていた"},
+{"id": "I076", "verdict": "not_real", "confidence": 2, "reason": "碌さんと同室の相手との対話が続き、阿蘇登山を勧める相手として圭さんが居るのは自然。", "evidence": "せっかくいっしょに来たものだから"}
+]}
