@@ -1,0 +1,26 @@
+{
+ "ledger_count": 277,
+ "ledger_head_sha256": "6a6d87c0c89d6422bb448c20142e519ca0c6ce572dfdb77888a2bcbcbe2dd4e9",
+ "total": 89,
+ "excluded": 41,
+ "excluded_unpinned": 0,
+ "kept": 48,
+ "changed_input_rejudge": [],
+ "batches": 8,
+ "positives": 24,
+ "recheck": 24,
+ "pass_min": 20,
+ "files": {
+  "items.json": "e2899ec1cc0d1f29b4de613b69bea62d5fc3a9fd723b7b58c759967a7c70e4ca",
+  "excluded.json": "b98ff1eae58af25d7f92d97f0e598872265cd3bcc6208c2ff35bb6fa65f506db",
+  "positives.json": "1e3e6b3bb1ef3796e2bb6bef72ebacdc1dac2c56c80e6c91262b3132e4486af8",
+  "batches/batch_00.json": "298dd051d5fe2da3687b6301cad2572b9216c2b1524c1a3be366789a9dfb2a89",
+  "batches/batch_01.json": "b5ba7560b6e0f512143167842109252b86c3cdb8727dba20bb5e2ef2fca3463b",
+  "batches/batch_02.json": "f88e34034163a346a17784e37b416fcaf6085538e41d52f0cb0cc8636d13821a",
+  "batches/batch_03.json": "0097e14f11c36f925e13716b290c443c2fb44c63a8136717a3f5db0d2e2131a2",
+  "batches/batch_04.json": "593286e3309471bfd350e6451f7c1cc11add502470005569facdcd02f4e9dfbb",
+  "batches/batch_05.json": "8625de5531dba04060de8b79e0d95cbecbe9c375abffc866664e4393a3157dbb",
+  "batches/batch_06.json": "c7f008a64c80964f0ef20e85f4353805449fd58a4d014bc6f13604197cdf54e0",
+  "batches/batch_07.json": "2a0d568570a0dd36203d898bf3a3c6ac7472a72d357dba1955f3db428d7ee113"
+ }
+}

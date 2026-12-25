@@ -10,9 +10,15 @@ Such a record matches by rule + hash whatever the `ref`, so it holds when the fi
 same reason `record` skips a `not_real` whose identical input was answered `real` in the run (`conflicts`).
 Records without it (written before v4) match by rule + ref only and are counted as `excluded_unpinned`.
 
+`--positives` (v8) checks that the judge can find a problem at all. The key file names already rejected items:
+  {"pass_min": N, "recheck": [id, ..], "positives": [{"id", "context": index, "find": text, "replace": text}, ..]}
+A positive is shown under its own id with one contradiction written into the excerpt; a recheck item is shown as it is.
+`record` then writes nothing unless at least `pass_min` positives were answered `real` (`unclear` is a miss). A recheck
+item answered `real` has its rejections retracted, so the next `prepare` returns it to the judge.
+
 usage:
   python scripts/viewer/judge_pipeline.py prepare --ledger <jsonl> --out <run dir> [--data-root DIR] [--work ID]
-                                                  [--n-presence N] [--n-control N]
+                                                  [--n-presence N] [--n-control N] [--positives <key.json>]
   python scripts/viewer/judge_pipeline.py record  --ledger <jsonl> --run <run dir> --answers <dir>
 """
 from __future__ import annotations
@@ -57,11 +63,42 @@ def _write(path: Path, obj: Any) -> None:
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
+def _load_key(path: Path) -> dict[str, Any]:
+    """Read and check the positive-control key (the parts that do not need the items)."""
+    key = json.loads(path.read_text(encoding="utf-8"))
+    pos, recheck = key.get("positives"), key.get("recheck", [])
+    if (not isinstance(pos, list) or not pos or not isinstance(recheck, list)
+            or not all(isinstance(p, dict) and isinstance(p.get("id"), str) for p in pos)
+            or not all(isinstance(i, str) for i in recheck)):
+        raise PipelineError("陽性対照の鍵の形式が不正です")
+    ids = [p["id"] for p in pos] + recheck
+    if len(set(ids)) != len(ids):
+        raise PipelineError("陽性対照の鍵で ID が重複しています")
+    n = key.get("pass_min")
+    if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= len(pos):
+        raise PipelineError(f"pass_min は 1〜{len(pos)} で指定してください: {n!r}")
+    return {**key, "recheck": recheck}
+
+
+def _with_contradiction(it: dict[str, Any], p: dict[str, Any]) -> dict[str, Any]:
+    ctx = [dict(c) for c in it["context"]]
+    k, find, new = p.get("context"), p.get("find"), p.get("replace")
+    if (not isinstance(k, int) or not 0 <= k < len(ctx) or not find or not isinstance(new, str) or new == find
+            or ctx[k]["text"].count(find) != 1):
+        raise PipelineError(f"{it['id']}: 陽性対照の差し替え箇所が1か所に決まりません")
+    ctx[k]["text"] = ctx[k]["text"].replace(find, new)
+    return {**it, "context": ctx, "role": "positive"}
+
+
 def prepare(ledger, out, *, data_root=None, work: str | None = None,
-            n_presence: int = build_items.N_PRESENCE_SAMPLE, n_control: int = build_items.N_CONTROL) -> dict[str, Any]:
+            n_presence: int = build_items.N_PRESENCE_SAMPLE, n_control: int = build_items.N_CONTROL,
+            positives=None) -> dict[str, Any]:
     ledger, out = Path(ledger), Path(out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise PipelineError(f"出力先が空ではありません: {out}")
+    key = _load_key(Path(positives)) if positives else None
+    pos = {p["id"]: p for p in key["positives"]} if key else {}
+    recheck = set(key["recheck"]) if key else set()
     entries, ver = _verified(ledger)
     # Built without exclusions, so the ids stay those of the full set; the ledger is applied per work below.
     items, _presence, _pool = build_items.build({work} if work else None, n_presence, n_control, data_root=data_root)
@@ -75,6 +112,12 @@ def prepare(ledger, out, *, data_root=None, work: str | None = None,
             kept.append(it)
             continue
         ok, dropped = rules[it["work"]].filter_judgment_items([it])
+        if dropped and it["id"] in pos:
+            kept.append(_with_contradiction(it, pos[it["id"]]))
+            continue
+        if dropped and it["id"] in recheck:
+            kept.append({**it, "role": "recheck"})
+            continue
         if dropped:
             d = dropped[0]
             excluded.append({**{k: it[k] for k in ("id", "work", "stratum", "rule", "ref")},
@@ -85,9 +128,15 @@ def prepare(ledger, out, *, data_root=None, work: str | None = None,
         if any(r["rule"] == it["rule"] and r["ref"] == it["ref"] and r["input_sha256"]
                for r in rules[it["work"]].excluded_diagnostics):
             changed.append(it["id"])
+    bad = sorted((set(pos) | recheck) - {i["id"] for i in kept if "role" in i})
+    if bad:
+        raise PipelineError(f"陽性対照の鍵に、棄却済みでない項目があります: {', '.join(bad[:5])}")
     order = list(kept)
     random.Random(build_items.SEED + 1).shuffle(order)
     files = {"items.json": {"items": kept}, "excluded.json": {"excluded": excluded}}
+    n_batches = -(-len(order) // build_items.BATCH)
+    if key:
+        files["positives.json"] = key
     for n in range(0, len(order), build_items.BATCH):
         files[f"batches/batch_{n // build_items.BATCH:02d}.json"] = {
             "items": [{k: it[k] for k in ("id", "claim", "context")} for it in order[n:n + build_items.BATCH]]}
@@ -96,7 +145,8 @@ def prepare(ledger, out, *, data_root=None, work: str | None = None,
     manifest = {
         "ledger_count": ver["count"], "ledger_head_sha256": ver["head_sha256"],
         "total": len(items), "excluded": len(excluded), "excluded_unpinned": sum(not e["pinned"] for e in excluded),
-        "kept": len(kept), "changed_input_rejudge": changed, "batches": len(files) - 2,
+        "kept": len(kept), "changed_input_rejudge": changed, "batches": n_batches,
+        **({"positives": len(pos), "recheck": len(recheck), "pass_min": key["pass_min"]} if key else {}),
         "files": {name: _sha(out / name) for name in files},
     }
     _write(out / "manifest.json", manifest)
@@ -127,6 +177,19 @@ def _load_answers(path: Path, ids: set[str]) -> dict[str, dict[str, Any]]:
     return out
 
 
+def _retract(ledger: Path, it: dict[str, Any], answer: dict[str, Any]) -> int:
+    """Supersede every record that still excludes this item; identical inputs come back with it."""
+    n = 0
+    while True:
+        dropped = nl.compile_exclusions(nl.load_entries(ledger), work=it["work"]).filter_judgment_items([it])[1]
+        if not dropped:
+            return n
+        nl.append_entry(ledger, kind="supersede", supersedes_id=dropped[0]["excluded_by"], source="judge_feedback",
+                        reason=_clip(f"再判定で real: {answer['reason']}", nl.REASON_MAX),
+                        evidence=_clip(f"{it['id']}/{it['stratum']}: {answer.get('evidence') or ''}", nl.EVIDENCE_MAX))
+        n += 1
+
+
 def record(run, answers, ledger) -> dict[str, Any]:
     run, ledger = Path(run), Path(ledger)
     manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
@@ -140,6 +203,13 @@ def record(run, answers, ledger) -> dict[str, Any]:
         raise PipelineError("prepare で使った台帳と一致しません")
     items = json.loads((run / "items.json").read_text(encoding="utf-8"))["items"]
     ans = _load_answers(Path(answers), {i["id"] for i in items})
+    by_role = {r: [i for i in items if i.get("role") == r] for r in ("positive", "recheck")}
+    found = sum(ans[i["id"]]["verdict"] == "real" for i in by_role["positive"])
+    if by_role["positive"] and found < manifest["pass_min"]:
+        raise PipelineError(f"陽性対照の検出が基準に届きません: {found}/{len(by_role['positive'])}"
+                            f"（基準 {manifest['pass_min']}）。台帳には何も書いていません")
+    overturned = [i for i in by_role["recheck"] if ans[i["id"]]["verdict"] == "real"]
+    retracted = sum(_retract(ledger, i, ans[i["id"]]) for i in overturned)
     # Already recorded since prepare (retracted or not): recording twice must not undo a retraction.
     seen = {(e.get("work"), m.get("rule"), m.get("ref"), m.get("input_sha256"))
             for e in entries[n:] for m in [e.get("match") or {}]}
@@ -148,7 +218,7 @@ def record(run, answers, ledger) -> dict[str, Any]:
     ids, already, conflicts = [], 0, 0
     for it in items:
         a = ans[it["id"]]
-        if it["stratum"] == "C" or a["verdict"] != "not_real":
+        if it["stratum"] == "C" or it.get("role") or a["verdict"] != "not_real":
             continue
         pin = nl.diagnostic_input_sha256(it)
         if (it["work"], it["rule"], pin) in real:
@@ -162,7 +232,10 @@ def record(run, answers, ledger) -> dict[str, Any]:
             reason=_clip(a["reason"], nl.REASON_MAX), match={"rule": it["rule"], "ref": it["ref"], "input_sha256": pin},
             work=it["work"], source="judge_feedback",
             evidence=_clip(f"{it['id']}/{it['stratum']}: {a.get('evidence') or ''}", nl.EVIDENCE_MAX))["id"])
-    return {"answers": len(ans), "appended": len(ids), "already_recorded": already, "conflicts": conflicts, "entry_ids": ids}
+    return {"answers": len(ans), "appended": len(ids), "already_recorded": already, "conflicts": conflicts, "entry_ids": ids,
+            **({"positives": len(by_role["positive"]), "positives_found": found,
+                "reconfirmed": sum(ans[i["id"]]["verdict"] == "not_real" for i in by_role["recheck"]),
+                "overturned": [i["id"] for i in overturned], "retracted": retracted} if by_role["positive"] else {})}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -178,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--work", default=None)
     p.add_argument("--n-presence", type=int, default=build_items.N_PRESENCE_SAMPLE)
     p.add_argument("--n-control", type=int, default=build_items.N_CONTROL)
+    p.add_argument("--positives", default=None, help="key file of positive controls and recheck items")
     r = sub.add_parser("record", help="append the not_real verdicts of a run to the ledger")
     r.add_argument("--ledger", required=True)
     r.add_argument("--run", required=True)
@@ -186,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.cmd == "prepare":
             res = prepare(a.ledger, a.out, data_root=a.data_root, work=a.work,
-                          n_presence=a.n_presence, n_control=a.n_control)
+                          n_presence=a.n_presence, n_control=a.n_control, positives=a.positives)
             res = {k: v for k, v in res.items() if k != "files"}
         else:
             res = record(a.run, a.answers, a.ledger)

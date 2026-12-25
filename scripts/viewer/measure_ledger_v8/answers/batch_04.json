@@ -1,0 +1,8 @@
+{"batch": "batch_04", "answers": [
+{"id": "I057", "verdict": "not_real", "confidence": 2, "reason": "少年の冷めた態度は本文で明示され、抑えた会話調の語りとして自然に読める。", "evidence": "べつに女の生死に興味もなく"},
+{"id": "I025", "verdict": "not_real", "confidence": 3, "reason": "奴婢の境遇を淡々と描く語りで、末尾の涙も含め温度差の引っかかりはない。", "evidence": "ひとり涙をこぼしていた"},
+{"id": "I001", "verdict": "not_real", "confidence": 3, "reason": "指摘範囲は一人称「自分」が自身の行動を述べる文で、娘の視点は含まれない。", "evidence": "自分も、敢えて堀木の案内に頼らずとも"},
+{"id": "I039", "verdict": "real", "confidence": 2, "reason": "知人がコレラで死んだ晩を、手を拍って「めでたい」と笑う一文が前後の調子から浮き、引っかかる。", "evidence": "めでたい、めでたいと手を拍って笑った"},
+{"id": "I029", "verdict": "not_real", "confidence": 3, "reason": "温泉に入ろうと庭へ降りた後、章が変わり湯槽にいる。場所は自然につながる。", "evidence": "ちょいと夕飯前に温泉に這入ろう"},
+{"id": "I055", "verdict": "not_real", "confidence": 2, "reason": "冒頭の叙情的な海の描写から女との緊張した会話へ移る構成で、調子は逆転していない。", "evidence": "声は苦しげで、笑い声もうまく続かなかった"}
+]}

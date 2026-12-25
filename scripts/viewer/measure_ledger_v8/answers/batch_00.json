@@ -1,0 +1,8 @@
+{"batch": "batch_00", "answers": [
+{"id": "I065", "verdict": "real", "confidence": 2, "reason": "碌さんと圭さんの掛け合いの途中で圭さんが宿の湯に浸かっているとされ、会話の相手の居場所が矛盾する。", "evidence": "圭さんは宿の湯槽に肩まで漬かって"},
+{"id": "I023", "verdict": "real", "confidence": 2, "reason": "烙印の脅しを受けた直後、子供が挨拶のように聞き流して夕餉の話をする反応は不自然で引っかかる。", "evidence": "これを時候の挨拶のように聞いて"},
+{"id": "I006", "verdict": "not_real", "confidence": 3, "reason": "自嘲と距離を置いた回想の語りが一貫しており、意図的な文体として自然に読める。", "evidence": "自分はひそかに苦笑しました"},
+{"id": "I042", "verdict": "not_real", "confidence": 2, "reason": "決意の対話の後に荒天の道行きを淡々と描く構成で、温度差は自然に読める。", "evidence": "二人は煢々として無人の境を行く"},
+{"id": "I052", "verdict": "real", "confidence": 3, "reason": "一人称の僕の語りに、その場にいない不破の車中の様子と内心が地の文で断定的に書かれる。", "evidence": "ひそかに胸を撫でおろしていた"},
+{"id": "I015", "verdict": "not_real", "confidence": 2, "reason": "二人をまとめて語る地の文で、ジョバンニと共有する気持ちとして自然に読める。", "evidence": "二人も胸いっぱいのかなしみに似た"}
+]}
