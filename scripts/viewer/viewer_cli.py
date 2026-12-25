@@ -51,7 +51,7 @@ import negative_ledger  # noqa: E402
 import state_ledger  # noqa: E402
 
 sys.path.append(str(HERE.parent))
-from fetch_aozora import clean_aozora_text  # noqa: E402
+from fetch_aozora import clean_aozora_text, decode_gaiji  # noqa: E402
 
 MAX_BODY = 1_000_000
 
@@ -526,7 +526,9 @@ def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", forc
                            "Shift_JIS の青空文庫テキストなら --encoding cp932 を付けてください") from None
     text = text.removeprefix("﻿")
     cleaned = not keep_aozora_notation and is_aozora_text(text)
+    gaiji = {"total": 0, "decoded": 0, "unknown": []}
     if cleaned:
+        text, gaiji = decode_gaiji(text)
         text = clean_aozora_text(text)
     if not text.strip():
         raise ImportFailed(f"本文が空です: {src}")
@@ -581,7 +583,7 @@ def import_work(text_path, work, data_root, nishiki=None, encoding="utf-8", forc
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     return {"work": work, "dir": dest, "scenes": len(diag["scenes"]), "schema": diag["schema"], "stats": stats,
-            "ledger_kept": (dest / "characters.yaml").exists(), "aozora_cleaned": cleaned, "annotated_scenes": annotated,
+            "ledger_kept": (dest / "characters.yaml").exists(), "aozora_cleaned": cleaned, "gaiji": gaiji, "annotated_scenes": annotated,
             "title": build_viewer.read_title(dest) or build_viewer.TITLES.get(work, work)}
 
 
@@ -598,6 +600,11 @@ def cmd_import(a) -> int:
     if res["aozora_cleaned"]:
         print("青空文庫の記号（ルビ《》・｜・［＃…］）と冒頭の記号説明・底本欄を除いて取り込みました。"
               "残す場合は --keep-aozora-notation を付けてください。", flush=True)
+    if res["gaiji"]["total"]:
+        unknown = res["gaiji"]["unknown"]
+        print(f"外字の注記 {res['gaiji']['total']} か所のうち {res['gaiji']['decoded']} か所を文字に置き換えました。"
+              + (f"文字コードのない {len(unknown)} か所は「〓」にしました: {'、'.join(sorted(set(unknown))[:5])}"
+                 + (" ほか" if len(set(unknown)) > 5 else "") if unknown else ""), flush=True)
     if res["annotated_scenes"]:
         print(f"注意: 本文が前回の取り込みと変わりました。台帳の場面注釈（{res['annotated_scenes']} 場面）は書き換えていないため、"
               "場面番号がずれている可能性があります。編集タブで確かめてください。", flush=True)

@@ -76,6 +76,50 @@ _FOOTER = re.compile(r"^底本[：:]", re.M)
 _ACCENT = re.compile(r"[〔〕]")
 
 
+_GAIJI_NOTE = re.compile(r"※［＃[^［］\n]*］")
+_MENKUTEN = re.compile(r"(?<![\d-])([12])-(\d{1,2})-(\d{1,2})(?![\d-])")
+_UCS = re.compile(r"U\+([0-9A-Fa-f]{4,6})")
+GETA = "〓"
+
+
+def _gaiji_char(note: str) -> str | None:
+    """The character a gaiji note names by U+XXXX or by a JIS X 0213 plane-row-cell number, else None."""
+    m = _UCS.search(note)
+    if m:
+        cp = int(m.group(1), 16)
+        return chr(cp) if cp <= 0x10FFFF and chr(cp).isprintable() else None
+    m = _MENKUTEN.search(note)
+    if m:
+        plane, row, cell = map(int, m.groups())
+        if 1 <= row <= 94 and 1 <= cell <= 94:
+            try:
+                return (b"\x8f" * (plane == 2) + bytes((row + 0xA0, cell + 0xA0))).decode("euc_jis_2004")
+            except UnicodeDecodeError:
+                pass
+    return None
+
+
+def decode_gaiji(text: str) -> tuple[str, dict]:
+    """Replace every gaiji note (※［＃「奚＋隹」、第3水準1-93-66］) with its character, or with 〓 when it names no usable code.
+
+    Call it before clean_aozora_text, which drops the notes together with the character they stand for. That default is
+    kept because the frozen research corpora were built with it. Returns (text, {"total", "decoded", "unknown": notes}).
+    """
+    unknown: list = []
+    total = 0
+
+    def repl(m):
+        nonlocal total
+        total += 1
+        ch = _gaiji_char(m.group(0))
+        if ch is None:
+            unknown.append(m.group(0))
+        return ch or GETA
+
+    out = _GAIJI_NOTE.sub(repl, text)
+    return out, {"total": total, "decoded": total - len(unknown), "unknown": unknown}
+
+
 def clean_aozora_text(raw: str) -> str:
     """Strip Aozora notation from decoded text.
 
