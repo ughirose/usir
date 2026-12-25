@@ -20,6 +20,7 @@ CLI usage:
   python scripts/viewer/state_ledger.py verify <ledger.jsonl>
   python scripts/viewer/state_ledger.py trace <ledger.jsonl> --id stl-000001 [--direction both|ancestors|descendants]
   python scripts/viewer/state_ledger.py summary <ledger.jsonl> [--work ID] [--target-id ID] [--limit 50]
+  python scripts/viewer/state_ledger.py repair <ledger.jsonl> [--work ID] [--apply]   (without --apply nothing is written)
 """
 from __future__ import annotations
 
@@ -28,9 +29,11 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import time
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -99,6 +102,10 @@ class StateLedgerValidationError(ValueError):
 
 class StateLedgerIntegrityError(ValueError):
     """Raised when an existing JSONL ledger has broken JSON, sequence, hash, or refs."""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def default_ledger_path(characters_ledger_path: Path) -> Path:
@@ -328,143 +335,247 @@ def _jsonl_lines(text: str) -> list[str]:
     return lines[:-1] if lines[-1] == "" else lines
 
 
-def verify_ledger(path: Path) -> dict[str, Any]:
-    """Verify append-only JSONL integrity: JSON syntax, seq, hash chain, internal causal refs, and the tail (head file)."""
-    path = Path(path)
+@dataclass
+class _Chain:
+    """What the lines read so far add up to."""
+    count: int = 0
+    last_sha: str = GENESIS_SHA
+    ids: set[str] = field(default_factory=set)
+    superseded: set[str] = field(default_factory=set)
+    # Bytes covered and their running SHA-256; set only for a chain kept in `_VERIFIED`.
+    size: int = 0
+    digest: Any = None
+
+
+# Ledgers this process has verified in full. A later append hashes the same bytes again (fast) and checks only new lines.
+_VERIFIED: dict[Path, _Chain] = {}
+_VERIFIED_MAX = 8
+
+
+def _check_line(raw: str, line_no: int, st: _Chain) -> tuple[dict[str, Any] | None, list[str]]:
+    """Check one line against the chain before it and advance the chain. Returns (record, errors)."""
+    if not raw.strip():
+        return None, [f"line {line_no}: empty line is not allowed in append-only JSONL"]
+    try:
+        obj = json.loads(raw)
+    except json.JSONDecodeError as e:
+        return None, [f"line {line_no}: invalid JSON ({e})"]
+    if not isinstance(obj, dict):
+        return None, [f"line {line_no}: JSON line must be an object"]
+
+    errors: list[str] = []
+    expected_seq = st.count + 1
+    if obj.get("schema") != SCHEMA:
+        errors.append(f"line {line_no}: unexpected schema {obj.get('schema')!r}")
+    seq = obj.get("seq")
+    if not isinstance(seq, int) or isinstance(seq, bool) or seq != expected_seq:
+        errors.append(f"line {line_no}: expected seq={expected_seq}, got {seq!r}")
+    eid = obj.get("id")
+    expected_id = f"stl-{expected_seq:06d}"
+    if eid != expected_id:
+        errors.append(f"line {line_no}: expected id={expected_id!r}, got {eid!r}")
+    if obj.get("prev_sha256") != st.last_sha:
+        errors.append(f"line {line_no}: prev_sha256 mismatch")
+    actual_sha = _compute_entry_sha(obj)
+    if obj.get("entry_sha256") != actual_sha:
+        errors.append(f"line {line_no}: entry_sha256 mismatch (tampered or corrupted)")
+
+    kind = obj.get("kind")
+    if kind not in VALID_KINDS:
+        errors.append(f"line {line_no}: invalid kind {kind!r}")
+
+    cause = obj.get("cause")
+    if not isinstance(cause, dict):
+        errors.append(f"line {line_no}: cause must be an object")
+    else:
+        for ref in cause.get("caused_by") or []:
+            if isinstance(ref, str) and STL_ID_RE.match(ref) and ref not in st.ids:
+                errors.append(f"line {line_no}: cause.caused_by references unknown/future id {ref!r}")
+
+    if kind == "supersede":
+        sup = obj.get("supersedes_id")
+        if not isinstance(sup, str) or sup not in st.ids:
+            errors.append(f"line {line_no}: supersedes_id {sup!r} not found in prior entries")
+        else:
+            st.superseded.add(sup)
+
+    if isinstance(eid, str):
+        st.ids.add(eid)
+    st.last_sha = obj.get("entry_sha256") if isinstance(obj.get("entry_sha256"), str) else actual_sha
+    st.count += 1
+    return obj, errors
+
+
+def _decode(raw: bytes) -> str:
+    return raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")  # same newline handling as Path.read_text()
+
+
+def _scan(path: Path) -> tuple[dict[str, Any], _Chain, list[dict[str, Any]]]:
+    """Read the ledger once and check every line. Returns (status of `verify_ledger`, chain, records)."""
     # The head is read first: a concurrent append can then only make the ledger longer than the head, which is valid.
     head, head_error = _read_head(path)
     restore_hint = f"意図した復元なら控え {head_path(path).name} を削除してください"
-    if not path.exists():
-        missing = [head_error] if head_error else []
-        if head is not None:
-            missing.append(f"台帳ファイルがありません（控えでは {head['count']} 件。{restore_hint}）")
-        return {
-            "ok": not missing,
-            "exists": False,
-            "count": 0,
-            "active_count": 0,
-            "superseded_count": 0,
-            "last_seq": 0,
-            "last_sha256": GENESIS_SHA,
-            "tail_checked": head is not None,
-            "errors": missing,
-        }
-
     errors: list[str] = [head_error] if head_error else []
+    st = _Chain()
+    entries: list[dict[str, Any]] = []
     head_sha: str | None = None
-    seen_ids: set[str] = set()
-    superseded_ids: set[str] = set()
-    prev_sha = GENESIS_SHA
-    expected_seq = 1
-    count = 0
-
+    raw = b""
     try:
-        raw_text = path.read_text(encoding="utf-8")
+        raw = path.read_bytes()
+        exists = True
+    except FileNotFoundError:
+        exists = False
+    try:
+        text = _decode(raw)
     except UnicodeDecodeError as e:
-        raw_text = ""
+        text = ""
         errors.append(f"台帳が UTF-8 ではありません（{e}）")
-    for line_no, raw in enumerate(_jsonl_lines(raw_text), 1):
-        if not raw.strip():
-            errors.append(f"line {line_no}: empty line is not allowed in append-only JSONL")
-            continue
-        try:
-            obj = json.loads(raw)
-        except json.JSONDecodeError as e:
-            errors.append(f"line {line_no}: invalid JSON ({e})")
-            continue
-        if not isinstance(obj, dict):
-            errors.append(f"line {line_no}: JSON line must be an object")
-            continue
+    for line_no, line in enumerate(_jsonl_lines(text), 1):
+        obj, found = _check_line(line, line_no, st)
+        errors += found
+        if obj is not None:
+            entries.append(obj)
+            if head is not None and st.count == head["count"]:
+                head_sha = st.last_sha
 
-        if obj.get("schema") != SCHEMA:
-            errors.append(f"line {line_no}: unexpected schema {obj.get('schema')!r}")
-        seq = obj.get("seq")
-        if not isinstance(seq, int) or isinstance(seq, bool) or seq != expected_seq:
-            errors.append(f"line {line_no}: expected seq={expected_seq}, got {seq!r}")
-        eid = obj.get("id")
-        expected_id = f"stl-{expected_seq:06d}"
-        if eid != expected_id:
-            errors.append(f"line {line_no}: expected id={expected_id!r}, got {eid!r}")
-        if obj.get("prev_sha256") != prev_sha:
-            errors.append(f"line {line_no}: prev_sha256 mismatch")
-        actual_sha = _compute_entry_sha(obj)
-        if obj.get("entry_sha256") != actual_sha:
-            errors.append(f"line {line_no}: entry_sha256 mismatch (tampered or corrupted)")
-
-        kind = obj.get("kind")
-        if kind not in VALID_KINDS:
-            errors.append(f"line {line_no}: invalid kind {kind!r}")
-
-        cause = obj.get("cause")
-        if not isinstance(cause, dict):
-            errors.append(f"line {line_no}: cause must be an object")
-        else:
-            for ref in cause.get("caused_by") or []:
-                if isinstance(ref, str) and STL_ID_RE.match(ref) and ref not in seen_ids:
-                    errors.append(f"line {line_no}: cause.caused_by references unknown/future id {ref!r}")
-
-        if kind == "supersede":
-            sup = obj.get("supersedes_id")
-            if not isinstance(sup, str) or sup not in seen_ids:
-                errors.append(f"line {line_no}: supersedes_id {sup!r} not found in prior entries")
-            else:
-                superseded_ids.add(sup)
-
-        if isinstance(eid, str):
-            seen_ids.add(eid)
-        prev_sha = obj.get("entry_sha256") if isinstance(obj.get("entry_sha256"), str) else actual_sha
-        expected_seq += 1
-        count += 1
-        if head is not None and count == head["count"]:
-            head_sha = prev_sha
-
-    if head is not None and count < head["count"]:
-        errors.append(f"末尾の記録が失われています（台帳 {count} 件、控え {head['count']} 件。{restore_hint}）")
+    if head is not None and not exists:
+        errors.append(f"台帳ファイルがありません（控えでは {head['count']} 件。{restore_hint}）")
+    elif head is not None and st.count < head["count"]:
+        errors.append(f"末尾の記録が失われています（台帳 {st.count} 件、控え {head['count']} 件。{restore_hint}）")
     elif head is not None and head_sha != head["last_sha256"]:
         errors.append(f"{head['count']} 件目のハッシュが控えと一致しません（{restore_hint}）")
 
-    active_count = count - len(superseded_ids)
+    st.size, st.digest = len(raw), hashlib.sha256(raw)
     return {
         "ok": len(errors) == 0,
-        "exists": True,
-        "count": count,
-        "active_count": active_count,
-        "superseded_count": len(superseded_ids),
-        "last_seq": count,
-        "last_sha256": prev_sha,
+        "exists": exists,
+        "count": st.count,
+        "active_count": st.count - len(st.superseded),
+        "superseded_count": len(st.superseded),
+        "last_seq": st.count,
+        "last_sha256": st.last_sha,
         "tail_checked": head is not None,
         "errors": errors,
-    }
+    }, st, entries
+
+
+def verify_ledger(path: Path) -> dict[str, Any]:
+    """Verify append-only JSONL integrity: JSON syntax, seq, hash chain, internal causal refs, and the tail (head file)."""
+    return _scan(Path(path))[0]
+
+
+def _resume(path: Path) -> _Chain | None:
+    """Chain of a ledger whose already verified bytes are unchanged, after checking the lines added since. None when
+    anything differs: the caller then checks the whole ledger, which also yields the error messages."""
+    st = _VERIFIED.pop(path.resolve(), None)
+    if st is None:
+        return None
+    head, head_error = _read_head(path)
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    digest = hashlib.sha256(raw[:st.size])
+    if head_error or len(raw) < st.size or digest.digest() != st.digest.digest():
+        return None
+    checked_head = head is None
+    try:
+        added = _jsonl_lines(_decode(raw[st.size:]))
+    except UnicodeDecodeError:
+        return None
+    if head is not None and st.count == head["count"]:
+        checked_head = st.last_sha == head["last_sha256"]
+    for line in added:
+        if _check_line(line, st.count + 1, st)[1]:
+            return None
+        if head is not None and st.count == head["count"]:
+            checked_head = st.last_sha == head["last_sha256"]
+    if not checked_head:  # the head lags behind, is ahead, or differs
+        return None
+    digest.update(raw[st.size:])
+    st.size, st.digest = len(raw), digest
+    return st
+
+
+def _verified_chain(path: Path) -> _Chain:
+    """The chain to append to; raises when the ledger is broken. Call with the lock held."""
+    st = _resume(path)
+    if st is None:
+        status, st, _ = _scan(path)
+        if not status["ok"]:
+            raise StateLedgerIntegrityError("既存台帳の整合性エラーのため追記できません: " + "; ".join(status["errors"][:3]))
+    return st
 
 
 def load_entries(path: Path, *, verify: bool = True) -> list[dict[str, Any]]:
     """Load all entries from an append-only state_ledger.jsonl."""
     path = Path(path)
     if verify:
-        res = verify_ledger(path)
-        if not res["ok"]:
-            raise StateLedgerIntegrityError("; ".join(res["errors"][:5]))
+        status, _, entries = _scan(path)
+        if not status["ok"]:
+            raise StateLedgerIntegrityError("; ".join(status["errors"][:5]))
+        return entries
     if not path.exists():
         return []
-    entries: list[dict[str, Any]] = []
-    for raw in _jsonl_lines(path.read_text(encoding="utf-8")):
-        if raw.strip():
-            entries.append(json.loads(raw))
-    return entries
+    return [json.loads(raw) for raw in _jsonl_lines(path.read_text(encoding="utf-8")) if raw.strip()]
 
 
 # ------------------------------------------------------------------ append
 
 def append_entry(path: Path, **fields: Any) -> dict[str, Any]:
-    """Validate and strictly append one causal record to `state_ledger.jsonl` (fields: see `_append_locked`)."""
+    """Validate and strictly append one causal record to `state_ledger.jsonl` (fields: see `_build_entry`)."""
+    return _append_batch(path, [fields])[0]
+
+
+def _append_batch(path: Path, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Append all records or none, with one verification and one write.
+
+    An int in a record's `caused_by` is the position of an earlier record of the same batch.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with _ledger_lock(path):
-        return _append_locked(path, **fields)
+        return _append_locked(path, records)
 
 
-def _append_locked(
-    path: Path,
+def _append_locked(path: Path, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    st = _verified_chain(path)
+    entries: list[dict[str, Any]] = []
+    for fields in records:
+        caused = fields.get("caused_by")
+        if isinstance(caused, list) and entries:
+            fields = {**fields, "caused_by": [entries[c]["id"] if type(c) is int else c for c in caused]}
+        entry = _build_entry(st, **fields)
+        entries.append(entry)
+        st.ids.add(entry["id"])
+        st.count, st.last_sha = entry["seq"], entry["entry_sha256"]
+        if entry["kind"] == "supersede":
+            st.superseded.add(entry["supersedes_id"])
+
+    data = "".join(_canonical_json(e) + "\n" for e in entries).encode("utf-8")
+    with open(path, "a+b", buffering=0) as fh:
+        if st.size:
+            fh.seek(st.size - 1)
+            if fh.read(1) not in (b"\n", b"\r"):  # the last record is whole but its line end is missing
+                data = b"\n" + data
+        try:
+            if fh.write(data) != len(data):
+                raise OSError("書き込みが途中で終わりました")
+            os.fsync(fh.fileno())
+        except OSError as e:  # e.g. disk full: leave no half-written line behind
+            fh.truncate(st.size)
+            raise StateLedgerIntegrityError(f"台帳に書き込めませんでした（{e}）") from e
+    _write_head(path, st.count, st.last_sha)
+    st.size += len(data)
+    st.digest.update(data)
+    while len(_VERIFIED) >= _VERIFIED_MAX:
+        _VERIFIED.pop(next(iter(_VERIFIED)))
+    _VERIFIED[path.resolve()] = st
+    return entries
+
+
+def _build_entry(
+    st: _Chain,
     *,
     work: str,
     kind: str,
@@ -510,31 +621,23 @@ def _append_locked(
     if kind == "transition" and not fstate and not tstate:
         raise StateLedgerValidationError("transition には from_state または to_state が必要です")
 
-    # Verify existing ledger before appending (never append onto corrupted history)
-    status = verify_ledger(path)
-    if not status["ok"]:
-        raise StateLedgerIntegrityError("既存台帳の整合性エラーのため追記できません: " + "; ".join(status["errors"][:3]))
-
-    existing = load_entries(path, verify=False) if status["exists"] else []
-    existing_ids = {e["id"] for e in existing}
-
     for ref in clean_caused:
-        if STL_ID_RE.match(ref) and ref not in existing_ids:
+        if STL_ID_RE.match(ref) and ref not in st.ids:
             raise StateLedgerValidationError(f"caused_by に存在しない台帳 ID が指定されました: {ref}")
 
     sup_id: str | None = None
     if kind == "supersede":
         sup_id = _clean_text(supersedes_id, "supersedes_id", ID_MAX, required=True)
-        if sup_id not in existing_ids:
+        if sup_id not in st.ids:
             raise StateLedgerValidationError(f"supersedes_id が既存台帳に存在しません: {sup_id}")
         if sup_id not in clean_caused:
             clean_caused = [sup_id, *clean_caused]
     elif supersedes_id:
         raise StateLedgerValidationError("supersedes_id は kind='supersede' のときだけ指定できます")
 
-    seq = status["last_seq"] + 1
+    seq = st.count + 1
     eid = f"stl-{seq:06d}"
-    timestamp = _clean_text(ts, "ts", 64) if ts else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    timestamp = _clean_text(ts, "ts", 64) if ts else _now()
 
     cause_obj: dict[str, Any] = {
         "caused_by": clean_caused,
@@ -559,7 +662,7 @@ def _append_locked(
         "to_state": tstate or None,
         "cause": cause_obj,
         "source": source,
-        "prev_sha256": status["last_sha256"],
+        "prev_sha256": st.last_sha,
     }
     if clean_writing:
         entry["writing"] = clean_writing
@@ -570,13 +673,79 @@ def _append_locked(
 
     entry["entry_sha256"] = _compute_entry_sha(entry)
 
-    line = _canonical_json(entry) + "\n"
-    with open(path, "a", encoding="utf-8", newline="\n") as fh:
-        fh.write(line)
-        fh.flush()
-        os.fsync(fh.fileno())
-    _write_head(path, seq, entry["entry_sha256"])
     return entry
+
+
+# ------------------------------------------------------------------ repair
+
+def repair_ledger(path: Path, *, work: str | None = None, apply: bool = False) -> dict[str, Any]:
+    """Report how a broken ledger can be brought back to its longest valid beginning; do it only with `apply`.
+
+    The broken ledger and its head file are kept under another name, and the repair itself is recorded.
+    """
+    path = Path(path)
+    if not apply:
+        return _repair_plan(path)[0]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _ledger_lock(path):
+        plan, good, last_work = _repair_plan(path)
+        if plan["ok"]:
+            return plan
+        w = work or last_work
+        if not w:
+            raise StateLedgerValidationError("残せる記録がないため作品が分かりません。--work を指定してください")
+        w = _clean_text(w, "work", ID_MAX, required=True)  # before anything is written
+        hp = head_path(path)
+        stamp, n = re.sub(r"[-:]", "", _now()), 1
+        while True:
+            name = f"{path.stem}.broken-{stamp}" + (f"-{n}" if n > 1 else "")
+            backups = {src: path.with_name(name + ext) for src, ext in ((path, path.suffix), (hp, ".head.json")) if src.exists()}
+            if not any(b.exists() for b in backups.values()):
+                break
+            n += 1
+        for src, dst in backups.items():
+            shutil.copy2(src, dst)
+            if dst.read_bytes() != src.read_bytes():
+                raise StateLedgerIntegrityError(f"退避したファイルが元と一致しません: {dst.name}")
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_bytes(good)
+        os.replace(tmp, path)  # until the head is removed the ledger still counts as broken, so a crash here is not hidden
+        hp.unlink(missing_ok=True)
+        lost = f"{plan['dropped_lines']} 行を除外"
+        if plan["missing_records"]:
+            lost += f"、控えにあり台帳にない記録 {plan['missing_records']} 件"
+        note = _append_locked(path, [dict(
+            work=w, kind="writing_log", action="note", target_type="work", target_id=w, trigger="manual", source="cli",
+            reason=_clip(f"台帳の修復: 先頭 {plan['keep_records']} 件を保持、{lost}。退避先 "
+                         + "、".join(b.name for b in backups.values()), REASON_MAX))])[0]
+    return {**plan, "applied": True, "backups": [str(b) for b in backups.values()], "note_id": note["id"]}
+
+
+def _repair_plan(path: Path) -> tuple[dict[str, Any], bytes, str]:
+    """(report, bytes of the longest valid beginning, work of its last record)."""
+    status = _scan(path)[0]
+    raw = path.read_bytes() if status["exists"] else b""
+    lines = raw.splitlines(keepends=True) if raw else []
+    st, size, work, kept = _Chain(), 0, "", 0
+    for line in lines:
+        try:
+            obj, errors = _check_line(_decode(line).rstrip("\n"), kept + 1, st)
+        except UnicodeDecodeError:
+            break
+        if errors or obj is None:
+            break
+        size += len(line)
+        kept += 1
+        work = str(obj.get("work") or "")
+    head = _read_head(path)[0]
+    return {
+        "ok": status["ok"],
+        "applied": False,
+        "errors": status["errors"][:5],
+        "keep_records": kept,
+        "dropped_lines": len(lines) - kept,
+        "missing_records": max(0, (head["count"] if head else 0) - len(lines)),
+    }, raw[:size], work
 
 
 # ------------------------------------------------------------------ causality & queries
@@ -877,6 +1046,7 @@ def record_ops_transitions(
 
     Changes that no op names (e.g. the annotations a deleted character was in) follow with trigger `cascade`,
     caused by the delete whose target they mention, or by every delete of the same save when none is mentioned.
+    One save is recorded as a whole or not at all.
     """
     if not ops:
         return []
@@ -884,7 +1054,7 @@ def record_ops_transitions(
     after_idx = _index_doc(after_doc)
     neg_map = negative_by_target or {}
     base_caused = list(caused_by or [])
-    appended: list[dict[str, Any]] = []
+    pending: list[dict[str, Any]] = []
     seen_targets: set[tuple[str, str]] = set()
 
     for op in ops:
@@ -934,8 +1104,7 @@ def record_ops_transitions(
                     op_caused.append(c.strip())
 
         neg_refs = list(neg_map.get(tid) or [])
-        entry = append_entry(
-            path,
+        pending.append(dict(
             work=work,
             kind="transition",
             action=action,
@@ -950,8 +1119,7 @@ def record_ops_transitions(
             negative_entry_ids=neg_refs,
             changes=diff,
             source="viewer_ops",
-        )
-        appended.append(entry)
+        ))
 
     # Also capture newly created items whose IDs were auto-assigned or supplied in fields.id
     for key in sorted(set(after_idx.keys()) - set(before_idx.keys())):
@@ -963,8 +1131,7 @@ def record_ops_transitions(
         action, from_state, to_state = _classify_status_action(None, after_obj, tt)
         diff = _diff_fields(None, after_obj)
         label = _clip(after_obj.get("name") or after_obj.get("label") or tid, LABEL_MAX)
-        entry = append_entry(
-            path,
+        pending.append(dict(
             work=work,
             kind="transition",
             action=action,
@@ -979,11 +1146,10 @@ def record_ops_transitions(
             negative_entry_ids=list(neg_map.get(tid) or []),
             changes=diff,
             source="viewer_ops",
-        )
-        appended.append(entry)
+        ))
 
-    direct = list(appended)
-    deletes = [e for e in direct if e["action"] == "delete"] or direct
+    direct = list(enumerate(pending))
+    deletes = [(i, r) for i, r in direct if r["action"] == "delete"] or direct
     host_of = {str(f["id"]): str(c.get("id")) for c in before_doc.get("characters") or [] if isinstance(c, dict)
                for f in c.get("foreshadowings") or [] if isinstance(f, dict) and f.get("id") is not None}
     for key in sorted(set(before_idx) - seen_targets):
@@ -992,12 +1158,11 @@ def record_ops_transitions(
         if before_obj == after_obj:
             continue
         action, from_state, to_state = _classify_status_action(before_obj, after_obj, tt)
-        causes = [e for e in deletes if _mentions(before_obj, e["target_id"])
-                  or (tt == "foreshadowing" and e["target_type"] == "character" and host_of.get(tid) == e["target_id"])] or deletes
-        names = "、".join(e["target_label"] or e["target_id"] for e in causes)
+        causes = [(i, r) for i, r in deletes if _mentions(before_obj, r["target_id"])
+                  or (tt == "foreshadowing" and r["target_type"] == "character" and host_of.get(tid) == r["target_id"])] or deletes
+        names = "、".join(r["target_label"] or r["target_id"] for _, r in causes)
         label_src = after_obj or before_obj or {}
-        appended.append(append_entry(
-            path,
+        pending.append(dict(
             work=work,
             kind="transition",
             action=action,
@@ -1008,11 +1173,11 @@ def record_ops_transitions(
             to_state=to_state,
             reason=_clip(f"連動変更（{names}）", REASON_MAX),
             trigger="cascade",
-            caused_by=[e["id"] for e in causes][:MAX_CAUSED_BY] or list(base_caused),
+            caused_by=[i for i, _ in causes][:MAX_CAUSED_BY] or list(base_caused),
             changes=_diff_fields(before_obj, after_obj),
             source="viewer_ops",
         ))
-    return appended
+    return _append_batch(path, pending) if pending else []
 
 
 # ------------------------------------------------------------------ CLI
@@ -1062,6 +1227,12 @@ def _cmd_verify(a: argparse.Namespace) -> int:
     res = verify_ledger(Path(a.ledger))
     print(json.dumps(res, ensure_ascii=False))
     return 0 if res["ok"] else 1
+
+
+def _cmd_repair(a: argparse.Namespace) -> int:
+    res = repair_ledger(Path(a.ledger), work=a.work, apply=a.apply)
+    print(json.dumps(res, ensure_ascii=False))
+    return 0 if res["ok"] or res["applied"] else 1
 
 
 def _cmd_trace(a: argparse.Namespace) -> int:
@@ -1125,6 +1296,11 @@ def main(argv: list[str] | None = None) -> int:
     p_sum.add_argument("--kind", choices=VALID_KINDS, default=None)
     p_sum.add_argument("--limit", type=int, default=20)
 
+    p_rep = sub.add_parser("repair", help="show how to bring a broken ledger back to its longest valid beginning")
+    p_rep.add_argument("ledger")
+    p_rep.add_argument("--work", default=None, help="work id for the repair record (default: the last valid record's)")
+    p_rep.add_argument("--apply", action="store_true", help="do it, keeping the broken files under another name")
+
     args = ap.parse_args(argv)
     try:
         return {
@@ -1132,6 +1308,7 @@ def main(argv: list[str] | None = None) -> int:
             "verify": _cmd_verify,
             "trace": _cmd_trace,
             "summary": _cmd_summary,
+            "repair": _cmd_repair,
         }[args.cmd](args)
     except (StateLedgerValidationError, StateLedgerIntegrityError, OSError) as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False), file=sys.stderr)
