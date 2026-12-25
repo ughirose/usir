@@ -27,9 +27,17 @@
 
 ## 基本コマンド（`package.json`）
 
+新しい worktree 等で初回セットアップする場合は、テスト実行前に以下の手順で依存導入・ビルド・Python 環境同期を行う必要があります（`@nishiki/usir-core` の `dist/` と `python/.venv` が無いと TypeScript テストが失敗します）。
+
 ```bash
-pnpm test          # TypeScript テスト（vitest）
-pnpm run test:py   # Python テスト（cd python && uv run pytest）
+pnpm install                       # TypeScript 依存のインストール
+pnpm run build                     # パッケージのビルド（dist/ 生成）
+cd python && uv sync --locked      # Python 仮想環境（python/.venv）の同期
+```
+
+```bash
+pnpm test          # TypeScript テスト（vitest、要 pnpm run build & python/.venv）
+pnpm run test:py   # Python テスト（cd python && uv run --locked pytest）
 pnpm run test:all  # TS + Python 全テスト
 ```
 
