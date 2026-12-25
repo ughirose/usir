@@ -55,15 +55,15 @@ def test_unbacked_record_is_only_retracted(tmp_path):
 def test_prepare_excludes_only_pinned_records(tmp_path):
     out = tmp_path / "run"
     manifest = jp.prepare(LEDGER, out)
-    assert (manifest["excluded"], manifest["excluded_unpinned"], manifest["kept"]) == (88, 0, 15)
+    assert (manifest["excluded"], manifest["excluded_unpinned"], manifest["kept"]) == (89, 0, 14)
 
 
 def test_shifted_refs_exclude_nothing_wrong():
     """Move every ref of a lens by one: a record may only hit the item whose claim and excerpt it was made on."""
     entries = nl.load_entries(LEDGER)
     items, _presence, _pool = build_items.build(None, build_items.N_PRESENCE_SAMPLE, build_items.N_CONTROL)
-    by_ref: dict[tuple[str, str], str] = {
-        (i["work"], i["ref"]): nl.diagnostic_input_sha256(i) for i in items if i["stratum"] != "C"}
+    pins = {(e["work"], e["match"]["rule"], e["match"]["input_sha256"]) for e in entries
+            if (e.get("match") or {}).get("input_sha256")}
     wrong = 0
     for it in items:
         if it["stratum"] == "C":
@@ -73,5 +73,5 @@ def test_shifted_refs_exclude_nothing_wrong():
             continue
         shifted = {**it, "ref": f"{head}#{int(n) + 1}"}
         _kept, dropped = nl.compile_exclusions(entries, work=it["work"]).filter_judgment_items([shifted])
-        wrong += bool(dropped) and by_ref.get((it["work"], shifted["ref"])) != nl.diagnostic_input_sha256(it)
+        wrong += bool(dropped) and (it["work"], it["rule"], nl.diagnostic_input_sha256(it)) not in pins
     assert wrong == 0

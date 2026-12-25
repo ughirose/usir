@@ -471,12 +471,14 @@ class ExclusionRules:
                 continue
             if r.get("scene") is not None and r["scene"] != scene:
                 continue
-            if r.get("ref") is not None and r["ref"] != ref:
+            pin = r.get("input_sha256")
+            # A pinned record matches by content; `ref` is a running number and moves when other findings change.
+            if pin is None and r.get("ref") is not None and r["ref"] != ref:
                 continue
             if r.get("span_text") is not None:
                 if not span_text or r["span_text"] not in span_text:
                     continue
-            if r.get("input_sha256") is not None and r["input_sha256"] != input_sha256:
+            if pin is not None and pin != input_sha256:
                 continue  # rejected on another claim / excerpt: judge again
             return r
         return None

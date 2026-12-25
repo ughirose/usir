@@ -35,8 +35,9 @@ def test_phase_a_diagnostics_zero_fp_and_zero_cross_work_leakage():
         row = res["ref_keyed_consistency"][key]
         assert row["excluded_target"] == 88
         assert row["missed_target"] == 0
-        assert row["fp_control_or_unclear"] == 0
-        assert row["kept_control_or_unclear"] == 15
+        # v7: the one is I070 (`unclear`), whose claim and excerpt equal three rejected items (see test_negative_ledger_v7)
+        assert row["fp_control_or_unclear"] == 1
+        assert row["kept_control_or_unclear"] == 14
 
     # Live viewer integration matches build_items count
     live = res["live_000148_000751"]
