@@ -3,31 +3,14 @@
  "counts": {
   "revision/bracket": 2,
   "revision/bracket/fewer_after": 2,
-  "revision/particle_pair": 8,
   "revision/particle_pair/fewer_after": 1,
   "revision/small_revision": 174,
   "work/orphan_particle": 2,
-  "work/particle_pair": 9
+  "work/particle_pair": 1
  },
  "candidates": [
   {
    "id": "N001",
-   "source": "work",
-   "doc": "000148_000751",
-   "check": "particle_pair",
-   "pos": 9861,
-   "text": "る奴らがさ」／「しかしそりゃ見当違だぜ。そんなも【のの】身代りに僕が豆腐屋主義に屈従するなたまらない。どう"
-  },
-  {
-   "id": "N002",
-   "source": "work",
-   "doc": "000148_000751",
-   "check": "particle_pair",
-   "pos": 18635,
-   "text": "／「もう少し左りだ」／圭さんの身躯は次第に青いも【のの】中に、深くはまって行く。しまいには首だけになった。"
-  },
-  {
-   "id": "N003",
    "source": "work",
    "doc": "000119_001738",
    "check": "orphan_particle",
@@ -35,7 +18,7 @@
    "text": "に牡豚を引提げ、勢猛に、孔丘が家を指して出掛ける。【を】揺り豚を奮い、嗷しい脣吻の音をもって、儒家の絃歌講"
   },
   {
-   "id": "N004",
+   "id": "N002",
    "source": "work",
    "doc": "000119_001738",
    "check": "particle_pair",
@@ -43,47 +26,7 @@
    "text": "子の前に突立ったまま何か考えている様子だったが、急【にと】豚とを抛り出し、頭を低れて、「謹しんで教を受けん。"
   },
   {
-   "id": "N005",
-   "source": "work",
-   "doc": "000119_001738",
-   "check": "particle_pair",
-   "pos": 2255,
-   "text": "うとかいうならば幾らでも類はあるが、この弟子ほども【のの】形を軽蔑する男も珍しい。究極は精神に帰すると云いじ"
-  },
-  {
-   "id": "N006",
-   "source": "work",
-   "doc": "000119_001738",
-   "check": "particle_pair",
-   "pos": 2923,
-   "text": "の勇も政治的才幹も、この珍しい愚かさに比べれば、も【のの】数でないことを、孔子だけは良く知っていた。／／"
-  },
-  {
-   "id": "N007",
-   "source": "work",
-   "doc": "000119_001738",
-   "check": "particle_pair",
-   "pos": 6093,
-   "text": "路にとって、この世に一つの大事なものがある。そのも【のの】前には死生も論ずるに足りず、いわんや、区々たる利害"
-  },
-  {
-   "id": "N008",
-   "source": "work",
-   "doc": "000119_001738",
-   "check": "particle_pair",
-   "pos": 9490,
-   "text": "所へ聞きに行くと、いつも決って、人間の幸福というも【のの】真の在り方について説き聞かせられるだけだ。善をなす"
-  },
-  {
-   "id": "N009",
-   "source": "work",
-   "doc": "000119_001738",
-   "check": "particle_pair",
-   "pos": 13103,
-   "text": "くない。美玉を愛蔵する者がその珠の表面に不浄なるも【のの】影の映るのさえ避けたい類なのであろう。孔子はまた、"
-  },
-  {
-   "id": "N010",
+   "id": "N003",
    "source": "work",
    "doc": "000119_001738",
    "check": "orphan_particle",
@@ -91,15 +34,7 @@
    "text": "路が独り孔子の一行に遅れて畑中の路を歩いて行くと、【を】荷うた一人の老人に会った。子路が気軽に会釈して、夫"
   },
   {
-   "id": "N011",
-   "source": "work",
-   "doc": "000119_001738",
-   "check": "particle_pair",
-   "pos": 19779,
-   "text": "まる師への愛情の故であろうか、かえって孔子というも【のの】大きな意味をつかみ得たようである。／放浪の年を重"
-  },
-  {
-   "id": "N012",
+   "id": "N004",
    "source": "revision",
    "doc": "ginga_initial_vs_final",
    "pair": 7,
@@ -109,17 +44,7 @@
    "fewer_after_revision": false
   },
   {
-   "id": "N013",
-   "source": "revision",
-   "doc": "ginga_initial_vs_final",
-   "pair": 8,
-   "check": "particle_pair",
-   "pos": 16,
-   "text": "あゝ、わたしはいままでいくつのも【のの】命をとったかわからない、そしてその私がこんどいたち",
-   "fewer_after_revision": false
-  },
-  {
-   "id": "N014",
+   "id": "N005",
    "source": "revision",
    "doc": "ginga_initial_vs_final",
    "pair": 8,
@@ -129,17 +54,7 @@
    "fewer_after_revision": false
   },
   {
-   "id": "N015",
-   "source": "revision",
-   "doc": "ginga_initial_vs_final",
-   "pair": 11,
-   "check": "particle_pair",
-   "pos": 80,
-   "text": "い天の川の川の水をわたってひとりの神々しい白いきも【のの】人が手をのばしてこっちへ来るのを二人は見ました。け",
-   "fewer_after_revision": false
-  },
-  {
-   "id": "N016",
+   "id": "N006",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 0,
@@ -149,7 +64,7 @@
    "revised": "の人は中納言藤原泰文の妻の公子と泰文の末娘の花世姫【】、公子のほうは三十五、花世のほうは十六、どちらも後"
   },
   {
-   "id": "N017",
+   "id": "N007",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 1,
@@ -159,7 +74,7 @@
    "revised": "る奇矯な人物で、名を聞くだけでも眉を顰めるものが少【な】くなかった。のみならず、その妻と娘に、現在の父、そ"
   },
   {
-   "id": "N018",
+   "id": "N008",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 1,
@@ -169,7 +84,7 @@
    "revised": "文のほうに非があるのであって、二人の女性は無理矢理【に】おしつけられ、やむにやまれず非常の手段をとったもの"
   },
   {
-   "id": "N019",
+   "id": "N009",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 2,
@@ -179,7 +94,7 @@
    "revised": "いたが、泰文だけは例外で、若いころから数理にすぐれ【】、追々、大学寮の算博士も及ばぬ算道の才をあらわすよ"
   },
   {
-   "id": "N020",
+   "id": "N010",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 3,
@@ -189,7 +104,7 @@
    "revised": "うことだが、つまりはそういった感じである。いつも眠【】そうに眼を伏せているが、時折、瞼をひきあげて、ぞっ"
   },
   {
-   "id": "N021",
+   "id": "N011",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 6,
@@ -199,7 +114,7 @@
    "revised": "ほか毎夜のように邸を抜けだして安衆坊の散所へ出かけ【】、乞食どもと滓湯酒を飲みわけたり、八条猪熊で辻君を"
   },
   {
-   "id": "N022",
+   "id": "N012",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 6,
@@ -209,7 +124,7 @@
    "revised": "たり、八条猪熊で辻君を漁ったり、あげくのはて、鉢叩【き】や歩き白拍子を邸へ連れこんで乱痴気騒ぎをやらかす。"
   },
   {
-   "id": "N023",
+   "id": "N013",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 8,
@@ -219,7 +134,7 @@
    "revised": "つりかわりを見て、時がすぎていくという感覚をおぼろ【げ】に感じる、植物さながらの閑寂な日々を送っていたので"
   },
   {
-   "id": "N024",
+   "id": "N014",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 9,
@@ -229,7 +144,7 @@
    "revised": "者で、金銭に関しては、前例のないほどキッパリした割【り】切りかたをし、子供の一代に金をかけることなどに、な"
   },
   {
-   "id": "N025",
+   "id": "N015",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 9,
@@ -239,7 +154,7 @@
    "revised": "なかった。あるだけの金は自分ひとりのもので、子供ら【】に使われるのはこのうえもない損だというふうに、その"
   },
   {
-   "id": "N026",
+   "id": "N016",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 10,
@@ -249,7 +164,7 @@
    "revised": "っていたことを白状した。泰文は無気味な冷笑をうかべ【】、それはもともと嫁資の一部をなしているはずのものだ"
   },
   {
-   "id": "N027",
+   "id": "N017",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 16,
@@ -259,7 +174,7 @@
    "revised": "だと思い、正面切って保嗣に働きかけたが、保嗣は冷静【な】賢い青年だったので、ここでなにかしでかしたら、泰文"
   },
   {
-   "id": "N028",
+   "id": "N018",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 21,
@@ -269,7 +184,7 @@
    "revised": "ノ坪でしょんぼりと暮らしていた。すさまじい扼殺が行【な】われた夜、葛木と光麻呂は遠く離れた曹司におり、花世"
   },
   {
-   "id": "N029",
+   "id": "N019",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 24,
@@ -279,7 +194,7 @@
    "revised": "、和歌も公子が詠んだものだといわれているが、たぶん【そ】れは事実だったろう。おのれを持することの高い公子の"
   },
   {
-   "id": "N030",
+   "id": "N020",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 24,
@@ -289,17 +204,7 @@
    "revised": "ういうつもりで泰文のところへ後添いに来る気になった【】かと、いろいろに取沙汰されたものだが、国吉や泰博の"
   },
   {
-   "id": "N031",
-   "source": "revision",
-   "doc": "hisao_mugetsu_ed",
-   "pair": 26,
-   "check": "particle_pair",
-   "pos": 312,
-   "text": "という念の入った用心をしていたが、思春の情はなにも【のの】力でもおさえることのできない人性の必然であって、そ",
-   "fewer_after_revision": false
-  },
-  {
-   "id": "N032",
+   "id": "N021",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 26,
@@ -309,7 +214,7 @@
    "revised": "えておけば、嫁に行きたいなどという出過ぎた考えを起【こ】さず、いつまでも手元に落着いているのだろうが、ほし"
   },
   {
-   "id": "N033",
+   "id": "N022",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 28,
@@ -319,7 +224,7 @@
    "revised": "述べた。これまでの例では、泰文は危難にそなえて大勢【の】伴を連れて行くから、かならず仕終わせると思えない。"
   },
   {
-   "id": "N034",
+   "id": "N023",
    "source": "revision",
    "doc": "hisao_mugetsu_ed",
    "pair": 28,
@@ -329,7 +234,7 @@
    "revised": "まえていれば、かならずいい折を発見することが出来る【か】と思う。お前はいつなんどき合図があっても、すぐに行"
   },
   {
-   "id": "N035",
+   "id": "N024",
    "source": "revision",
    "doc": "horoki_first_vs_new",
    "pair": 7,
@@ -339,7 +244,7 @@
    "revised": "の影を見ては空を見ると、その影が、空にもうつってい【た】あの不思議な世界のあった頃を思い出してくるのだ。青"
   },
   {
-   "id": "N036",
+   "id": "N025",
    "source": "revision",
    "doc": "horoki_first_vs_new",
    "pair": 8,
@@ -349,7 +254,7 @@
    "revised": "ああ全世界はお父さんとお母さんでいっぱいな【の】だ。お父さんとお母さんの愛情が、唯一のものであると"
   },
   {
-   "id": "N037",
+   "id": "N026",
    "source": "revision",
    "doc": "horoki_first_vs_new",
    "pair": 15,
@@ -359,7 +264,7 @@
    "revised": "ょせん私の胃袋をさいどしてはくれぬ。手を延ばして押【】入れをあけて見る。白菜の残りをつまみ、白い御飯の舌"
   },
   {
-   "id": "N038",
+   "id": "N027",
    "source": "revision",
    "doc": "horoki_first_vs_new",
    "pair": 25,
@@ -369,7 +274,7 @@
    "revised": "。激しい飛び散るようなその詩を聞いていると、私一人【の】飢えるとか飢えないとかの問題が、まるでもう子供の一"
   },
   {
-   "id": "N039",
+   "id": "N028",
    "source": "revision",
    "doc": "horoki_first_vs_new",
    "pair": 30,
@@ -379,7 +284,7 @@
    "revised": "外には、颯々として熱風が吹きこぼれて、オーイオーイ【と】見えないよび声が四月の空に弾けている。飛び出してお"
   },
   {
-   "id": "N040",
+   "id": "N029",
    "source": "revision",
    "doc": "horoki_first_vs_new",
    "pair": 31,
@@ -389,7 +294,7 @@
    "fewer_after_revision": true
   },
   {
-   "id": "N041",
+   "id": "N030",
    "source": "revision",
    "doc": "horoki_first_vs_new",
    "pair": 32,
@@ -399,7 +304,7 @@
    "fewer_after_revision": true
   },
   {
-   "id": "N042",
+   "id": "N031",
    "source": "revision",
    "doc": "horoki_first_vs_new",
    "pair": 42,
@@ -409,7 +314,7 @@
    "revised": "なるのはわかっているんだ。只どうにも仕様のない気持【ち】なんだよ今は、ほんとうにどうせき止めていいかわから"
   },
   {
-   "id": "N043",
+   "id": "N032",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 1,
@@ -419,7 +324,7 @@
    "revised": "にも可愛き聲、や、誰れだ、誰れであつたと障子を引明【け】て、ほうお關か、何だな其樣な處に立つて居て、何うし"
   },
   {
-   "id": "N044",
+   "id": "N033",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 1,
@@ -429,7 +334,7 @@
    "revised": "針の席にのる樣にて奧さま扱かひ情なくじつと涕を呑込【ん】で、はい誰れも時候の障りも御座りませぬ、私は申譯の"
   },
   {
-   "id": "N045",
+   "id": "N034",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 2,
@@ -439,7 +344,7 @@
    "revised": "物なれば少々なりとも亥之助に持たせて上やうと思ふた【け】れど、亥之助も何か極りを惡がつて其樣な物はお止なさ"
   },
   {
-   "id": "N046",
+   "id": "N035",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 2,
@@ -449,7 +354,7 @@
    "revised": "持たせて上やうと思ふたけれど、亥之助も何か極りを惡【】がつて其樣な物はお止なされと言ふし、十五夜にあげな"
   },
   {
-   "id": "N047",
+   "id": "N036",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 4,
@@ -459,7 +364,7 @@
    "revised": "たれど私の家の夫婦さし向ひを半日見て下さつたら大底【】御解りに成ませう、物言ふは用事のある時慳貪に申つけ"
   },
   {
-   "id": "N048",
+   "id": "N037",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 4,
@@ -469,7 +374,7 @@
    "revised": "し、箸の上げ下しに家の内の樂しくないは妻が仕方が惡【】いからだと仰しやる、夫れも何ういふ事が惡い、此處が"
   },
   {
-   "id": "N049",
+   "id": "N038",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 4,
@@ -479,7 +384,7 @@
    "revised": "私の言條を立てて負けぬ氣に御返事をしましたら夫を取【こ】に出てゆけと言はれるは必定、私は御母樣出て來るのは"
   },
   {
-   "id": "N050",
+   "id": "N039",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 6,
@@ -489,7 +394,7 @@
    "revised": "御前のやうな妻を持つたのはと言ひ捨てに出て御出で遊【ば】しました、何といふ事で御座りませう一年三百六十五日"
   },
   {
-   "id": "N051",
+   "id": "N040",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 7,
@@ -499,7 +404,7 @@
    "revised": "を卷きて黒縮緬の羽織何の惜しげもなく、我が娘ながら【】いつしか調ふ奧樣風、これをば結び髮に結ひかへさせて"
   },
   {
-   "id": "N052",
+   "id": "N041",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 7,
@@ -509,7 +414,7 @@
    "revised": "悲で汲取つて呉れぬのと思ふか知らぬが決して御前を叱【】るではない、身分が釣合はねば思ふ事も自然違ふて、此"
   },
   {
-   "id": "N053",
+   "id": "N042",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 7,
@@ -519,7 +424,7 @@
    "revised": "の腰辨當が釜の下を焚きつけて呉るのとは格が違ふ、隨【】つてやかましくもあらう六づかしくもあろう夫を機嫌の"
   },
   {
-   "id": "N054",
+   "id": "N043",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 7,
@@ -529,7 +434,7 @@
    "revised": "御言葉も合點が行きました、もう此樣な事は御聞かせ申【し】ませぬほどに心配をして下さりますなとて拭ふあとから"
   },
   {
-   "id": "N055",
+   "id": "N044",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 8,
@@ -539,7 +444,7 @@
    "revised": "は歸つて呉れとて手を取つて引出すやうなるも事あら立【て】じの親の慈悲、阿關はこれまでの身と覺悟してお父樣、"
   },
   {
-   "id": "N056",
+   "id": "N045",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 9,
@@ -549,7 +454,7 @@
    "revised": "厭やに成つたのですからとて提燈を持しまゝ不圖脇への【か】れて、お前は我まゝの車夫さんだね、夫ならば約定の處"
   },
   {
-   "id": "N057",
+   "id": "N046",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 9,
@@ -559,7 +464,7 @@
    "revised": "位ではよもや貴君と氣は付きますまい、唯た今の先まで【】知らぬ他人の車夫さんとのみ思ふて居ましたに御存じな"
   },
   {
-   "id": "N058",
+   "id": "N047",
    "source": "revision",
    "doc": "ichiyo_jusanya_ed",
    "pair": 12,
@@ -569,7 +474,7 @@
    "revised": "商ひするのと思ふても居たれど、量らぬ人に縁の定まり【】、親々の言ふ事なれば何の異存を入れられやう、烟草や"
   },
   {
-   "id": "N059",
+   "id": "N048",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 0,
@@ -579,7 +484,7 @@
    "revised": "事もあるよ、心配しないで呪でもして待つが宜いさと慰【】めるやうな朋輩の口振、力ちやんと違つて私しには技倆"
   },
   {
-   "id": "N060",
+   "id": "N049",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 0,
@@ -589,7 +494,7 @@
    "revised": "人事のやうにいへば、あきれたものだのと笑つてお前な【ぞ】は其我まゝが通るから豪勢さ、此身になつては仕方がな"
   },
   {
-   "id": "N061",
+   "id": "N050",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 3,
@@ -599,7 +504,7 @@
    "revised": "に渡しながら氣をつけてお呉れ店先で言はれると人聞き【が】惡いではないか、菊の井のお力は土方の手傳ひを情夫に"
   },
   {
-   "id": "N062",
+   "id": "N051",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 4,
@@ -609,7 +514,7 @@
    "revised": "なもの、夫れとも其やうな奧樣あつかひ虫が好かで矢張【】傳法肌の三尺帶が氣に入るかなと問へば、どうで其處ら"
   },
   {
-   "id": "N063",
+   "id": "N052",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 4,
@@ -619,7 +524,7 @@
    "revised": "いらつしやらないよと鼻の先で言つて分つた人に御褒賞【だ】と懷中から紙入れを出せば、お力笑ひながら高ちやん失"
   },
   {
-   "id": "N064",
+   "id": "N053",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 9,
@@ -629,7 +534,7 @@
    "revised": "て雷神虎が盆筵の端についたが身の詰り、次第に惡るい【】事が染みて終ひには土藏やぶりまでしたさうな、當時男"
   },
   {
-   "id": "N065",
+   "id": "N054",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 10,
@@ -639,7 +544,7 @@
    "revised": "づくり、何處にからくりのあるとも見えねど、逆さ落し【て】血の池、借金の針の山に追ひのぼすも手の物ときくに、"
   },
   {
-   "id": "N066",
+   "id": "N055",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 10,
@@ -649,7 +554,7 @@
    "revised": "定めし爪はじきするであらう、常は何とも思はぬ島田が【】今日斗は恥かしいと夕ぐれの鏡の前に涕ぐむもあるべし"
   },
   {
-   "id": "N067",
+   "id": "N056",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 10,
@@ -659,7 +564,7 @@
    "revised": "も思はぬ島田が今日斗は恥かしいと夕ぐれの鏡の前に涕【ぐ】むもあるべし、菊の井のお力とても惡魔の生れ替りには"
   },
   {
-   "id": "N068",
+   "id": "N057",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 14,
@@ -669,7 +574,7 @@
    "revised": "に來る人もあるまじ、貴君は別物、私が處へ來る人とて【】大底はそれと思しめせ、これでも折ふしは世間さま並の"
   },
   {
-   "id": "N069",
+   "id": "N058",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 14,
@@ -679,7 +584,7 @@
    "revised": "ながら古裕衣で、父は寒いも知らぬか柱に寄つて細工物【に】工夫をこらすに、母は欠けた一つ竈に破れ鍋かけて私に"
   },
   {
-   "id": "N070",
+   "id": "N059",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 15,
@@ -689,7 +594,7 @@
    "revised": "にもなる事は出來ないので御座んせう、我身の上にも知【】れまするとて物思はしき風情、お前は出世を望むなと突"
   },
   {
-   "id": "N071",
+   "id": "N060",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 16,
@@ -699,7 +604,7 @@
    "revised": "くれねば御燈明一つで御先祖樣へお詫びを申て居るも誰【れ】が仕業だとお思ひなさる、お前が阿房を盡してお力づら"
   },
   {
-   "id": "N072",
+   "id": "N061",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 16,
@@ -709,7 +614,7 @@
    "revised": "たる心根の愁さ、其身になつてもお力が事の忘れられぬ【か】、十年つれそふて子供まで儲けし我れに心かぎりの辛苦"
   },
   {
-   "id": "N073",
+   "id": "N062",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 17,
@@ -719,7 +624,7 @@
    "revised": "と言つたけれど抱いて行つて買つて呉れた、喰べては惡【】いかへと流石に母の心を斗りかね、顏をのぞいて猶豫す"
   },
   {
-   "id": "N074",
+   "id": "N063",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 17,
@@ -729,7 +634,7 @@
    "revised": "は破れて轉び出る菓子の、竹のあら垣打こえて溝の中に【も】落込むめり、源七はむくりと起きてお初と一聲大きくい"
   },
   {
-   "id": "N075",
+   "id": "N064",
    "source": "revision",
    "doc": "ichiyo_nigorie_ed",
    "pair": 17,
@@ -739,7 +644,7 @@
    "revised": "菓子位子供にくれるに不思議もなく、貰ふたとて何が惡【】い、馬鹿野郎呼はりは太吉をかこつけに我れへの當こす"
   },
   {
-   "id": "N076",
+   "id": "N065",
    "source": "revision",
    "doc": "ichiyo_otsugomori_ed",
    "pair": 2,
@@ -749,7 +654,7 @@
    "revised": "九月の末、俄かに風が身にしむといふ朝、神田に買出し【て】荷を我が家までかつぎ入れると其まゝ、發熱につゞいて"
   },
   {
-   "id": "N077",
+   "id": "N066",
    "source": "revision",
    "doc": "ichiyo_otsugomori_ed",
    "pair": 3,
@@ -759,7 +664,7 @@
    "revised": "せが見えまする、心配のあまり煩ふて下さりますな、夫【】でも日増しに快い方で御座んすか、手紙で樣子は聞けど"
   },
   {
-   "id": "N078",
+   "id": "N067",
    "source": "revision",
    "doc": "ichiyo_otsugomori_ed",
    "pair": 3,
@@ -769,7 +674,7 @@
    "revised": "之助がお辨當の袋に丁度宜いやら、夫れでも學校へは行【き】ますか、お清書が有らば姉にも見せてと夫れから夫れへ"
   },
   {
-   "id": "N079",
+   "id": "N068",
    "source": "revision",
    "doc": "ichiyo_otsugomori_ed",
    "pair": 4,
@@ -779,7 +684,7 @@
    "revised": "れを養子に出して家督は妹娘の中にとの相談、十年の昔【】より耳に挾みて面白からず、今の世に勘當のならぬこそ"
   },
   {
-   "id": "N080",
+   "id": "N069",
    "source": "revision",
    "doc": "ichiyo_otsugomori_ed",
    "pair": 4,
@@ -789,7 +694,7 @@
    "revised": "とをたゝき起し、それ酒かへ肴と、紙入れの底をはたき【】無理を徹すが道樂なりけり、到底これに相續は石油藏へ"
   },
   {
-   "id": "N081",
+   "id": "N070",
    "source": "revision",
    "doc": "ichiyo_otsugomori_ed",
    "pair": 6,
@@ -799,7 +704,7 @@
    "revised": "物は貰つて行かれますか、旦那や御新造に宜くお禮を申【し】て來いと父さんが言ひましたと、子細を知らねば喜び顏"
   },
   {
-   "id": "N082",
+   "id": "N071",
    "source": "revision",
    "doc": "ichiyo_otsugomori_ed",
    "pair": 6,
@@ -809,7 +714,7 @@
    "revised": "ぬ事なればお免しなさりませ、勿躰なけれど此金ぬすま【し】て下されと、かねて見置きし硯の引出しより、束のうち"
   },
   {
-   "id": "N083",
+   "id": "N072",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 2,
@@ -819,7 +724,7 @@
    "revised": "亂暴かも知れないが口惜しい事は口惜しいや、なあ聞い【と】くれ信さん、去年も己れが處の末弟の奴と正太郎組の短"
   },
   {
-   "id": "N084",
+   "id": "N073",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 5,
@@ -829,7 +734,7 @@
    "revised": "るか、一寸來くれ大急ぎだと、文次といふ元結よりの呼【ぶ】に、何の用意もなくおいしよ、よし來たと身がるに敷居"
   },
   {
-   "id": "N085",
+   "id": "N074",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 5,
@@ -839,7 +744,7 @@
    "revised": "ふ元結よりの呼ぶに、何の用意もなくおいしよ、よし來【た】と身がるに敷居を飛こゆる時、此二タ股野郎覺悟をしろ"
   },
   {
-   "id": "N086",
+   "id": "N075",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 5,
@@ -849,7 +754,7 @@
    "revised": "タ股野郎覺悟をしろ、横町の面よごしめ唯は置かぬ、誰【れ】だと思ふ長吉だ生ふざけた眞似をして後悔するなと頬骨"
   },
   {
-   "id": "N087",
+   "id": "N076",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 5,
@@ -859,7 +764,7 @@
    "revised": "騷ぎ、筆屋が軒の掛提燈は苦もなくたゝき落されて、釣【り】らんぷ危なし店先の喧嘩なりませぬと女房が喚きも聞か"
   },
   {
-   "id": "N088",
+   "id": "N077",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 5,
@@ -869,7 +774,7 @@
    "revised": "りらんぷ危なし店先の喧嘩なりませぬと女房が喚きも聞【か】ばこそ、人數は大凡十四五人、ねぢ鉢卷に大萬燈ふりた"
   },
   {
-   "id": "N089",
+   "id": "N078",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 5,
@@ -879,7 +784,7 @@
    "revised": "に大萬燈ふりたてゝ、當るがまゝの亂暴狼藉、土足に踏【み】込む傍若無人、目ざす敵の正太が見えねば、何處へ隱く"
   },
   {
-   "id": "N090",
+   "id": "N079",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 5,
@@ -889,7 +794,7 @@
    "revised": "み込む傍若無人、目ざす敵の正太が見えねば、何處へ隱【く】した、何處へ逃げた、さあ言はぬか、言はぬか、言はさ"
   },
   {
-   "id": "N091",
+   "id": "N080",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 6,
@@ -899,7 +804,7 @@
    "revised": "弱いを恥かしさうな顏色、何心なく美登利と見合す目つ【き】の可愛さ。お前の祭の姿は大層よく似合つて浦山しかつ"
   },
   {
-   "id": "N092",
+   "id": "N081",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 7,
@@ -909,7 +814,7 @@
    "revised": "、どうして好いやら機嫌の取りやうも無い、彼のやうな【】六づかしやは思ひのまゝに捻れて怒つて意地わるが爲た"
   },
   {
-   "id": "N093",
+   "id": "N082",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 8,
@@ -919,7 +824,7 @@
    "revised": "におし並べば朋輩に變りは無き筈を、をかしき分け隔て【に】常日頃意地を持ち、我れは女の、とても敵ひがたき弱味"
   },
   {
-   "id": "N094",
+   "id": "N083",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 11,
@@ -929,7 +834,7 @@
    "revised": "かに負ましよ負ましよと跡を追ふやうに成りぬ、人波に【も】まれて買手も眼の眩みし折なれば、現在後世ねがひに一"
   },
   {
-   "id": "N095",
+   "id": "N084",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 11,
@@ -939,7 +844,7 @@
    "revised": "してにこ／＼と遊ばさるゝ顏つきは我親ながら淺ましく【】て、何故その頭は丸め給ひしぞと恨めしくも成りぬ。"
   },
   {
-   "id": "N096",
+   "id": "N085",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 13,
@@ -949,7 +854,7 @@
    "revised": "ねを恥かしう思ふかして信如に逢はゞ小言や聞かんと其【の】三四日は姿も見せず、やゝ餘炎のさめたる頃に信さんお"
   },
   {
-   "id": "N097",
+   "id": "N086",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 19,
@@ -959,7 +864,7 @@
    "revised": "餅やのお福のやうな痘痕づらや、薪やのお出額のやうな【】が萬一來ようなら、直さま追出して家へは入れて遣らな"
   },
   {
-   "id": "N098",
+   "id": "N087",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 24,
@@ -969,7 +874,7 @@
    "revised": "くるかと思はるゝ笑ひ聲のどよめき、中之町の通りは俄【か】に方角の替りしやうに思はれて、角町京町處々のはね橋"
   },
   {
-   "id": "N099",
+   "id": "N088",
    "source": "revision",
    "doc": "ichiyo_takekurabe_ed",
    "pair": 28,
@@ -979,7 +884,7 @@
    "revised": "きり彼んな袖のぺら／＼した、恐ろしい長い物を捲り上【げ】るのだからね、左うなれば來年から横町も表も殘らずお"
   },
   {
-   "id": "N100",
+   "id": "N089",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 0,
@@ -989,7 +894,7 @@
    "revised": "園にちかく物靜なれば、少しの不便を疵にして他には申【す】旨のなき貸家ありけり、門の柱に札をはりしより大凡三"
   },
   {
-   "id": "N101",
+   "id": "N090",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 0,
@@ -999,7 +904,7 @@
    "revised": "るを着て、至極そゝくさと落つき無きが差配のもとに來【】りて此家の見たしといふ、案内して其處此處と戸棚の數"
   },
   {
-   "id": "N102",
+   "id": "N091",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 0,
@@ -1009,7 +914,7 @@
    "revised": "四邊の靜とさはやかなるを喜び、今日より直にお借り申【し】まする、敷金は唯今置いて參りまして、引越しは此夕暮"
   },
   {
-   "id": "N103",
+   "id": "N092",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 1,
@@ -1019,7 +924,7 @@
    "revised": "荷物といふは大八に唯一くるま來【】りしばかり、兩隣にお定めの土産は配りけれども、家の"
   },
   {
-   "id": "N104",
+   "id": "N093",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 1,
@@ -1029,7 +934,7 @@
    "revised": "大女および、其夜に入りてより車を飛ばせて二人ほど來【】りし人あり、一人は六十に近かるべき人品よき剃髮の老"
   },
   {
-   "id": "N105",
+   "id": "N094",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 4,
@@ -1039,7 +944,7 @@
    "revised": "しを取出し、友仙の帶に緋ぢりめんの帶あげも人手を借【り】ずに手ばしこく締めたる姿、不圖見たる目には此樣の病"
   },
   {
-   "id": "N106",
+   "id": "N095",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 4,
@@ -1049,7 +954,7 @@
    "revised": "は見返りて今更に涙ぐみぬ、附そひの女が粥の膳を持來【】りて召上りますかと問へば、いや／＼と頭をふりて意氣"
   },
   {
-   "id": "N107",
+   "id": "N096",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 5,
@@ -1059,7 +964,7 @@
    "revised": "は奇麗でしたねえとて面白さうに笑ふ、あの時貴君が下【さ】つた花をね、私は今も本の間へ入れてありまする、奇麗"
   },
   {
-   "id": "N108",
+   "id": "N097",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 5,
@@ -1069,7 +974,7 @@
    "revised": "ざんせぬけれど、それは兄樣が、兄が、あゝ誰れにも濟【み】ませぬ、私が惡う御座りました免して免してと胸を抱い"
   },
   {
-   "id": "N109",
+   "id": "N098",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 6,
@@ -1079,7 +984,7 @@
    "revised": "番町の旦那といふは口數少【】き人と見えて、時たま思ひ出したやうにはた／＼と團扇"
   },
   {
-   "id": "N110",
+   "id": "N099",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 6,
@@ -1089,7 +994,7 @@
    "revised": "ては來たが、いや何うも永持はあるまいと思はれる、殆【んど】毎日死ぬ死ぬと言て見る通り人間らしき色艷もなし、食"
   },
   {
-   "id": "N111",
+   "id": "N100",
    "source": "revision",
    "doc": "ichiyo_utsusemi_ed",
    "pair": 10,
@@ -1099,7 +1004,7 @@
    "revised": "けは櫻色を重ねたる白の丈長、平打の銀簪一つ淡泊と遊【ば】して學校がよひのお姿今も目に殘りて、何時舊のやうに"
   },
   {
-   "id": "N112",
+   "id": "N101",
    "source": "revision",
    "doc": "ichiyo_wakaremichi_ed",
    "pair": 4,
@@ -1109,7 +1014,7 @@
    "revised": "心得なき身の、心細き事を思ふては干場の傘のかげに隱【】れて大地を枕に仰向き臥してはこぼるゝ涙を呑込みぬる"
   },
   {
-   "id": "N113",
+   "id": "N102",
    "source": "revision",
    "doc": "ichiyo_wakaremichi_ed",
    "pair": 4,
@@ -1119,7 +1024,7 @@
    "revised": "ちでも遣りに來て下され、それならばお前さんも人に憎【】まれず私の方でも大助かり、ほんに兩爲で御座んすほど"
   },
   {
-   "id": "N114",
+   "id": "N103",
    "source": "revision",
    "doc": "ichiyo_wakaremichi_ed",
    "pair": 4,
@@ -1129,7 +1034,7 @@
    "revised": "れど、つひしか喜んだ挨拶をした事が無い、ましてや夜【】でも夜中でも傘屋の吉が來たとさへ言へば寢間着のまゝ"
   },
   {
-   "id": "N115",
+   "id": "N104",
    "source": "revision",
    "doc": "ichiyo_wakaremichi_ed",
    "pair": 5,
@@ -1139,7 +1044,7 @@
    "revised": "が物を言ふ、嚇かしても駄目だよと顏を振のけるに、憎【】らしい當てられて仕舞つたと笑ひ出す。お京はお高祖頭"
   },
   {
-   "id": "N116",
+   "id": "N105",
    "source": "revision",
    "doc": "ichiyo_wakaremichi_ed",
    "pair": 5,
@@ -1149,7 +1054,7 @@
    "revised": "なのでまだ本當とも思はれない、兎も角喜んでお呉れ惡【】い事では無いからと言ふに、本當か、本當か、吉は呆れ"
   },
   {
-   "id": "N117",
+   "id": "N106",
    "source": "revision",
    "doc": "ichiyo_wakaremichi_ed",
    "pair": 5,
@@ -1159,7 +1064,7 @@
    "revised": "お呉れ惡い事では無いからと言ふに、本當か、本當か、【】吉は呆れて、嘘では無いか串戯では無いか、其樣な事を"
   },
   {
-   "id": "N118",
+   "id": "N107",
    "source": "revision",
    "doc": "ichiyo_wakaremichi_ed",
    "pair": 5,
@@ -1169,7 +1074,7 @@
    "revised": "んな出世に成るのか知らぬが其處へ行くのは廢したが宜【か】らう、何もお前女口一つ針仕事で通せない事もなからう"
   },
   {
-   "id": "N119",
+   "id": "N108",
    "source": "revision",
    "doc": "ichiyo_wakaremichi_ed",
    "pair": 7,
@@ -1179,7 +1084,7 @@
    "revised": "も當てにするものか、左樣なら、と言つて立あがり沓ぬ【ぎ】の草履下駄足に引かくるを、あれ吉ちやんそれはお前勘"
   },
   {
-   "id": "N120",
+   "id": "N109",
    "source": "revision",
    "doc": "ichiyo_yukukumo_ed",
    "pair": 1,
@@ -1189,7 +1094,7 @@
    "revised": "人なれば、さしての事はあるまじと醫者の指圖などを申【し】やりて、此身は雲井の鳥の羽がひ自由なる書生の境界に"
   },
   {
-   "id": "N121",
+   "id": "N110",
    "source": "revision",
    "doc": "ichiyo_yukukumo_ed",
    "pair": 7,
@@ -1199,7 +1104,7 @@
    "revised": "しろあんまりでござります、お可愛想なことをと少し涙【ぐ】んでお作をかばふに、それは貴孃が當人を見ぬゆゑ可愛"
   },
   {
-   "id": "N122",
+   "id": "N111",
    "source": "revision",
    "doc": "ichiyo_yukukumo_ed",
    "pair": 7,
@@ -1209,7 +1114,7 @@
    "revised": "けの一ト息に、おぬひは返事もしかねて、私しは何と申【し】てよいやら、不器用なればお返事のしやうも分らず、唯"
   },
   {
-   "id": "N123",
+   "id": "N112",
    "source": "revision",
    "doc": "ichiyo_yukukumo_ed",
    "pair": 8,
@@ -1219,7 +1124,7 @@
    "revised": "宵々家を出ては御寺參り殊勝に、觀音さまには合掌を申【し】て、我が戀人のゆく末を守り玉へと、お志しのほどいつ"
   },
   {
-   "id": "N124",
+   "id": "N113",
    "source": "revision",
    "doc": "kikuchi_tojuro_ed",
    "pair": 2,
@@ -1229,7 +1134,7 @@
    "fewer_after_revision": true
   },
   {
-   "id": "N125",
+   "id": "N114",
    "source": "revision",
    "doc": "kikuchi_tojuro_ed",
    "pair": 2,
@@ -1239,7 +1144,7 @@
    "revised": "なたは清兵衛殿の思われ人となってしまわれた。その折【の】われらが無念は、今思い出しても、この胸が張り裂くる"
   },
   {
-   "id": "N126",
+   "id": "N115",
    "source": "revision",
    "doc": "kishida_doin_draft1_vs_final",
    "pair": 4,
@@ -1249,7 +1154,7 @@
    "revised": "らさ、後生だから思ひ止つて頂戴。戦争に行くのが偉い【の】なら、戦争に行かないことだつて偉い筈よ。さうでせう"
   },
   {
-   "id": "N127",
+   "id": "N116",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 1,
@@ -1259,7 +1164,7 @@
    "revised": "さて最後に、私は、アルベニスをひきました。つい先達【ての】日、大阪の笹屋で、楽譜をもとめたばかりなので練習不"
   },
   {
-   "id": "N128",
+   "id": "N117",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 2,
@@ -1269,7 +1174,7 @@
    "revised": "いる間、彼への愛情と憎悪に、ひどく自分をこまらせた【】んです。そして、にくみました。ものすごく。彼のこと"
   },
   {
-   "id": "N129",
+   "id": "N118",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 4,
@@ -1279,7 +1184,7 @@
    "revised": "って希望も何もなく、誰でもいいから結婚するわ、と洩【ら】した言葉を、青白き大佐の兄貴がきいて、私と大佐を私"
   },
   {
-   "id": "N130",
+   "id": "N119",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 7,
@@ -1289,7 +1194,7 @@
    "revised": "させた原因にもなるでしょうが、とにかく一刻として落【ち】つきがなく、日常には、義務的な仕事が多く。というの"
   },
   {
-   "id": "N131",
+   "id": "N120",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 8,
@@ -1299,7 +1204,7 @@
    "revised": "、話はつきません。だけど小母さん、私達は、静かに話【し】合っているのですよ。お互いにお互いの心をほしいとは"
   },
   {
-   "id": "N132",
+   "id": "N121",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 8,
@@ -1309,17 +1214,7 @@
    "revised": "、自分に対して、唾をはきかけ、自分に対して、あしげ【に】して、何といういじめ方。"
   },
   {
-   "id": "N133",
-   "source": "revision",
-   "doc": "kusaka_saigo_ed",
-   "pair": 9,
-   "check": "particle_pair",
-   "pos": 683,
-   "text": "が出たのですが、そのことはさておいて、丁度、私のも【のの】上演の稽古が終った頃、もう朝です、もう一本の稽古が",
-   "fewer_after_revision": false
-  },
-  {
-   "id": "N134",
+   "id": "N122",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 16,
@@ -1329,7 +1224,7 @@
    "revised": "た、とても優秀な私の好きな人や、同人の人と、いつも【】ジャンジャン横丁へ行き、私は、随分歌をうたいました"
   },
   {
-   "id": "N135",
+   "id": "N123",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 17,
@@ -1339,7 +1234,7 @@
    "revised": "母様。私は何ということを云っちまったのでしょう。洩【ら】したのでしょう。彼の幸せに、彼の未来に、罪深いとる"
   },
   {
-   "id": "N136",
+   "id": "N124",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 19,
@@ -1349,7 +1244,7 @@
    "revised": "だと。私は知合いに、逆瀬川にある一室を借りる旨申出【】ました。私は家を出て独りになって生活しようと考えま"
   },
   {
-   "id": "N137",
+   "id": "N125",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 20,
@@ -1359,7 +1254,7 @@
    "revised": "にかきましょう。彼は、笑顔もみせないでのみ、私に話【し】かけるよりも、店の女に喋っていました。私は、でも一"
   },
   {
-   "id": "N138",
+   "id": "N126",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 22,
@@ -1369,7 +1264,7 @@
    "revised": "りてから歩き出したのです。一言云えば、何かつっかか【ら】れるので、私は黙っていました。何かのはずみで、私が"
   },
   {
-   "id": "N139",
+   "id": "N127",
    "source": "revision",
    "doc": "kusaka_saigo_ed",
    "pair": 22,
@@ -1379,7 +1274,7 @@
    "revised": "す。踏切番のいない踏切をよこぎる時、私、このまま轢【か】れてしまいたいと思った位です。彼は、わけのわからぬ"
   },
   {
-   "id": "N140",
+   "id": "N128",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 1,
@@ -1389,7 +1284,7 @@
    "revised": "さで伝えるもので、太陽や地球もやっぱりそのなかに浮【】んでいるのです。つまりは私どもも天の川の水のなかに"
   },
   {
-   "id": "N141",
+   "id": "N129",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 4,
@@ -1399,7 +1294,7 @@
    "revised": "なく、みんなはてんでに口笛を吹きました。町かどを曲【】るとき、ふりかえって見ましたら、ザネリがやはりふり"
   },
   {
-   "id": "N142",
+   "id": "N130",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 4,
@@ -1409,7 +1304,7 @@
    "revised": "した。そしてカムパネルラもまた、高く口笛を吹いて向【】うにぼんやり見える橋の方へ歩いて行ってしまったので"
   },
   {
-   "id": "N143",
+   "id": "N131",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 6,
@@ -1419,7 +1314,7 @@
    "revised": "るいは電や鎖の形、さまざまにならんで、野原いっぱい【】光っているのでした。ジョバンニは、まるでどきどきし"
   },
   {
-   "id": "N144",
+   "id": "N132",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 7,
@@ -1429,7 +1324,7 @@
    "revised": "風の尼さんが、まん円な緑の瞳を、じっとまっすぐに落【】して、まだ何かことばか声かが、そっちから伝わって来"
   },
   {
-   "id": "N145",
+   "id": "N133",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 7,
@@ -1439,17 +1334,7 @@
    "revised": "ずかに席に戻り、二人も胸いっぱいのかなしみに似た新【ら】しい気持ちを、何気なくちがった語で、そっと談し合っ"
   },
   {
-   "id": "N146",
-   "source": "revision",
-   "doc": "miyazawa_ginga_ed",
-   "pair": 9,
-   "check": "particle_pair",
-   "pos": 344,
-   "text": "、つかまえられないで無事に天の川の砂の上に降りるも【のの】方が多かったのです。それは見ていると、足が砂へつく",
-   "fewer_after_revision": false
-  },
-  {
-   "id": "N147",
+   "id": "N134",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 10,
@@ -1459,7 +1344,7 @@
    "revised": "にくるくるとまわっていました。黄いろのがだんだん向【】うへまわって行って、青い小さいのがこっちへ進んで来"
   },
   {
-   "id": "N148",
+   "id": "N135",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 10,
@@ -1469,7 +1354,7 @@
    "revised": "に繰り返し、とうとうすっとはなれて、サファイアは向【】うへめぐり、黄いろのはこっちへ進み、また丁度さっき"
   },
   {
-   "id": "N149",
+   "id": "N136",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 11,
@@ -1479,7 +1364,7 @@
    "revised": "してみましたら、それは四つに折ったはがきぐらいの大【き】さの緑いろの紙でした。車掌が手を出しているもんです"
   },
   {
-   "id": "N150",
+   "id": "N137",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 15,
@@ -1489,7 +1374,7 @@
    "revised": "て見ているとそれができないのでした。子どもらばかり【】ボートの中へはなしてやってお母さんが狂気のようにキ"
   },
   {
-   "id": "N151",
+   "id": "N138",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 17,
@@ -1499,7 +1384,7 @@
    "revised": "がいくかたまりもいくかたまりも鉄砲丸のように川の向【】うの方へ飛んで行くのでした。ジョバンニは思わず窓か"
   },
   {
-   "id": "N152",
+   "id": "N139",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 18,
@@ -1509,7 +1394,7 @@
    "revised": "大きくもたなければいけない。あすこの岸のずうっと向【】うにまるでけむりのような小さな青い火が見える。あれ"
   },
   {
-   "id": "N153",
+   "id": "N140",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 19,
@@ -1519,7 +1404,7 @@
    "revised": "だん川からはなれて崖の上を通るようになりました。向【】う岸もまた黒いいろの崖が川の岸を下流に下るにしたが"
   },
   {
-   "id": "N154",
+   "id": "N141",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 19,
@@ -1529,27 +1414,7 @@
    "revised": "間にならび思わずジョバンニが窓から顔を引っ込めて向【】う側の窓を見ましたときは美しいそらの野原の地平線の"
   },
   {
-   "id": "N155",
-   "source": "revision",
-   "doc": "miyazawa_ginga_ed",
-   "pair": 21,
-   "check": "particle_pair",
-   "pos": 17,
-   "text": "ああ、わたしはいままで、いくつのも【のの】命をとったかわからない、そしてその私がこんどいたち",
-   "fewer_after_revision": false
-  },
-  {
-   "id": "N156",
-   "source": "revision",
-   "doc": "miyazawa_ginga_ed",
-   "pair": 23,
-   "check": "particle_pair",
-   "pos": 84,
-   "text": "天の川の水をわたって、ひとりのこうごうしい白いきも【のの】人が手をのばしてこっちへ来るのを二人は見ました。け",
-   "fewer_after_revision": false
-  },
-  {
-   "id": "N157",
+   "id": "N142",
    "source": "revision",
    "doc": "miyazawa_ginga_ed",
    "pair": 23,
@@ -1559,7 +1424,7 @@
    "revised": "のを二人は見ました。けれどもそのときはもう硝子の呼【】子は鳴らされ汽車はうごき出しと思ううちに銀いろの霧"
   },
   {
-   "id": "N158",
+   "id": "N143",
    "source": "revision",
    "doc": "oda_ame_first_vs_rev",
    "pair": 8,
@@ -1569,7 +1434,7 @@
    "revised": "日前の楽天地へ都築文男一派の新派連鎖劇を見に行った【】帰り、日本橋一丁目の交叉点で恵美須町行きの電車に敷"
   },
   {
-   "id": "N159",
+   "id": "N144",
    "source": "revision",
    "doc": "oda_ame_first_vs_rev",
    "pair": 17,
@@ -1579,7 +1444,7 @@
    "revised": "棒の先につけた提灯の光が車夫の手の静脈を太く浮び上【】らしていた。尋常二年の眼で提灯に書かれた「野瀬」の"
   },
   {
-   "id": "N160",
+   "id": "N145",
    "source": "revision",
    "doc": "oda_ame_first_vs_rev",
    "pair": 20,
@@ -1589,7 +1454,7 @@
    "revised": "電車沿線のＳ女学校生徒だと知ったので、その日の午後【】授業をサボって上本町六丁目の大軌電車構内へ駆けつけ"
   },
   {
-   "id": "N161",
+   "id": "N146",
    "source": "revision",
    "doc": "oda_ame_first_vs_rev",
    "pair": 20,
@@ -1599,7 +1464,7 @@
    "revised": "ていて、近眼であるのにわざと眼鏡を掛けないだけの美【し】さはあった。二時間もしびれを切らしていたことが弾み"
   },
   {
-   "id": "N162",
+   "id": "N147",
    "source": "revision",
    "doc": "oda_ame_first_vs_rev",
    "pair": 27,
@@ -1609,7 +1474,7 @@
    "revised": "客の姿に気づかなかったと、運転手に撲られた。翌日、【その】運転手が通いつめていた新世界の「バー紅雀」の女給品"
   },
   {
-   "id": "N163",
+   "id": "N148",
    "source": "revision",
    "doc": "oda_ame_first_vs_rev",
    "pair": 34,
@@ -1619,7 +1484,7 @@
    "revised": "してしまったように見えた。何か暗澹とした気持で、光【】を避けて引きかえしたが、また明るい通りに出た。道頓"
   },
   {
-   "id": "N164",
+   "id": "N149",
    "source": "revision",
    "doc": "oda_ame_first_vs_rev",
    "pair": 35,
@@ -1629,7 +1494,7 @@
    "revised": "十歳で父となった豹一と三十八歳で孫をもったお君は朗【】かに笑い合った。安二郎から、はよ帰ってこいと迎えが"
   },
   {
-   "id": "N165",
+   "id": "N150",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 1,
@@ -1639,7 +1504,7 @@
    "revised": "北郡六貫村よろずや雑貨店の当主高峰康太郎はお婆の娘【の】おむらと五年連れ添い、文吉、順平と二人の子までなし"
   },
   {
-   "id": "N166",
+   "id": "N151",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 7,
@@ -1649,7 +1514,7 @@
    "revised": "うとやがて気が付いて、わいは……、わいは……、あと【の】声が出ず、いきなり引きかえしたが、そこは銭湯の隣の"
   },
   {
-   "id": "N167",
+   "id": "N152",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 7,
@@ -1659,7 +1524,7 @@
    "revised": "いっそいじらしく、また不気味でもあったので、何して【】ねんや、えらいかしこまって。そう云って、大袈裟に笑"
   },
   {
-   "id": "N168",
+   "id": "N153",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 8,
@@ -1669,7 +1534,7 @@
    "revised": "の四日市から大阪へ流れて来た時の所持金が僅か十六銭【で】、下寺町の坂で立ちん坊をして荷車の後押しをしたのを"
   },
   {
-   "id": "N169",
+   "id": "N154",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 8,
@@ -1679,7 +1544,7 @@
    "revised": "も苦労人やと云いふらしているだけに、順平を仕込むの【】も、一人前の板場になるには先ず水を使うことから始め"
   },
   {
-   "id": "N170",
+   "id": "N155",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 9,
@@ -1689,7 +1554,7 @@
    "revised": "だったが、順平は実行しかねた。その頃、もう人に感付【か】れた筈だが、矢張り誰にも知られたくない一つの秘密、"
   },
   {
-   "id": "N171",
+   "id": "N156",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 11,
@@ -1699,7 +1564,7 @@
    "revised": "つけ、地震怖かったやろ、そういって美津子の手を握っ【て】たら、何んや、阿呆らしい、地震みたいなもん、ちっと"
   },
   {
-   "id": "N172",
+   "id": "N157",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 12,
@@ -1709,7 +1574,7 @@
    "revised": "惚れて鏡を覗くと、兄の文吉に似ていた。眼が斜めに下【】っているところ、おでこで鼻の低いところ、顔幅が広く"
   },
   {
-   "id": "N173",
+   "id": "N158",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 12,
@@ -1719,7 +1584,7 @@
    "revised": "てみると、皆自分よりましな顔をしていた。硫黄の匂い【の】する美顔水をつけて化粧してみても追っ付かないと諦め"
   },
   {
-   "id": "N174",
+   "id": "N159",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 14,
@@ -1729,7 +1594,7 @@
    "revised": "に立ったような思いいれを暫時した。一杯行こうと叔父【が】差し出す盃を順平はかしこまって戴き、呑み乾して返え"
   },
   {
-   "id": "N175",
+   "id": "N160",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 18,
@@ -1739,7 +1604,7 @@
    "revised": "のにならず、実は何かといや気がさしていたのだ。馴染【み】の女給がちかごろ東京へ行った由きいたので後を追うて"
   },
   {
-   "id": "N176",
+   "id": "N161",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 22,
@@ -1749,7 +1614,7 @@
    "revised": "うと、心を決めると、ほっとした。家へ帰り、どないし【】たんや、家あけてという声をきき流して、あちこちで貰"
   },
   {
-   "id": "N177",
+   "id": "N162",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 24,
@@ -1759,7 +1624,7 @@
    "revised": "走さんと頭を下げる順平を北田はさすがに哀れに思った【が】、どや、一丁女を世話したろか、といった。「リリアン"
   },
   {
-   "id": "N178",
+   "id": "N163",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 24,
@@ -1769,7 +1634,7 @@
    "revised": "」の小鈴に肩入れしてけっかんのやろと図星を指されて【ぽ】うっと赧くなり一途に北田が頼もしかったが、肩入れは"
   },
   {
-   "id": "N179",
+   "id": "N164",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 27,
@@ -1779,7 +1644,7 @@
    "revised": "どこぞ無心の当てはないやろか。といったその言葉の裏【】は、丸亀へ無心に行けだとは順平にも判ったが、それば"
   },
   {
-   "id": "N180",
+   "id": "N165",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 28,
@@ -1789,7 +1654,7 @@
    "revised": "心諦めているらしく、彼の売る一本二銭の焼鳥は、ねぎ【】八分で、もつが二分、酒、ポートワイン、泡盛、ウイス"
   },
   {
-   "id": "N181",
+   "id": "N166",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 29,
@@ -1799,7 +1664,7 @@
    "revised": "はいらぬ振りして小まめに働いていたが、ふと気がつい【】みると、木下は自分の居候していることを嫌がっている"
   },
   {
-   "id": "N182",
+   "id": "N167",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 35,
@@ -1809,7 +1674,7 @@
    "revised": "、ひいてはここで河豚を食うなと喧伝され、市の繁栄に【】影響するところが多いと都亭の主人は唱えて、料理店組"
   },
   {
-   "id": "N183",
+   "id": "N168",
    "source": "revision",
    "doc": "oda_horo_first_vs_rev",
    "pair": 36,
@@ -1819,7 +1684,7 @@
    "revised": "駄など身のまわりのものを買った。知らぬ間に物価の上【】っているのに驚いた。物を買う時、紙袋の中から金を取"
   },
   {
-   "id": "N184",
+   "id": "N169",
    "source": "revision",
    "doc": "oda_wagamachi_first_vs_rev",
    "pair": 2,
@@ -1829,7 +1694,7 @@
    "revised": "れど、他吉は俥をひいて出ていて居ず、留守中ひとりで【】食べられるようにと、朝出しなに他吉が据えて置いた膳"
   },
   {
-   "id": "N185",
+   "id": "N170",
    "source": "revision",
    "doc": "oda_wagamachi_first_vs_rev",
    "pair": 4,
@@ -1839,7 +1704,7 @@
    "revised": "ったが、けれどただひとつ、昼間客のすくない時の退屈【さ】は、なんとも覚えのない悲しさで、ガラス戸越しに表通"
   },
   {
-   "id": "N186",
+   "id": "N171",
    "source": "revision",
    "doc": "oda_wagamachi_first_vs_rev",
    "pair": 7,
@@ -1849,7 +1714,7 @@
    "revised": "しく利いて、次郎が潜ってこれならばと眼をつけた引揚【げ】事業で、これまで失敗したことがないということだ。"
   },
   {
-   "id": "N187",
+   "id": "N172",
    "source": "revision",
    "doc": "ogai_takasebune_ed",
    "pair": 5,
@@ -1859,7 +1724,7 @@
    "revised": "幾度だか知れない。しかし載せて行く罪人は、いつも殆【ど】同じやうに、目も當てられぬ氣の毒な樣子をしてゐた。"
   },
   {
-   "id": "N188",
+   "id": "N173",
    "source": "revision",
    "doc": "ogai_takasebune_ed",
    "pair": 7,
@@ -1869,17 +1734,7 @@
    "revised": "わたくしは此二百文を島でする爲事の本手にしようと樂【し】んでをります。」かう云つて、喜助は口を噤んだ。"
   },
   {
-   "id": "N189",
-   "source": "revision",
-   "doc": "ogai_takasebune_ed",
-   "pair": 8,
-   "check": "particle_pair",
-   "pos": 103,
-   "text": "約な生活をしてゐて、衣類は自分が役目のために着るも【のの】外、寢卷しか拵へぬ位にしてゐる。しかし不幸な事には",
-   "fewer_after_revision": false
-  },
-  {
-   "id": "N190",
+   "id": "N174",
    "source": "revision",
    "doc": "ogai_takasebune_ed",
    "pair": 8,
@@ -1889,7 +1744,7 @@
    "revised": "心苦しく思つてゐるのだから、暮しの穴を填めて貰つた【の】に氣が附いては、好い顏はしない。格別平和を破るやう"
   },
   {
-   "id": "N191",
+   "id": "N175",
    "source": "revision",
    "doc": "ogai_takasebune_ed",
    "pair": 9,
@@ -1899,7 +1754,7 @@
    "revised": "いかにも哀な、氣の毒な境界である。しかし一轉して我【】身の上を顧みれば、彼と我との間に、果してどれ程の差"
   },
   {
-   "id": "N192",
+   "id": "N176",
    "source": "revision",
    "doc": "ogai_takasebune_ed",
    "pair": 10,
@@ -1909,7 +1764,7 @@
    "revised": "ぱいの生活である。然るにそこに滿足を覺えたことは殆【ど】無い。常は幸とも不幸とも感ぜずに過してゐる。しかし"
   },
   {
-   "id": "N193",
+   "id": "N177",
    "source": "revision",
    "doc": "ogai_takasebune_ed",
    "pair": 13,
@@ -1919,7 +1774,7 @@
    "revised": "と、自分ながら不思議でなりませぬ。全く夢中でいたし【まし】たのでございます。わたくしは小さい時に二親が時疫で"
   },
   {
-   "id": "N194",
+   "id": "N178",
    "source": "revision",
    "doc": "ogai_takasebune_ed",
    "pair": 14,
@@ -1929,7 +1784,7 @@
    "revised": "位である。これは半年程の間、當時の事を幾度も思ひ浮【】べて見たのと、役場で問はれ、町奉行所で調べられる其"
   },
   {
-   "id": "N195",
+   "id": "N179",
    "source": "revision",
    "doc": "okamoto_rogisho_ed",
    "pair": 0,
@@ -1939,7 +1794,7 @@
    "revised": "何も知らない雛妓時代に、座敷の客と先輩【と】の間に交される露骨な話に笑い過ぎて畳の上に粗相をし"
   },
   {
-   "id": "N196",
+   "id": "N180",
    "source": "revision",
    "doc": "okamoto_rogisho_ed",
    "pair": 8,
@@ -1949,7 +1804,7 @@
    "revised": "すぐそのあとで老妓は電気器具屋に電話をかけ、いつも【】通り蒔田に柚木の探索を依頼した。遠慮のない相手に向"
   },
   {
-   "id": "N197",
+   "id": "N181",
    "source": "revision",
    "doc": "origuchi_shisha_ed",
    "pair": 4,
@@ -1959,7 +1814,7 @@
    "revised": "めた建て物に、故知らぬ反感まで唆られて、廊を踏み鳴【ら】し、柱を叩いて見たりしたものも、その供人のうちには"
   },
   {
-   "id": "N198",
+   "id": "N182",
    "source": "revision",
    "doc": "yamamoto_aobeka_ed",
    "pair": 5,

@@ -28,7 +28,7 @@ import excerpt_pin_eval as ev  # noqa: E402
 
 CHECKS = {
     "orphan_particle": re.compile(r"(?:(?<=[、。「『（！？])|(?<=\n)|(?<=\n　))[をが](?=[一-龠々ァ-ヶ])"),
-    "particle_pair": re.compile(r"[にを]と(?=[一-龠々]{1,3}とを)|(?:をを|にに|のの|がが)(?=[一-龠々ァ-ヶ])"),
+    "particle_pair": re.compile(r"[にを]と(?=[一-龠々]{1,3}とを)|(?:をを|にに|(?<!も)のの|がが)(?=[一-龠々ァ-ヶ])"),
     "double_mark": re.compile(r"、、|。。|、。|。、"),
 }
 KANA = re.compile(r"[ぁ-ん]{0,2}")
