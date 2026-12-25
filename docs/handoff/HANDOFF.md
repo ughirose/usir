@@ -239,3 +239,11 @@
 - 新しいずれ: `python/.venv` に `pyyaml` と `jsonschema` がなく、この venv では全テストが収集エラーになる。DEV-3 の 2 か所目の保存先は、Plane の決定（Google Drive）と確認できたコピー（G:）が一致しない。
 - 未検証: TypeScript のテスト、E2E、8080 の画面操作。
 - 残り: DEV-3（期限 12/31）、relay `T-20261225-001`（期限 12/27 11:31）、DEV-93、DEV-103、孤立フォルダ。レポート docs/reports/2026-12-25_health_audit_v5.md
+
+## 2026-12-25 健全性監査 v6（DEV-106）
+- v1 の 24 件は、解消 23、統合して終了 1、残存 0。v5 から変わらない。
+- テスト: usir Python 1509 passed、30 skipped（132 ファイル、cp932、`PYTHONUTF8` 未設定）。usir TypeScript 441 passed（39 ファイル、ビルド後）。relay 178 passed。失敗はどれも 0。
+- 新しいずれ: 新しい worktree では `pnpm run build` と `python/.venv` がないと `pnpm test` が失敗するが、README に記載がない。`scripts/harness.py` L30-33 は `node_modules` がないと Vitest を省略して成功を返す。
+- 再発: 8080 配信元が main より 20 コミット遅れ（10:40 時点）。
+- 未検証: worldcraft と nishiki のテスト、E2E、8080 の画面操作。
+- 残り: DEV-3（期限 12/31）、relay `T-20261225-001`（期限 12/27 11:31）、DEV-93、DEV-103、孤立フォルダ。レポート docs/reports/2026-12-25_health_audit_v6.md
