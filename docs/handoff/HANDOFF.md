@@ -259,3 +259,8 @@
 - 新しいずれ: DEV-20 が期限 12/20 を過ぎて Inbox のまま。処理時間に上限のあるテスト 4 件が、同時実行の負荷で失敗する。
 - 未検証: E2E、`kasane-wasm`、8080 の画面操作。usir の TypeScript と relay は、コードに変更がないため再実行していない。
 - 残り: DEV-3（期限 12/31）、relay `T-20261225-001`（期限 12/27 11:31）、DEV-93、DEV-103、DEV-112、孤立フォルダ。レポート docs/reports/2026-12-25_health_audit_v7.md
+
+## 2026-12-25 健全性監査 v7 P2 環境衛生（DEV-106 / DEV-20）
+- `usir` の `README.md`（初回セットアップ手順：`pnpm install` / `pnpm run build` / `cd python && uv sync --locked`）と `scripts/harness.py`（`node_modules` 未配置時に Vitest を省略して成功扱いにしていたのを終了コード 1 で失敗するよう変更、未配置時に `EXIT_CODE=1` を実測確認）を修正。
+- `C:\dev\_wt\usir-hygiene` で `python scripts/harness.py test` を実行し、Python `1640 passed / 30 skipped / 0 failed`（173.26s）、TS `39 files / 441 passed / 0 failed`（3.36s）を確認（終了コード 0）。
+- `C:\dev\usir\python\.venv` に `pyyaml==6.0.4`・`jsonschema==4.26.0` を同期。`C:\dev\worldcraft-headless-audit-v2` はファイル 0件・ジャンクション 551個すべて内部向き・`.git` なしを確認後に削除。`DEV-20` は `OPEN_DECISIONS.md` と照合し、決着 2点・未決 3点を Plane コメントへ記録。レポート `docs/reports/2026-12-25_env_hygiene_v1.md`。
