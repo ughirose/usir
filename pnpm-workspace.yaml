@@ -1,4 +1,5 @@
 packages:
   - "packages/*"
-onlyBuiltDependencies:
-  - esbuild
+# pnpm 12 reads allowBuilds, not onlyBuiltDependencies. false = never run the build script (the tests and builds do not need it).
+allowBuilds:
+  esbuild: false

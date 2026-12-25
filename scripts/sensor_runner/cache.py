@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from common import CACHE_ROOT, INSTRUCTION_VERSION, MANIFEST_SCHEMA, read_json, write_json
+from common import CACHE_ROOT, INSTRUCTION_VERSION, MANIFEST_SCHEMA, long_path, read_json, write_json
 from keys import L1_SCHEMA, L2_SCHEMA, L2_SCHEMA_V1, L2_SCHEMA_V2
 
 
@@ -44,7 +44,7 @@ def _load(path: Path, schema: str | None = None) -> Any | None:
 
 class Cache:
     def __init__(self, root: Path | None = None, legacy_adopt: bool = True):
-        self.root = Path(root) if root else CACHE_ROOT
+        self.root = long_path(Path(root)) if root else CACHE_ROOT
         self.legacy_adopt = legacy_adopt
 
     # ---- legacy (unkeyed) entries -------------------------------------------------------------------------------

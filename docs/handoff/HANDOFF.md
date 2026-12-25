@@ -264,3 +264,10 @@
 - `usir` の `README.md`（初回セットアップ手順：`pnpm install` / `pnpm run build` / `cd python && uv sync --locked`）と `scripts/harness.py`（`node_modules` 未配置時に Vitest を省略して成功扱いにしていたのを終了コード 1 で失敗するよう変更、未配置時に `EXIT_CODE=1` を実測確認）を修正。
 - `C:\dev\_wt\usir-hygiene` で `python scripts/harness.py test` を実行し、Python `1640 passed / 30 skipped / 0 failed`（173.26s）、TS `39 files / 441 passed / 0 failed`（3.36s）を確認（終了コード 0）。
 - `C:\dev\usir\python\.venv` に `pyyaml==6.0.4`・`jsonschema==4.26.0` を同期。`C:\dev\worldcraft-headless-audit-v2` はファイル 0件・ジャンクション 551個すべて内部向き・`.git` なしを確認後に削除。`DEV-20` は `OPEN_DECISIONS.md` と照合し、決着 2点・未決 3点を Plane コメントへ記録。レポート `docs/reports/2026-12-25_env_hygiene_v1.md`。
+
+## 2026-12-25 健全性監査 v8（DEV-106）
+- 修正 1: `scripts/sensor_runner/common.py` の `long_path`。キャッシュのファイルが Windows の 260 文字制限を超えると、`cache.py` の `_load` が全件を「キャッシュなし」と扱っていた（35 件中 0 件 → 35 件）。短いパスの動作は変わらない。
+- 修正 2: `pnpm-workspace.yaml` を `allowBuilds: esbuild: false` に変更。`pnpm install --frozen-lockfile` の終了コードは 1 → 0。`ci.yml` の回避用の指定は DEV-93 で外す。
+- テスト: Python 1641 passed / 30 skipped / 失敗 0、TypeScript 441 passed / 失敗 0。
+- 未修正（本人の判断）: relay の `pr/` に残るマージ済みの `T-20261224-006`、本番 relay と main の差、負荷で落ちるテスト 5 件の上限。
+- 未確認: `step2.py`、`step8_compare.py`、`step9_warm.py` の長いパスでの動作、Linux。レポート docs/reports/2026-12-25_health_audit_v8.md

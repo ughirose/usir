@@ -17,6 +17,7 @@ SR = Path(__file__).resolve().parents[2] / "scripts" / "sensor_runner"
 sys.path.insert(0, str(SR))
 
 import common  # noqa: E402
+from cache import Cache  # noqa: E402
 
 try:
     NIS = common.find_nishiki()
@@ -52,7 +53,7 @@ def _probe(tmp_path: Path, env_value: str | None) -> dict:
     if env_value is not None:
         env["SENSOR_ANNOTATOR_MODEL_ID"] = env_value
     work_cache = tmp_path / "cache"
-    shutil.copytree(SR / "cache", work_cache)  # never touch the committed seed
+    shutil.copytree(common.CACHE_ROOT, work_cache)  # never touch the committed seed
     p = subprocess.run([sys.executable, "-c", PROBE, str(SR), str(tmp_path / "packs"), str(work_cache)], capture_output=True, env=env, cwd=str(SR))
     assert p.returncode == 0, p.stderr.decode("utf-8", "replace")
     return json.loads(p.stdout.decode("utf-8").strip().splitlines()[-1])
@@ -62,9 +63,22 @@ def test_default_model_id_is_the_seed_annotator_and_not_unspecified():
     assert common.DEFAULT_ANNOTATOR_MODEL_ID != "unspecified"
     # the seed L2 entries were keyed with this id (key part, not a label)
     ids = set()
-    for f in (SR / "cache" / "l2").rglob("*.json"):
+    for f in (common.CACHE_ROOT / "l2").rglob("*.json"):
         ids.add(json.loads(f.read_text(encoding="utf-8"))["parts"].get("model_id"))
     assert ids == {common.DEFAULT_ANNOTATOR_MODEL_ID}
+
+
+@pytest.mark.skipif(os.name != "nt", reason="MAX_PATH applies to Windows only")
+def test_l2_entries_survive_a_cache_root_past_max_path(tmp_path):
+    """A deep root must round-trip an L2 entry (it used to look like an empty cache); a short root is left unchanged."""
+    root = tmp_path / ("d" * 60) / ("e" * 60)
+    scene, key = "a" * 64, "b" * 64
+    assert len(str(root / "l2" / scene / f"{key}.json")) >= 260
+    entry = {"scene_hash": scene, "instruction_version": common.INSTRUCTION_VERSION}
+    Cache(root).put_l2(scene, key, entry, {"model_id": "m"})
+    assert Cache(root).get_l2(scene, key) == entry
+    assert common.long_path(Path("C:/short/cache")) == Path("C:/short/cache")
+    shutil.rmtree(common.long_path(root))  # pytest's own cleanup cannot reach files past MAX_PATH
 
 
 def test_step2_tool_declares_the_same_model_id():
