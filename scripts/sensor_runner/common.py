@@ -16,7 +16,21 @@ for _p in (REPO / "python", REPO / "scripts" / "phase2", REPO / "scripts" / "ste
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-CACHE_ROOT = HERE / "cache"
+# Longest path below a cache root: l2/<64 hex>/<64 hex>.json (137 characters) plus write_json's temp-file affixes.
+_CACHE_TAIL = 160
+_WIN_MAX_PATH = 260
+
+
+def long_path(root: Path) -> Path:
+    """Cache root that stays readable past Windows MAX_PATH. Without the \\\\?\\ prefix every L2 read under a deep checkout fails with
+    FileNotFoundError, which the cache treats as a miss. Roots that are short enough are returned unchanged."""
+    s = os.path.abspath(root)
+    if os.name != "nt" or s.startswith("\\\\") or len(s) + _CACHE_TAIL < _WIN_MAX_PATH:
+        return Path(root)
+    return Path("\\\\?\\" + s)
+
+
+CACHE_ROOT = long_path(HERE / "cache")
 WORKS_DIR = HERE / "works"
 LOCAL_DIR = HERE / "local"
 SCHEMA_PATH = REPO / "schemas" / "sensor_v2.schema.json"
