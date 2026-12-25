@@ -1,0 +1,8 @@
+{"batch": "batch_01", "answers": [
+ {"id": "J16", "verdict": "not_real", "confidence": 2, "reason": "宿で起き抜けの二人の会話として、昨夜の約束や馬車の話がつながって読める。", "evidence": "ゆうべ、あの枕元でぽんぽん羽目を蹴られた"},
+ {"id": "J09", "verdict": "not_real", "confidence": 2, "reason": "温泉へ行き湯槽に居るのはつながる。ただし冒頭の「別の町の旅籠で飯」の一文は指摘と別に浮いている。", "evidence": "前の場所とは別の町の旅籠で"},
+ {"id": "J05", "verdict": "not_real", "confidence": 2, "reason": "帽子を追って離れた圭さんが戻り二人で話す流れで、場所・人物・視点に食い違いは無い。", "evidence": "圭さんは坊主頭を振り立てながら"},
+ {"id": "J00", "verdict": "not_real", "confidence": 3, "reason": "碌さんが引き上げようとする谷底の相手が話しており、その場に居ることは文脈で分かる。", "evidence": "そこだ。そこへ、ちょっと、首を出して見てくれ"},
+ {"id": "J33", "verdict": "not_real", "confidence": 2, "reason": "高揚した会話の後に黙って荒野を行く描写へ移るのは自然な緩急で、温度差は気にならない。", "evidence": "二人は煢々として無人の境を行く"},
+ {"id": "J02", "verdict": "not_real", "confidence": 3, "reason": "呼び合いと傘での引き上げを通じ、相手が谷底に居ることが示されている。", "evidence": "おおおい。こっちだ"}
+]}

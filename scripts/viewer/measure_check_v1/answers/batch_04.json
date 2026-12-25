@@ -1,0 +1,8 @@
+{"batch": "batch_04", "answers": [
+ {"id": "J24", "verdict": "not_real", "confidence": 3, "reason": "救出の様子を身体描写で細かく滑稽に描いており、距離を置いた冷静さは目立たない。", "evidence": "一生懸命に、傘の柄にかじりついている"},
+ {"id": "J27", "verdict": "not_real", "confidence": 3, "reason": "谷底の人物と碌さんの掛け合いで、相手がそこに居ることは文脈から分かる。名前の不在で混乱しない。", "evidence": "薄暗い谷底を半町ばかり登った所に"},
+ {"id": "J20", "verdict": "not_real", "confidence": 2, "reason": "子供の狼ごっこが私の視点で一貫して語られ、場所や人物のつながりに食い違いはない。", "evidence": "さあもう二人共死骸になったんだから"},
+ {"id": "J12", "verdict": "not_real", "confidence": 3, "reason": "二人の掛け合いで、碌さんの相手が居ることは明らか。名前が出なくても読み手は引っかからない。", "evidence": "と碌さんは大恐悦である"},
+ {"id": "J08", "verdict": "real", "confidence": 2, "reason": "温泉から湯槽への移動は自然だが、場面6冒頭に当人が遠い山頂に居るという一文があり場所が合わない。", "evidence": "そのとき当人は、遠い山の頂の岩に腰をかけて"},
+ {"id": "J23", "verdict": "not_real", "confidence": 2, "reason": "林を抜けて圭さんに追いつく流れ、灰混じりの雨、分かれ道の会話はつながっている。", "evidence": "ようやく追いつく碌さんを待ち受けて"}
+]}
