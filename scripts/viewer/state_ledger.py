@@ -20,7 +20,9 @@ CLI usage:
   python scripts/viewer/state_ledger.py verify <ledger.jsonl>
   python scripts/viewer/state_ledger.py trace <ledger.jsonl> --id stl-000001 [--direction both|ancestors|descendants]
   python scripts/viewer/state_ledger.py summary <ledger.jsonl> [--work ID] [--target-id ID] [--limit 50]
-  python scripts/viewer/state_ledger.py repair <ledger.jsonl> [--work ID] [--apply]   (without --apply nothing is written)
+  python scripts/viewer/state_ledger.py repair <ledger.jsonl> [--work ID] [--apply [--accept-ledger]]   (without --apply nothing is written)
+
+Setting USIR_STATE_LEDGER_ANCHOR_DIR to a directory elsewhere keeps an anchor there (see `anchor_path`).
 """
 from __future__ import annotations
 
@@ -94,6 +96,8 @@ MAX_CHANGE_KEYS = 30
 MAX_VALUE_PREVIEW = 120
 DEFAULT_TRACE_DEPTH = 20
 LOCK_TIMEOUT_S = 10.0
+ANCHOR_DIR_ENV = "USIR_STATE_LEDGER_ANCHOR_DIR"
+MAX_LISTED_LINES = 20
 
 
 class StateLedgerValidationError(ValueError):
@@ -145,6 +149,80 @@ def _write_head(path: Path, count: int, last_sha: str) -> None:
             return
         except OSError:  # Windows: a reader has the file open
             time.sleep(0.01)
+
+
+def anchor_path(path: Path) -> Path | None:
+    """Append-only history of (count, hash) kept away from the ledger, or None when it is not set up.
+
+    It shows a ledger and head file that were rewritten together. The name depends on the ledger's full path.
+    """
+    base = os.environ.get(ANCHOR_DIR_ENV, "").strip()
+    if not base:
+        return None
+    path = Path(path).resolve()
+    key = hashlib.sha256(os.path.normcase(str(path)).encode("utf-8")).hexdigest()[:16]
+    return Path(base) / f"{path.parent.name}.{path.stem}.{key}.anchor.jsonl"
+
+
+def _read_anchor(path: Path) -> tuple[bytes, str]:
+    """Return (bytes, error). A missing anchor is not an error: it starts with the next record."""
+    ap = anchor_path(path)
+    if ap is None:
+        return b"", ""
+    try:
+        return ap.read_bytes(), ""
+    except (FileNotFoundError, NotADirectoryError):
+        return b"", ""
+    except OSError as e:
+        return b"", f"別の場所の控え {ap} を読めません（{e}）"
+
+
+def _anchor_points(raw: bytes) -> list[dict[str, Any]] | None:
+    """The points in anchor lines, or None when a line is damaged."""
+    points = []
+    try:
+        for line in _jsonl_lines(_decode(raw)):
+            x = json.loads(line)
+            if type(x["count"]) is not int or x["count"] < 0 or not SHA256_RE.match(x["last_sha256"]):
+                return None
+            points.append(x)
+    except (ValueError, KeyError, TypeError):
+        return None
+    return points
+
+
+def _valid_points(points: list[dict[str, Any]]) -> dict[int, str]:
+    """count -> hash. A confirmed repair starts over: points before its `reset` no longer apply."""
+    start = max((i for i, x in enumerate(points) if x.get("reset") is True), default=0)
+    return {x["count"]: x["last_sha256"] for x in points[start:]}
+
+
+def _add_anchor(path: Path, count: int, last_sha: str, *, reset: bool = False) -> bytes | None:
+    """Append one point and return the bytes written, or None on failure. The record is already in the ledger, so an
+    anchor that cannot be written only lags behind; the next record brings it up to date."""
+    ap = anchor_path(path)
+    if ap is None:
+        return b""
+    point = {"at": _now(), "count": count, "last_sha256": last_sha, **({"reset": True} if reset else {})}
+    data = (_canonical_json(point) + "\n").encode("utf-8")
+    try:
+        ap.parent.mkdir(parents=True, exist_ok=True)
+        with open(ap, "a+b", buffering=0) as fh:
+            size = fh.seek(0, os.SEEK_END)
+            if size:
+                fh.seek(size - 1)
+                if fh.read(1) != b"\n":
+                    data = b"\n" + data
+            try:
+                if fh.write(data) != len(data):
+                    raise OSError("short write")
+                os.fsync(fh.fileno())
+            except OSError:
+                fh.truncate(size)
+                raise
+        return data
+    except OSError:
+        return None
 
 
 @contextmanager
@@ -345,6 +423,9 @@ class _Chain:
     # Bytes covered and their running SHA-256; set only for a chain kept in `_VERIFIED`.
     size: int = 0
     digest: Any = None
+    # The same for the anchor lines already compared with the ledger.
+    anchor_size: int = 0
+    anchor_digest: Any = None
 
 
 # Ledgers this process has verified in full. A later append hashes the same bytes again (fast) and checks only new lines.
@@ -414,6 +495,7 @@ def _scan(path: Path) -> tuple[dict[str, Any], _Chain, list[dict[str, Any]]]:
     """Read the ledger once and check every line. Returns (status of `verify_ledger`, chain, records)."""
     # The head is read first: a concurrent append can then only make the ledger longer than the head, which is valid.
     head, head_error = _read_head(path)
+    anchor_raw, anchor_error = _read_anchor(path)
     restore_hint = f"意図した復元なら控え {head_path(path).name} を削除してください"
     errors: list[str] = [head_error] if head_error else []
     st = _Chain()
@@ -445,7 +527,22 @@ def _scan(path: Path) -> tuple[dict[str, Any], _Chain, list[dict[str, Any]]]:
     elif head is not None and head_sha != head["last_sha256"]:
         errors.append(f"{head['count']} 件目のハッシュが控えと一致しません（{restore_hint}）")
 
+    points = _anchor_points(anchor_raw)
+    if points is None:
+        anchor_error = f"別の場所の控え {anchor_path(path)} が壊れています"
+    anchored = _valid_points(points or [])
+    anchor_count = max(anchored, default=0)
+    accept_hint = "意図した変更なら repair --apply --accept-ledger で現在の台帳を正としてください"
+    if anchor_error:
+        errors.append(anchor_error)
+    elif anchor_count > st.count:
+        errors.append(f"別の場所の控えにある記録が台帳にありません（台帳 {st.count} 件、控え {anchor_count} 件。{accept_hint}）")
+    differs = [n for n, sha in anchored.items() if n <= st.count and sha != _sha_at(entries, n)]
+    if differs:
+        errors.append(f"{min(differs)} 件目のハッシュが別の場所の控えと一致しません（{accept_hint}）")
+
     st.size, st.digest = len(raw), hashlib.sha256(raw)
+    st.anchor_size, st.anchor_digest = len(anchor_raw), hashlib.sha256(anchor_raw)
     return {
         "ok": len(errors) == 0,
         "exists": exists,
@@ -455,8 +552,14 @@ def _scan(path: Path) -> tuple[dict[str, Any], _Chain, list[dict[str, Any]]]:
         "last_seq": st.count,
         "last_sha256": st.last_sha,
         "tail_checked": head is not None,
+        **({"anchor_checked": bool(anchored) and not anchor_error, "anchor_count": anchor_count}
+           if anchor_path(path) is not None else {}),
         "errors": errors,
     }, st, entries
+
+
+def _sha_at(entries: list[dict[str, Any]], count: int) -> str | None:
+    return entries[count - 1].get("entry_sha256") if count else GENESIS_SHA
 
 
 def verify_ledger(path: Path) -> dict[str, Any]:
@@ -471,6 +574,13 @@ def _resume(path: Path) -> _Chain | None:
     if st is None:
         return None
     head, head_error = _read_head(path)
+    anchor_raw, anchor_error = _read_anchor(path)
+    anchor_digest = hashlib.sha256(anchor_raw[:st.anchor_size])
+    if anchor_error or len(anchor_raw) < st.anchor_size or anchor_digest.digest() != st.anchor_digest.digest():
+        return None
+    points = _anchor_points(anchor_raw[st.anchor_size:])
+    if points is None or any(x.get("reset") for x in points):
+        return None
     try:
         raw = path.read_bytes()
     except OSError:
@@ -479,6 +589,7 @@ def _resume(path: Path) -> _Chain | None:
     if head_error or len(raw) < st.size or digest.digest() != st.digest.digest():
         return None
     checked_head = head is None
+    shas = {st.count: st.last_sha}
     try:
         added = _jsonl_lines(_decode(raw[st.size:]))
     except UnicodeDecodeError:
@@ -488,12 +599,17 @@ def _resume(path: Path) -> _Chain | None:
     for line in added:
         if _check_line(line, st.count + 1, st)[1]:
             return None
+        shas[st.count] = st.last_sha
         if head is not None and st.count == head["count"]:
             checked_head = st.last_sha == head["last_sha256"]
     if not checked_head:  # the head lags behind, is ahead, or differs
         return None
+    if any(shas.get(x["count"]) != x["last_sha256"] for x in points):
+        return None
     digest.update(raw[st.size:])
     st.size, st.digest = len(raw), digest
+    anchor_digest.update(anchor_raw[st.anchor_size:])
+    st.anchor_size, st.anchor_digest = len(anchor_raw), anchor_digest
     return st
 
 
@@ -566,6 +682,9 @@ def _append_locked(path: Path, records: list[dict[str, Any]]) -> list[dict[str, 
             fh.truncate(st.size)
             raise StateLedgerIntegrityError(f"台帳に書き込めませんでした（{e}）") from e
     _write_head(path, st.count, st.last_sha)
+    anchored = _add_anchor(path, st.count, st.last_sha) or b""
+    st.anchor_size += len(anchored)
+    st.anchor_digest.update(anchored)
     st.size += len(data)
     st.digest.update(data)
     while len(_VERIFIED) >= _VERIFIED_MAX:
@@ -678,8 +797,11 @@ def _build_entry(
 
 # ------------------------------------------------------------------ repair
 
-def repair_ledger(path: Path, *, work: str | None = None, apply: bool = False) -> dict[str, Any]:
+def repair_ledger(path: Path, *, work: str | None = None, apply: bool = False, accept_ledger: bool = False) -> dict[str, Any]:
     """Report how a broken ledger can be brought back to its longest valid beginning; do it only with `apply`.
+
+    When records are missing or the head file or the anchor contradicts what would be kept, the ledger may have been
+    tampered with: `accept_ledger` is then needed too.
 
     The broken ledger and its head file are kept under another name, and the repair itself is recorded.
     """
@@ -688,18 +810,24 @@ def repair_ledger(path: Path, *, work: str | None = None, apply: bool = False) -
         return _repair_plan(path)[0]
     path.parent.mkdir(parents=True, exist_ok=True)
     with _ledger_lock(path):
-        plan, good, last_work = _repair_plan(path)
+        plan, good, last_work, last_sha = _repair_plan(path)
         if plan["ok"]:
             return plan
+        if plan["needs_accept_ledger"] and not accept_ledger:
+            raise StateLedgerValidationError(
+                "台帳が控えと合わないため、改ざんの可能性があります。内容を確認し、残る記録を正とする場合は "
+                "--accept-ledger を付けてください: " + "; ".join(plan["errors"][:3]))
         w = work or last_work
         if not w:
             raise StateLedgerValidationError("残せる記録がないため作品が分かりません。--work を指定してください")
         w = _clean_text(w, "work", ID_MAX, required=True)  # before anything is written
-        hp = head_path(path)
+        hp, ap = head_path(path), anchor_path(path)
+        damaged_anchor = ap is not None and _anchor_points(_read_anchor(path)[0]) is None
         stamp, n = re.sub(r"[-:]", "", _now()), 1
         while True:
             name = f"{path.stem}.broken-{stamp}" + (f"-{n}" if n > 1 else "")
-            backups = {src: path.with_name(name + ext) for src, ext in ((path, path.suffix), (hp, ".head.json")) if src.exists()}
+            files = [(path, path.suffix), (hp, ".head.json"), *([(ap, ".anchor.jsonl")] if damaged_anchor else [])]
+            backups = {src: path.with_name(name + ext) for src, ext in files if src.exists()}
             if not any(b.exists() for b in backups.values()):
                 break
             n += 1
@@ -707,6 +835,11 @@ def repair_ledger(path: Path, *, work: str | None = None, apply: bool = False) -
             shutil.copy2(src, dst)
             if dst.read_bytes() != src.read_bytes():
                 raise StateLedgerIntegrityError(f"退避したファイルが元と一致しません: {dst.name}")
+        # The anchor first: if it cannot be written, the ledger is left as it was.
+        if damaged_anchor:
+            ap.unlink()
+        if _add_anchor(path, plan["keep_records"], last_sha, reset=True) is None:
+            raise StateLedgerIntegrityError(f"別の場所の控え {ap} に書けないため、修復を中止しました")
         tmp = path.with_name(path.name + ".tmp")
         tmp.write_bytes(good)
         os.replace(tmp, path)  # until the head is removed the ledger still counts as broken, so a crash here is not hidden
@@ -721,12 +854,22 @@ def repair_ledger(path: Path, *, work: str | None = None, apply: bool = False) -
     return {**plan, "applied": True, "backups": [str(b) for b in backups.values()], "note_id": note["id"]}
 
 
-def _repair_plan(path: Path) -> tuple[dict[str, Any], bytes, str]:
-    """(report, bytes of the longest valid beginning, work of its last record)."""
+def _is_whole(line: bytes) -> bool:
+    """Whether a line taken by itself is an unchanged record (its place in the chain is not checked)."""
+    try:
+        obj = json.loads(line)
+        return isinstance(obj, dict) and obj.get("schema") == SCHEMA and obj.get("entry_sha256") == _compute_entry_sha(obj)
+    except ValueError:
+        return False
+
+
+def _repair_plan(path: Path) -> tuple[dict[str, Any], bytes, str, str]:
+    """(report, bytes of the longest valid beginning, work and hash of its last record)."""
     status = _scan(path)[0]
     raw = path.read_bytes() if status["exists"] else b""
     lines = raw.splitlines(keepends=True) if raw else []
     st, size, work, kept = _Chain(), 0, "", 0
+    shas = [GENESIS_SHA]
     for line in lines:
         try:
             obj, errors = _check_line(_decode(line).rstrip("\n"), kept + 1, st)
@@ -736,16 +879,27 @@ def _repair_plan(path: Path) -> tuple[dict[str, Any], bytes, str]:
             break
         size += len(line)
         kept += 1
+        shas.append(st.last_sha)
         work = str(obj.get("work") or "")
-    head = _read_head(path)[0]
+    head, unreadable = _read_head(path)
+    anchor_raw, anchor_error = _read_anchor(path)
+    points = _anchor_points(anchor_raw)
+    known = _valid_points(points or [])
+    missing = max(0, max([head["count"] if head else 0, *known]) - len(lines))
+    checks = [*known.items(), *([(head["count"], head["last_sha256"])] if head else [])]
+    contradicted = bool(unreadable or anchor_error) or points is None or any(n <= kept and shas[n] != sha for n, sha in checks)
+    intact = [i for i, line in enumerate(lines[kept:], kept + 1) if _is_whole(line)]
     return {
         "ok": status["ok"],
         "applied": False,
         "errors": status["errors"][:5],
         "keep_records": kept,
         "dropped_lines": len(lines) - kept,
-        "missing_records": max(0, (head["count"] if head else 0) - len(lines)),
-    }, raw[:size], work
+        "missing_records": missing,
+        "needs_accept_ledger": not status["ok"] and (kept == len(lines) or missing > 0 or contradicted),
+        "intact_dropped": len(intact),
+        "intact_dropped_lines": intact[:MAX_LISTED_LINES],
+    }, raw[:size], work, shas[-1]
 
 
 # ------------------------------------------------------------------ causality & queries
@@ -1230,7 +1384,7 @@ def _cmd_verify(a: argparse.Namespace) -> int:
 
 
 def _cmd_repair(a: argparse.Namespace) -> int:
-    res = repair_ledger(Path(a.ledger), work=a.work, apply=a.apply)
+    res = repair_ledger(Path(a.ledger), work=a.work, apply=a.apply, accept_ledger=a.accept_ledger)
     print(json.dumps(res, ensure_ascii=False))
     return 0 if res["ok"] or res["applied"] else 1
 
@@ -1300,6 +1454,8 @@ def main(argv: list[str] | None = None) -> int:
     p_rep.add_argument("ledger")
     p_rep.add_argument("--work", default=None, help="work id for the repair record (default: the last valid record's)")
     p_rep.add_argument("--apply", action="store_true", help="do it, keeping the broken files under another name")
+    p_rep.add_argument("--accept-ledger", action="store_true",
+                       help="with --apply: take the remaining records as right although the head file or the anchor disagrees")
 
     args = ap.parse_args(argv)
     try:

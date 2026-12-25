@@ -191,7 +191,7 @@ def test_repair(p, damage, keep, dropped, missing):
         False, False, keep, dropped, missing)
     assert p.read_bytes() == bad and set(p.parent.iterdir()) == files  # showing the plan writes nothing
 
-    done = sl.repair_ledger(p, apply=True)
+    done = sl.repair_ledger(p, apply=True, accept_ledger=missing > 0)  # a lost tail needs confirmation since v5
     assert [Path(b).read_bytes() for b in done["backups"]] == [bad, head]
     assert p.read_bytes().splitlines(keepends=True)[:keep] == good_lines
     entries = sl.load_entries(p)

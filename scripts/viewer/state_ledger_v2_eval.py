@@ -20,6 +20,7 @@ import difflib
 import functools
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import time
@@ -461,6 +462,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out-ledger", type=Path, default=DEFAULT_LEDGER_OUT)
     ap.add_argument("--out-json", type=Path)
     a = ap.parse_args(argv)
+    os.environ.pop(sl.ANCHOR_DIR_ENV, None)  # the ledgers written here are temporary
     text = json.dumps(run_all(a.out_ledger), ensure_ascii=False, indent=1)
     if a.out_json:
         a.out_json.write_text(text + "\n", encoding="utf-8")
