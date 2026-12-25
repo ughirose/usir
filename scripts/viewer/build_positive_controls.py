@@ -1,5 +1,10 @@
 """Positive controls: take 6 location-type S1 items, insert an explicit contradiction sentence at the start of the flagged scene text.
-The claim stays the same. A sensitive judge must answer 'real'. Output: measure/batches_pos/batch_P0.json, measure/pos_key.json"""
+The claim stays the same. A sensitive judge must answer 'real'. Output: measure/batches_pos/batch_P0.json, measure/pos_key.json
+
+Do not use these 6 as a pass / fail gate for a judge (2026-12-25, DEV-124). The inserted sentences speak of "当人" and do not
+correspond to the claim, so both `real` and `not_real` are defensible (docs/reports/2026-12-25_judge_check_v1.md: 2 of 6).
+Use the v8 positives instead: judge_pipeline.py prepare --positives scripts/viewer/positives_standard.json (v8 without I012, a faulty question).
+This script and its output stay as the record of the earlier measurements."""
 import json
 from pathlib import Path
 M = Path(__file__).resolve().parent / "measure"
