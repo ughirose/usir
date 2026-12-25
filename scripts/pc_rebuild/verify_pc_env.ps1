@@ -154,41 +154,49 @@ if (-not [string]::IsNullOrWhiteSpace($RepoPath)) {
     Add-Check -Name "repo:lockfiles" -Required $true -Passed ($hasPkg -and $hasPnpmLock -and $hasUvLock) -Detail ("package.json={0} pnpm-lock={1} uv.lock={2}" -f $hasPkg, $hasPnpmLock, $hasUvLock)
 
     if ($RunSmokeTests -and $hasPkg -and $hasPnpmLock -and $hasUvLock) {
-        Push-Location $RepoPath
-        try {
-            $prevEap = $ErrorActionPreference
-            $ErrorActionPreference = "Continue"
+        $hasTsDist = Test-Path (Join-Path $RepoPath "packages\usir-core\dist\index.js")
+        Add-Check -Name "repo:ts_dist" -Required $true -Passed $hasTsDist -Detail ("packages/usir-core/dist/index.js={0}" -f $hasTsDist)
 
-            $tsSw = [System.Diagnostics.Stopwatch]::StartNew()
-            $tsOut = @(& pnpm exec vitest run packages/usir-core/tests/usir-forge.test.ts 2>&1)
-            $tsExit = $LASTEXITCODE
-            $tsSw.Stop()
-            $tsDetail = ("exit={0} elapsed={1:N2}s" -f $tsExit, $tsSw.Elapsed.TotalSeconds)
-            if ($tsExit -ne 0) {
-                $tsTail = (($tsOut | Select-Object -Last 3) -join " | ").Trim()
-                if (-not [string]::IsNullOrWhiteSpace($tsTail)) { $tsDetail += " err=" + $tsTail }
-            }
-            Add-Check -Name "smoke:ts_py_interop" -Required $true -Passed ($tsExit -eq 0) -Detail $tsDetail
-
-            $pySw = [System.Diagnostics.Stopwatch]::StartNew()
-            Push-Location (Join-Path $RepoPath "python")
+        if (-not $hasTsDist) {
+            Add-Check -Name "smoke:ts_py_interop" -Required $true -Passed $false -Detail "SKIPPED (missing packages/usir-core/dist/index.js; run pnpm run build)"
+            Add-Check -Name "smoke:py_rebuild" -Required $true -Passed $false -Detail "SKIPPED (missing packages/usir-core/dist/index.js; run pnpm run build)"
+        } else {
+            Push-Location $RepoPath
             try {
-                $pyOut = @(& uv run --locked pytest -q tests/test_pc_rebuild.py 2>&1)
-                $pyExit = $LASTEXITCODE
+                $prevEap = $ErrorActionPreference
+                $ErrorActionPreference = "Continue"
+
+                $tsSw = [System.Diagnostics.Stopwatch]::StartNew()
+                $tsOut = @(& pnpm exec vitest run packages/usir-core/tests/usir-forge.test.ts 2>&1)
+                $tsExit = $LASTEXITCODE
+                $tsSw.Stop()
+                $tsDetail = ("exit={0} elapsed={1:N2}s" -f $tsExit, $tsSw.Elapsed.TotalSeconds)
+                if ($tsExit -ne 0) {
+                    $tsTail = (($tsOut | Select-Object -Last 3) -join " | ").Trim()
+                    if (-not [string]::IsNullOrWhiteSpace($tsTail)) { $tsDetail += " err=" + $tsTail }
+                }
+                Add-Check -Name "smoke:ts_py_interop" -Required $true -Passed ($tsExit -eq 0) -Detail $tsDetail
+
+                $pySw = [System.Diagnostics.Stopwatch]::StartNew()
+                Push-Location (Join-Path $RepoPath "python")
+                try {
+                    $pyOut = @(& uv run --locked pytest -q tests/test_pc_rebuild.py 2>&1)
+                    $pyExit = $LASTEXITCODE
+                } finally {
+                    Pop-Location
+                }
+                $pySw.Stop()
+                $pyDetail = ("exit={0} elapsed={1:N2}s" -f $pyExit, $pySw.Elapsed.TotalSeconds)
+                if ($pyExit -ne 0) {
+                    $pyTail = (($pyOut | Select-Object -Last 3) -join " | ").Trim()
+                    if (-not [string]::IsNullOrWhiteSpace($pyTail)) { $pyDetail += " err=" + $pyTail }
+                }
+                Add-Check -Name "smoke:py_rebuild" -Required $true -Passed ($pyExit -eq 0) -Detail $pyDetail
+
+                $ErrorActionPreference = $prevEap
             } finally {
                 Pop-Location
             }
-            $pySw.Stop()
-            $pyDetail = ("exit={0} elapsed={1:N2}s" -f $pyExit, $pySw.Elapsed.TotalSeconds)
-            if ($pyExit -ne 0) {
-                $pyTail = (($pyOut | Select-Object -Last 3) -join " | ").Trim()
-                if (-not [string]::IsNullOrWhiteSpace($pyTail)) { $pyDetail += " err=" + $pyTail }
-            }
-            Add-Check -Name "smoke:py_rebuild" -Required $true -Passed ($pyExit -eq 0) -Detail $pyDetail
-
-            $ErrorActionPreference = $prevEap
-        } finally {
-            Pop-Location
         }
     }
 }

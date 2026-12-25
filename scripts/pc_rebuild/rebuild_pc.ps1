@@ -84,7 +84,8 @@ function Test-HttpsEndpoint {
         $req.AllowAutoRedirect = $true
         $resp = $req.GetResponse()
         try {
-            return ([int]$resp.StatusCode -ge 200 -and [int]$resp.StatusCode -lt 500)
+            $code = [int]$resp.StatusCode
+            return ($code -ge 200 -and $code -lt 500 -and $code -ne 407)
         } finally {
             $resp.Close()
         }
@@ -92,7 +93,7 @@ function Test-HttpsEndpoint {
         if ($null -ne $_.Exception.Response) {
             $code = [int]$_.Exception.Response.StatusCode
             $_.Exception.Response.Close()
-            return ($code -ge 200 -and $code -lt 500)
+            return ($code -ge 200 -and $code -lt 500 -and $code -ne 407)
         }
         return $false
     } catch {
@@ -364,6 +365,11 @@ Run-Phase -PhaseId "phase4_deps" -PhaseName "Dependency Hydration (pnpm + uv loc
     Invoke-StepCommand -Label "pnpm-install" -DisplayCmd "pnpm --dir $TargetDir install --frozen-lockfile --config.strictDepBuilds=false" -Action {
         & pnpm --dir $TargetDir install --frozen-lockfile --config.strictDepBuilds=false
         if ($LASTEXITCODE -ne 0) { throw "pnpm install --frozen-lockfile failed (exit $LASTEXITCODE)" }
+    }
+
+    Invoke-StepCommand -Label "pnpm-build" -DisplayCmd "pnpm --dir $TargetDir run build" -Action {
+        & pnpm --dir $TargetDir run build
+        if ($LASTEXITCODE -ne 0) { throw "pnpm run build failed (exit $LASTEXITCODE)" }
     }
 
     $pyDir = Join-Path $TargetDir "python"
