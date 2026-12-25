@@ -27,6 +27,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -80,13 +81,36 @@ def _load_key(path: Path) -> dict[str, Any]:
     return {**key, "recheck": recheck}
 
 
+def flagged_bracket_is_paired(text: str) -> bool | None:
+    """Whether the 「 or 」 marked by 【】 has its partner in the excerpt (None: no marked bracket)."""
+    m = re.search(r"【([「」])】", text)
+    if not m:
+        return None
+    stack: list[int] = []
+    for k in re.finditer(r"[「」]", text):
+        if k.group() == "「":
+            stack.append(k.start())
+            continue
+        opener = stack.pop() if stack else None
+        if k.start() == m.start(1):
+            return opener is not None
+        if opener == m.start(1):
+            return True
+    return False
+
+
 def _with_contradiction(it: dict[str, Any], p: dict[str, Any]) -> dict[str, Any]:
     ctx = [dict(c) for c in it["context"]]
     k, find, new = p.get("context"), p.get("find"), p.get("replace")
     if (not isinstance(k, int) or not 0 <= k < len(ctx) or not find or not isinstance(new, str) or new == find
             or ctx[k]["text"].count(find) != 1):
         raise PipelineError(f"{it['id']}: 陽性対照の差し替え箇所が1か所に決まりません")
-    ctx[k]["text"] = ctx[k]["text"].replace(find, new)
+    before = ctx[k]["text"]
+    ctx[k]["text"] = before.replace(find, new)
+    # v10: I012 of the v8 key removed the partner of another bracket, so its claim stayed wrong.
+    if (it["rule"] == "quote_bracket" and flagged_bracket_is_paired(before)
+            and flagged_bracket_is_paired(ctx[k]["text"])):
+        raise PipelineError(f"{it['id']}: 差し替え後も、指摘された括弧の相手が残っています")
     return {**it, "context": ctx, "role": "positive"}
 
 

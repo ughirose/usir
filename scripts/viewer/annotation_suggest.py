@@ -820,6 +820,19 @@ def edit_payload(text: str, scenes: list, sugg: dict, has_machine: list[bool]) -
     return {"version": sugg["version"], "people": people, "scenes": out}
 
 
+def move_rows(work: str, data_root=None, characters=None) -> list[list[dict]]:
+    """Every move candidate per scene (no cap, no exclusions), as the 編集 tab extracts them. characters: the work's
+    characters.yaml; its confirmed names change which places are candidates."""
+    text, scenes = load_work(work, data_root)
+    people, names = [], set()
+    if characters is not None and Path(characters).exists():
+        import build_viewer
+        people = build_viewer.load_author_ledger(Path(characters))["characters"]
+        names = build_viewer.load_scene_annotations(Path(characters))[1]
+    res = suggest(text, scenes, people, names)
+    return [a + b for a, b in zip(res["moves"], res["movesExtra"])]
+
+
 def load_work(work: str, data_root=None) -> tuple[str, list]:
     d = (Path(data_root) if data_root else HERE / "data") / work
     raw = (d / "text.txt").read_bytes().decode("utf-8")

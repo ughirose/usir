@@ -1,0 +1,10 @@
+{
+ "note": "Corrected entry for I012 of measure_ledger_v8/positives.json. The v8 entry removed the partner of another bracket (the one that opens （手毬が、…), so the claim about the flagged bracket stayed wrong. Not judged yet; the v8 score stays 21/24.",
+ "positive": {
+  "id": "I012",
+  "context": 0,
+  "find": "（爺様、あれあれ、）」",
+  "replace": "（爺様、あれあれ、）",
+  "kind": "inference"
+ }
+}

@@ -11,7 +11,8 @@ Design invariants:
   - Tamper-evident: each line stores monotonic `seq`, `prev_sha256`, and `entry_sha256`.
   - Zero cross-work leakage: `scope: "work"` entries apply only to their own `work` ID;
     only explicitly `scope: "global"` entries apply across works.
-  - Pure stdlib Python (no external dependencies).
+  - Pure stdlib Python (no external dependencies); appending a move rejection also reads the work's text through
+    annotation_suggest.
 
 CLI usage:
   python scripts/viewer/negative_ledger.py append <ledger.jsonl> --kind rejection|over_edit|supersede ...
@@ -118,6 +119,37 @@ def diagnostic_input_sha256(item: dict[str, Any]) -> str:
 def move_excerpt_sha256(row: dict[str, Any]) -> str:
     """Hash of the sentence a move candidate was taken from (line endings normalized)."""
     return hashlib.sha256(str(row.get("excerpt") or "").replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
+def resolve_move_pin(match: dict[str, Any], scenes: list[list[dict[str, Any]]]) -> tuple[str | None, str | None]:
+    """(hash, None) when the candidates a scene-numbered move record names share one excerpt; else (None, why)."""
+    n = match["scene"]
+    hits = [r for r in (scenes[n - 1] if n <= len(scenes) else [])
+            if r.get("place") == match["place"] and match.get("kind") in (None, r.get("kind"))
+            and match.get("subject") in (None, r.get("subject"))]
+    pins = {move_excerpt_sha256(r) for r in hits}
+    if len(pins) == 1:
+        return pins.pop(), None
+    return None, f"現行の候補が {len(hits)} 件"
+
+
+def _pin_move(path: Path, match: dict[str, Any], work: str | None, move_scenes, data_root) -> tuple[dict[str, Any], str | None]:
+    """Add `excerpt_sha256` to a move match that names a scene. Without a hash the match is returned as it is, with why."""
+    if match.get("scene") is None or match.get("excerpt_sha256"):
+        return match, None
+    if move_scenes is None:
+        if not work:
+            return match, "作品の指定がない"
+        try:
+            here = str(Path(__file__).resolve().parent)
+            if here not in sys.path:
+                sys.path.insert(0, here)
+            import annotation_suggest
+            move_scenes = annotation_suggest.move_rows(work, data_root, path.with_name("characters.yaml"))
+        except (OSError, ValueError, KeyError, ImportError) as e:
+            return match, f"本文から候補を取り出せない（{type(e).__name__}）"
+    pin, why = resolve_move_pin(match, move_scenes)
+    return ({**match, "excerpt_sha256": pin} if pin else match), why
 
 
 def _clean_sha256(val: Any, label: str) -> str:
@@ -336,10 +368,16 @@ def append_entry(
     evidence: str | None = None,
     supersedes_id: str | None = None,
     recorded_at: str | None = None,
+    move_scenes: list[list[dict[str, Any]]] | None = None,
+    data_root: Path | str | None = None,
+    warnings: list[str] | None = None,
 ) -> dict[str, Any]:
     """Validate and append one immutable record to `path` (creates file if missing).
 
     Never rewrites existing lines; strictly opens in append mode (`"a"`).
+    A move rejection that names a scene gets `match.excerpt_sha256` from the candidate it names (v10): from `move_scenes`
+    (candidates per scene) or, without it, from the work's text under `data_root`. When no single excerpt fits, the
+    record is still written, matches by scene number as before, and `warnings` receives the reason.
     """
     if kind not in VALID_KINDS:
         raise LedgerValidationError(f"kind は {'/'.join(VALID_KINDS)} のいずれかです（{kind!r}）")
@@ -381,6 +419,10 @@ def append_entry(
     else:
         sid = None
         norm_match = _normalize_match(kind, target_type, match)
+        if kind == "rejection" and target_type == "move":
+            norm_match, why = _pin_move(p, norm_match, clean_work, move_scenes, data_root)
+            if why and warnings is not None:
+                warnings.append(f"抜粋のハッシュを付けられないため、場面番号で照合します: {why}")
         eff_target = target_type
         eff_code = reason_code
 
@@ -781,6 +823,7 @@ def load_exclusions(
 
 def _cmd_append(a: argparse.Namespace) -> int:
     match_obj = json.loads(a.match_json) if a.match_json else {}
+    warnings: list[str] = []
     entry = append_entry(
         Path(a.ledger),
         kind=a.kind,
@@ -793,8 +836,10 @@ def _cmd_append(a: argparse.Namespace) -> int:
         source=a.source,
         evidence=a.evidence,
         supersedes_id=a.supersedes_id,
+        data_root=a.data_root,
+        warnings=warnings,
     )
-    print(json.dumps({"ok": True, "entry": entry}, ensure_ascii=False))
+    print(json.dumps({"ok": True, "entry": entry, **({"warnings": warnings} if warnings else {})}, ensure_ascii=False))
     return 0
 
 
@@ -844,6 +889,7 @@ def main(argv: list[str] | None = None) -> int:
     p_app.add_argument("--source", default="cli", choices=VALID_SOURCES)
     p_app.add_argument("--evidence", default=None)
     p_app.add_argument("--supersedes-id", default=None)
+    p_app.add_argument("--data-root", default=None, help="folder of the works' texts, read to pin a move rejection")
 
     p_ver = sub.add_parser("verify", help="verify append-only hash chain and schema")
     p_ver.add_argument("ledger")
