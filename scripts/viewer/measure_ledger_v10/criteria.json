@@ -1,0 +1,29 @@
+{
+ "fixed": "2026-12-25, committed before the implementation and before any measurement; not changed afterwards",
+ "corpus": {
+  "works": "scripts/viewer/data/* and scripts/viewer/data_E/* (10 works tracked in git)",
+  "revisions": "data/usir_v5_eval/real_revision_pairs_v1_1.jsonl: per work group, text_before = the scenes at rejection time, text_after = the scenes after a real revision"
+ },
+ "procedure": "Every move candidate is rejected once, alone, with match {place, kind, scene} (what a caller knows). The record is then applied to the changed text. An occurrence is identified by its position in the text, never by the hash.",
+ "definitions": {
+  "miss": "the rejected occurrence is still proposed after the change (same position, place and kind) and is not excluded",
+  "false_exclusion_other": "another occurrence is excluded and its excerpt differs from the rejected one",
+  "false_exclusion_same": "another occurrence is excluded and its place, kind and excerpt equal the rejected one (reported, no threshold: v9 defines it as intended)",
+  "legacy": "the same record without a hash (behaviour of v9 when nothing pins it)"
+ },
+ "changes": {
+  "none": "no change",
+  "insert_scene": "one empty scene in front, all scene numbers +1",
+  "split_scenes": "every scene is split at the line break nearest to its middle",
+  "merge_scenes": "scenes 1+2, 3+4, ... are merged",
+  "edit_elsewhere": "one neutral sentence is added at the head of every scene",
+  "real_revision": "text_before -> text_after"
+ },
+ "pass": {
+  "pin_rate_min": 0.95,
+  "pinned_none_insert_split_merge_edit": {"miss_max": 0, "false_exclusion_other_max": 0},
+  "pinned_real_revision": {"false_exclusion_other_max": 0, "miss": "reported, no threshold: a changed sentence is proposed again by design"},
+  "unpinned_records_changed_behaviour_max": 0
+ },
+ "reported_without_threshold": ["records that could not be pinned, with their misses and false exclusions", "legacy counts for every change", "false_exclusion_same"]
+}
