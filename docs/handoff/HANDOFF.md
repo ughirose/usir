@@ -251,3 +251,11 @@
 ## 2026-12-25 NordVPN起因切断対策 最終確認 v3（DEV-144 / DEV-112）
 - 別 worktree（`feat/nordvpn-remote-v3`、Actions 不使用 `[skip ci]`）で回帰テスト 17 passed（4.15s）と実機監査を再確認。`settings.db-wal` は `2026-12-24 19:27:56` のまま不変で現行 `STATUS: FAIL`（1,490B <= 4,096B、GUI 案A 切替待ち）。
 - 死角として `verify_nordvpn_remote.py` L273-277 の案A 切替後 `--strict` 誤爆（2世代残存 WARN）と L83 の WAL `-shm` 欠損リスクを記録。残り: ユーザーによる NordVPN GUI の案A 切替と VPN 接続下 5〜10 分の連続稼働確認（`DEV-112` オープン維持）。レポート docs/reports/2026-12-25_nordvpn_remote_v3.md
+
+## 2026-12-25 健全性監査 v7（DEV-106）
+- v1 の 24 件は、解消 23、統合して終了 1、残存 0。v6 から変わらない。8080 配信元の遅れは解消（`47256a4a`、遅れ 0）。
+- テスト（3 リポジトリ同時実行）: nishiki Rust 1172 passed / 1 failed、worldcraft editor 2599 passed / 1 failed、usir Python 1528 passed / 32 skipped / 失敗 0。失敗は処理時間の上限超過で、再実行では成功。narrative-nano の遅延テスト 2 件も同じ。
+- narrative-nano は、新しい worktree では `dist/models` と `dist/datasets` がないため 26 件失敗する。配信元の `dist` をコピーすると解消。
+- 新しいずれ: DEV-20 が期限 12/20 を過ぎて Inbox のまま。処理時間に上限のあるテスト 4 件が、同時実行の負荷で失敗する。
+- 未検証: E2E、`kasane-wasm`、8080 の画面操作。usir の TypeScript と relay は、コードに変更がないため再実行していない。
+- 残り: DEV-3（期限 12/31）、relay `T-20261225-001`（期限 12/27 11:31）、DEV-93、DEV-103、DEV-112、孤立フォルダ。レポート docs/reports/2026-12-25_health_audit_v7.md
