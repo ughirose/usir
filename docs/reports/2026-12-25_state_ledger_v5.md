@@ -87,6 +87,7 @@ v4、v5（控えなし）、v5（控えあり）を交互に 3 回ずつ実行�
 | 状態遷移台帳 5 ファイルと負の知識台帳 8 ファイル | 155 passed | 155 passed |
 | `test_viewer_*.py` 42 ファイル | 528 passed, 1 skipped | 528 passed, 1 skipped |
 
+- `main`（`f3db895`、負の知識台帳 v9 を含む）を取り込んだ後に再実行し、両方の文字コードで状態遷移台帳 79 passed、負の知識台帳 96 passed、viewer 528 passed / 1 skipped だった。
 - 新規の `test_state_ledger_v5.py` は 28 件。うち 27 件を修正前のコードで実行し、25 failed, 2 passed だった。通った 2 件は v4 の挙動を保つ確認である。残る 1 件は実装の見直し中に追加し、修正前のコードでは実行していない。
 - v4 のテスト `test_repair` を 1 行変更した。末尾が失われた例で `accept_ledger` を指定するためで、第2節の仕様変更による。
 - `python/tests/conftest.py` を追加した。環境変数を常時設定した PC で、テストが本番の置き場所へ控えを書くのを防ぐ。評価スクリプトにも同じ処理を入れた。
