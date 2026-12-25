@@ -51,13 +51,13 @@ PLACE_MAX = 40
 @contextlib.contextmanager
 def fixed_clock():
     """Pin record timestamps so that a re-run writes the same bytes."""
-    orig_sl, orig_nl = sl.append_entry, nl.append_entry
-    sl.append_entry = functools.partial(orig_sl, ts=FIXED_TS)
+    orig_sl, orig_nl = sl._now, nl.append_entry
+    sl._now = lambda: FIXED_TS
     nl.append_entry = functools.partial(orig_nl, recorded_at=FIXED_TS)
     try:
         yield
     finally:
-        sl.append_entry, nl.append_entry = orig_sl, orig_nl
+        sl._now, nl.append_entry = orig_sl, orig_nl
 
 
 def _read_json(path: Path) -> Any:
@@ -449,6 +449,7 @@ def run_all(ledger_out: Path) -> dict[str, Any]:
                "phase_f": phase_f(tmp)}
         ledger_out.parent.mkdir(parents=True, exist_ok=True)
         ledger_out.write_bytes(work_ledger.read_bytes())
+        sl.head_path(ledger_out).write_bytes(sl.head_path(work_ledger).read_bytes())
     return res
 
 
