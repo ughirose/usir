@@ -11,6 +11,8 @@ Design invariants:
   - Tamper-evident: each line stores monotonic `seq`, `prev_sha256`, and `entry_sha256`.
   - Zero cross-work leakage: `scope: "work"` entries apply only to their own `work` ID;
     only explicitly `scope: "global"` entries apply across works.
+  - Exact match by design: a hash-pinned rejection stops applying when its sentence changes, even by one character, and
+    the candidate is shown again. No tolerant matching (decided 2026-12-25, docs/viewer/data_conventions.md section 7).
   - Pure stdlib Python (no external dependencies); appending a move rejection also reads the work's text through
     annotation_suggest.
 
