@@ -90,6 +90,10 @@ class ViewerServer(HTTPServer):
             self._scenes = dryrun_impact.load_work_scenes(self.work, Path(self.data_root) if self.data_root else None)
         return self._scenes
 
+    def move_rows(self) -> list[list[dict]]:
+        import annotation_suggest
+        return annotation_suggest.move_rows(self.work, self.data_root, self.ledger)
+
     @property
     def url(self) -> str:
         return f"http://127.0.0.1:{self.server_address[1]}/"
@@ -194,7 +198,9 @@ def append_negative(server: ViewerServer, req) -> tuple[int, dict]:
     """Append one validated rejection / over_edit / supersede record to the work's negative_ledger.jsonl."""
     if not isinstance(req, dict):
         return 400, {"ok": False, "errors": ["JSON はオブジェクトにしてください"]}
+    cautions: list[str] = []
     try:
+        work = req.get("work") if req.get("work") is not None else server.work
         entry = negative_ledger.append_entry(
             server.negative_ledger_path,
             kind=str(req.get("kind") or "rejection"),
@@ -202,15 +208,19 @@ def append_negative(server: ViewerServer, req) -> tuple[int, dict]:
             target_type=str(req.get("target_type") or "rewrite"),
             reason_code=str(req.get("reason_code") or "other"),
             match=req.get("match"),
-            work=req.get("work") if req.get("work") is not None else server.work,
+            work=work,
             scope=str(req.get("scope") or "work"),
             source=str(req.get("source") or "viewer_ops"),
             evidence=req.get("evidence"),
             supersedes_id=req.get("supersedes_id"),
+            # the page numbers the candidates of this work with this character ledger
+            move_scenes=server.move_rows() if req.get("target_type") == "move" and work == server.work else None,
+            data_root=server.data_root,
+            warnings=cautions,
         )
     except (negative_ledger.LedgerValidationError, negative_ledger.LedgerIntegrityError) as e:
         return 400, {"ok": False, "errors": [str(e)]}
-    return 200, {"ok": True, "entry": entry, "errors": []}
+    return 200, {"ok": True, "entry": entry, "errors": [], **({"cautions": cautions} if cautions else {})}
 
 
 def read_state_log(server: ViewerServer, params: dict[str, list[str]]) -> tuple[int, dict]:

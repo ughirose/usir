@@ -1,0 +1,470 @@
+{
+ "candidates": 295,
+ "pinned": 285,
+ "pin_rate": 0.9661,
+ "unpinned_records_changed_behaviour": 0,
+ "pass": {
+  "pin_rate": true,
+  "none": true,
+  "insert_scene": true,
+  "split_scenes": true,
+  "merge_scenes": true,
+  "edit_elsewhere": true,
+  "real_revision": true,
+  "unpinned_unchanged": true
+ },
+ "all_pass": true,
+ "total": {
+  "legacy/edit_elsewhere": {
+   "records": 53,
+   "still_proposed": 53,
+   "miss": 0,
+   "false_exclusion_other": 2,
+   "false_exclusion_same": 0
+  },
+  "legacy/insert_scene": {
+   "records": 53,
+   "still_proposed": 53,
+   "miss": 53,
+   "false_exclusion_other": 1,
+   "false_exclusion_same": 0
+  },
+  "legacy/merge_scenes": {
+   "records": 53,
+   "still_proposed": 53,
+   "miss": 52,
+   "false_exclusion_other": 1,
+   "false_exclusion_same": 0
+  },
+  "legacy/none": {
+   "records": 53,
+   "still_proposed": 53,
+   "miss": 0,
+   "false_exclusion_other": 2,
+   "false_exclusion_same": 0
+  },
+  "legacy/real_revision": {
+   "records": 242,
+   "still_proposed": 183,
+   "miss": 0,
+   "false_exclusion_other": 6,
+   "false_exclusion_same": 0
+  },
+  "legacy/split_scenes": {
+   "records": 53,
+   "still_proposed": 53,
+   "miss": 52,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  },
+  "pinned/edit_elsewhere": {
+   "records": 51,
+   "still_proposed": 51,
+   "miss": 0,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  },
+  "pinned/insert_scene": {
+   "records": 51,
+   "still_proposed": 51,
+   "miss": 0,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  },
+  "pinned/merge_scenes": {
+   "records": 51,
+   "still_proposed": 51,
+   "miss": 0,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  },
+  "pinned/none": {
+   "records": 51,
+   "still_proposed": 51,
+   "miss": 0,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  },
+  "pinned/real_revision": {
+   "records": 234,
+   "still_proposed": 178,
+   "miss": 76,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  },
+  "pinned/split_scenes": {
+   "records": 51,
+   "still_proposed": 51,
+   "miss": 0,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  },
+  "unpinned/edit_elsewhere": {
+   "records": 2,
+   "still_proposed": 2,
+   "miss": 0,
+   "false_exclusion_other": 2,
+   "false_exclusion_same": 0
+  },
+  "unpinned/insert_scene": {
+   "records": 2,
+   "still_proposed": 2,
+   "miss": 2,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  },
+  "unpinned/merge_scenes": {
+   "records": 2,
+   "still_proposed": 2,
+   "miss": 2,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  },
+  "unpinned/none": {
+   "records": 2,
+   "still_proposed": 2,
+   "miss": 0,
+   "false_exclusion_other": 2,
+   "false_exclusion_same": 0
+  },
+  "unpinned/real_revision": {
+   "records": 8,
+   "still_proposed": 5,
+   "miss": 0,
+   "false_exclusion_other": 5,
+   "false_exclusion_same": 0
+  },
+  "unpinned/split_scenes": {
+   "records": 2,
+   "still_proposed": 2,
+   "miss": 2,
+   "false_exclusion_other": 0,
+   "false_exclusion_same": 0
+  }
+ },
+ "docs": [
+  {
+   "doc": "000035_000301",
+   "scenes": 7,
+   "candidates": 3,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "000050_003586",
+   "scenes": 5,
+   "candidates": 3,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "000081_000456",
+   "scenes": 6,
+   "candidates": 2,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "000129_000689",
+   "scenes": 7,
+   "candidates": 15,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "000148_000751",
+   "scenes": 40,
+   "candidates": 9,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "001383_056643",
+   "scenes": 6,
+   "candidates": 6,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "001798_056779",
+   "scenes": 4,
+   "candidates": 4,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "001801_001786",
+   "scenes": 3,
+   "candidates": 0,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "001875_059897",
+   "scenes": 4,
+   "candidates": 0,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "000119_001738",
+   "scenes": 39,
+   "candidates": 11,
+   "unpinned": [
+    {
+     "scene": 10,
+     "place": "子路の所",
+     "kind": "to",
+     "why": "現行の候補が 2 件"
+    },
+    {
+     "scene": 10,
+     "place": "子路の所",
+     "kind": "to",
+     "why": "現行の候補が 2 件"
+    }
+   ],
+   "cases": []
+  },
+  {
+   "doc": "ginga_initial_vs_final",
+   "scenes": 34,
+   "candidates": 4,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "hisao_mugetsu_ed",
+   "scenes": 29,
+   "candidates": 16,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "horoki_first_vs_new",
+   "scenes": 49,
+   "candidates": 5,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "ichiyo_jusanya_ed",
+   "scenes": 14,
+   "candidates": 7,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "ichiyo_nigorie_ed",
+   "scenes": 20,
+   "candidates": 10,
+   "unpinned": [
+    {
+     "scene": 12,
+     "place": "處",
+     "kind": "to",
+     "why": "現行の候補が 2 件"
+    },
+    {
+     "scene": 12,
+     "place": "處",
+     "kind": "to",
+     "why": "現行の候補が 2 件"
+    }
+   ],
+   "cases": []
+  },
+  {
+   "doc": "ichiyo_otsugomori_ed",
+   "scenes": 10,
+   "candidates": 6,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "ichiyo_takekurabe_ed",
+   "scenes": 30,
+   "candidates": 10,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "ichiyo_utsusemi_ed",
+   "scenes": 11,
+   "candidates": 3,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "ichiyo_wakaremichi_ed",
+   "scenes": 8,
+   "candidates": 8,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "ichiyo_yukukumo_ed",
+   "scenes": 13,
+   "candidates": 0,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "ishikawa_yama_ed",
+   "scenes": 2,
+   "candidates": 1,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "kikuchi_irefuda_ed",
+   "scenes": 2,
+   "candidates": 0,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "kikuchi_tojuro_ed",
+   "scenes": 4,
+   "candidates": 0,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "kishida_doin_draft1_vs_final",
+   "scenes": 5,
+   "candidates": 0,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "kishida_hogen_ed",
+   "scenes": 1,
+   "candidates": 0,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "kishida_kotoba_draft1_vs_final",
+   "scenes": 1,
+   "candidates": 0,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "kusaka_saigo_ed",
+   "scenes": 28,
+   "candidates": 60,
+   "unpinned": [
+    {
+     "scene": 20,
+     "place": "神戸",
+     "kind": "to",
+     "why": "現行の候補が 2 件"
+    },
+    {
+     "scene": 20,
+     "place": "神戸",
+     "kind": "to",
+     "why": "現行の候補が 2 件"
+    },
+    {
+     "scene": 20,
+     "place": "家",
+     "kind": "from",
+     "why": "現行の候補が 2 件"
+    },
+    {
+     "scene": 20,
+     "place": "家",
+     "kind": "from",
+     "why": "現行の候補が 2 件"
+    }
+   ],
+   "cases": []
+  },
+  {
+   "doc": "miyazawa_ginga_ed",
+   "scenes": 24,
+   "candidates": 4,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "nakaya_alaska_ed",
+   "scenes": 1,
+   "candidates": 1,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "oda_ame_first_vs_rev",
+   "scenes": 36,
+   "candidates": 23,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "oda_horo_first_vs_rev",
+   "scenes": 39,
+   "candidates": 56,
+   "unpinned": [
+    {
+     "scene": 28,
+     "place": "丸亀",
+     "kind": "to",
+     "why": "現行の候補が 2 件"
+    },
+    {
+     "scene": 28,
+     "place": "丸亀",
+     "kind": "to",
+     "why": "現行の候補が 2 件"
+    }
+   ],
+   "cases": []
+  },
+  {
+   "doc": "oda_wagamachi_first_vs_rev",
+   "scenes": 10,
+   "candidates": 7,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "ogai_takasebune_ed",
+   "scenes": 16,
+   "candidates": 2,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "okamoto_rogisho_ed",
+   "scenes": 10,
+   "candidates": 5,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "origuchi_shisha_ed",
+   "scenes": 22,
+   "candidates": 5,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "tanizaki_neko_ed",
+   "scenes": 9,
+   "candidates": 4,
+   "unpinned": [],
+   "cases": []
+  },
+  {
+   "doc": "yamamoto_aobeka_ed",
+   "scenes": 11,
+   "candidates": 5,
+   "unpinned": [],
+   "cases": []
+  }
+ ]
+}

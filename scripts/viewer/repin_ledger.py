@@ -2,8 +2,8 @@
 
 A record is pinned only when the stored verdict is not_real and the excerpt the judge read equals the current one.
 Otherwise it is only retracted, so the item is judged again.
-A move record that names a scene is pinned to the excerpt of its candidate (v9) when exactly one candidate matches it
-now; otherwise it is left as it is and counted under `moves`. Move records without a scene are not targets.
+A move record that names a scene is pinned to the excerpt of its candidate (v9) when the candidates it names share
+one excerpt now; otherwise it is left as it is and counted under `moves`. Move records without a scene are not targets.
 
   python scripts/viewer/repin_ledger.py <ledger.jsonl> [--apply] [--data-root DIR]
 """
@@ -93,8 +93,7 @@ def apply(ledger: Path, rows: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def _move_candidates(work: str, data_root=None) -> list[list[dict[str, Any]]]:
-    res = annotation_suggest.suggest(*annotation_suggest.load_work(work, data_root))
-    return [a + b for a, b in zip(res["moves"], res["movesExtra"])]
+    return annotation_suggest.move_rows(work, data_root)
 
 
 def plan_moves(entries: list[dict[str, Any]], data_root=None) -> list[dict[str, Any]]:
@@ -107,20 +106,14 @@ def plan_moves(entries: list[dict[str, Any]], data_root=None) -> list[dict[str, 
         if (e["kind"] != "rejection" or e["target_type"] != "move" or e["id"] in retracted
                 or m.get("scene") is None or m.get("excerpt_sha256")):
             continue
-        work, pin, why = e.get("work"), None, None
+        work = e.get("work")
         try:
             if work not in cands:
                 cands[work] = _move_candidates(work, data_root)
         except (OSError, TypeError) as err:  # no bundled text for this work
             rows.append({"entry": e, "pin": None, "why": f"本文を読めない（{type(err).__name__}）"})
             continue
-        scene = cands[work][m["scene"] - 1] if m["scene"] <= len(cands[work]) else []
-        hits = [c for c in scene if c["place"] == m["place"] and m.get("kind") in (None, c["kind"])
-                and m.get("subject") in (None, c["subject"])]
-        if len(hits) == 1:
-            pin = nl.move_excerpt_sha256(hits[0])
-        else:
-            why = f"現行の候補が {len(hits)} 件"
+        pin, why = nl.resolve_move_pin(m, cands[work])
         rows.append({"entry": e, "pin": pin, "why": why})
     return rows
 
