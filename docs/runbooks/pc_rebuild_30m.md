@@ -17,7 +17,7 @@
 | Phase 1: Toolchain | 8分 (480s) | 10分 | `winget` で Git / gh / Node 24 / Python 3.12 / uv（任意 VS Code）導入 + `pnpm@12.8.1` + Git設定 | 自動 |
 | Phase 2: Auth | 4分 (240s) | 14分 | `gh auth login` + `gh auth setup-git`、Google Drive / Plane / Antigravity / Claude Code の OAuth 再サインイン | 半自動（ブラウザ対話） |
 | Phase 3: Repo & Backup | 3分 (180s) | 17分 | `gh repo clone ughirose/usir C:\dev\usir` + 世代バックアップ/台帳復元ポイント確認 | 自動＋手動復元 |
-| Phase 4: Deps | 7分 (420s) | 24分 | `pnpm install --frozen-lockfile --config.strictDepBuilds=false` + `uv sync --locked` | 自動 |
+| Phase 4: Deps | 7分 (420s) | 24分 | `pnpm install --frozen-lockfile --config.strictDepBuilds=false` + `pnpm run build` + `uv sync --locked` | 自動 |
 | Phase 5: Verify | 3分 (180s) | 27分 | `verify_pc_env.ps1 -RunSmokeTests` でバージョン・ロックファイル・TS/Python スモーク検証 | 自動 |
 | バッファ | 3分 (180s) | **30分** | 回線揺らぎ・初回 `winget` ソース更新・UAC 承認の吸収 | — |
 
@@ -86,7 +86,7 @@ powershell -ExecutionPolicy Bypass -File scripts\pc_rebuild\verify_pc_env.ps1 -R
 - `winget`, `git` (>=2.40), `gh` (>=2.40), `node` (>=24 <25), `pnpm` (>=12 <13), `python` (>=3.11), `uv` (>=0.5)
 - `git config --global core.longpaths` = `true`、`core.autocrlf` = `input`
 - `gh auth status` = 認証済み
-- `package.json` / `pnpm-lock.yaml` / `python/uv.lock` の存在
+- `package.json` / `pnpm-lock.yaml` / `python/uv.lock` の存在、`packages/usir-core/dist/index.js`（TS ワークスペースビルド成果物）の存在
 - `pnpm exec vitest run packages/usir-core/tests/usir-forge.test.ts`（TS↔Python 相互運用スモーク）および `uv run --locked pytest -q tests/test_pc_rebuild.py`（Python 検証テスト）の成功
 
 ---
@@ -124,5 +124,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc_rebuild\rebuild_p
 winget download --id OpenJS.NodeJS.24 --exact --source winget -d "$env:TEMP\winget_dl" --accept-package-agreements --accept-source-agreements
 ```
 
-- Phase 0 の疎通チェックは `tcp://github.com:443` が失敗した場合に自動で `HEAD https://github.com`（システム/環境プロキシ経由）へフォールバックする。
+- Phase 0 の疎通チェックは `tcp://github.com:443` が失敗した場合に自動で `HEAD https://github.com`（システム/環境プロキシ経由、`407 Proxy Authentication Required` は不可扱い）へフォールバックする。
 - Phase 1 は既存コマンドの有無だけでなく `manifest.json` のバージョン境界（`min_version` / `max_version_exclusive`）を検査し、範囲外であれば導入ステップへ進む。
+- Phase 4 は依存導入後に `pnpm run build` を自動実行し、再構築直後から全 TS テスト（`pnpm test`）が通る状態を作る（v4 追加）。

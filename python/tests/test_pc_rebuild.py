@@ -256,3 +256,56 @@ def test_rebuild_phase0_skip_network_check(tmp_path: Path) -> None:
     data = json.loads(report_path.read_text(encoding="utf-8"))
     assert data["within_budget"] is True
 
+
+@pytest.mark.skipif(sys.platform != "win32" or POWERSHELL is None, reason="Windows PowerShell required")
+def test_rebuild_dry_run_includes_pnpm_build_step(tmp_path: Path) -> None:
+    report_path = tmp_path / "build_dryrun.json"
+    cmd = [
+        POWERSHELL,
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(REBUILD_SCRIPT),
+        "-DryRun",
+        "-TargetDir",
+        str(REPO_ROOT),
+        "-JsonReportPath",
+        str(report_path),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0, f"DryRun failed: {res.stdout}\n{res.stderr}"
+    assert "[DRY-RUN] pnpm-build: pnpm --dir " in res.stdout
+    assert " run build" in res.stdout
+
+
+@pytest.mark.skipif(sys.platform != "win32" or POWERSHELL is None, reason="Windows PowerShell required")
+def test_verify_pc_env_smoke_fails_when_ts_dist_missing(tmp_path: Path) -> None:
+    fake_repo = tmp_path / "fake_repo"
+    (fake_repo / "python").mkdir(parents=True)
+    (fake_repo / "package.json").write_text("{}", encoding="utf-8")
+    (fake_repo / "pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n", encoding="utf-8")
+    (fake_repo / "python" / "uv.lock").write_text("version = 1\n", encoding="utf-8")
+
+    out_json = tmp_path / "verify_no_dist.json"
+    cmd = [
+        POWERSHELL,
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(VERIFY_SCRIPT),
+        "-RepoPath",
+        str(fake_repo),
+        "-SkipAuthCheck",
+        "-RunSmokeTests",
+        "-JsonOut",
+        str(out_json),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    assert res.returncode == 1, "verify_pc_env -RunSmokeTests must fail when dist/index.js is missing"
+    data = json.loads(out_json.read_text(encoding="utf-8"))
+    assert data["ok"] is False
+    dist_check = next(c for c in data["checks"] if c["name"] == "repo:ts_dist")
+    assert dist_check["passed"] is False
+
