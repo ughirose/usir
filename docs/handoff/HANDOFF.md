@@ -232,3 +232,4 @@
 - `scripts/viewer/viewer_cli.py` と `state_ledger.py` の `__main__` に、標準出力・標準エラーを UTF-8 にする指定を追加（`dryrun_adopt.py` と同じ書き方）。`test_cli_title_option` と `test_cli_end_to_end_and_stress_100` が、既定の文字コード（cp932）で成功するようになった。
 - 全 Python テスト（119 ファイル、`PYTHONUTF8` 未設定）: 1402 passed、30 skipped、失敗 0。
 - 挙動の変化: 2 つの CLI の出力は常に UTF-8 になる。パイプやリダイレクト先で CP932 として読むと文字化けする（リポジトリ内にそのような呼び出しは見つからない）。実際のコンソール画面での表示は未確認。
+- 2026-12-25 DEV-3: 退避データを G:\jules-export-backup へコピーし、3,732 ファイルの SHA-256 一致を確認。接続リポジトリ一覧も保存。残り: Jules の画面での控え（12/29）、完了判定（12/30）。
