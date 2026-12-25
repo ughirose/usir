@@ -6,6 +6,8 @@
 
 Exclusion is per work (a `scope: work` record never reaches another work) and never touches the control items (C).
 A record written here carries `match.input_sha256`; when the claim or the excerpt changes, the item is judged again.
+Such a record matches by rule + hash whatever the `ref`, so it holds when the findings are renumbered (v7). For the
+same reason `record` skips a `not_real` whose identical input was answered `real` in the run (`conflicts`).
 Records without it (written before v4) match by rule + ref only and are counted as `excluded_unpinned`.
 
 usage:
@@ -141,12 +143,17 @@ def record(run, answers, ledger) -> dict[str, Any]:
     # Already recorded since prepare (retracted or not): recording twice must not undo a retraction.
     seen = {(e.get("work"), m.get("rule"), m.get("ref"), m.get("input_sha256"))
             for e in entries[n:] for m in [e.get("match") or {}]}
-    ids, already = [], 0
+    # Exclusion is by content: a rejection would also drop the identical input that was answered `real`.
+    real = {(it["work"], it["rule"], nl.diagnostic_input_sha256(it)) for it in items if ans[it["id"]]["verdict"] == "real"}
+    ids, already, conflicts = [], 0, 0
     for it in items:
         a = ans[it["id"]]
         if it["stratum"] == "C" or a["verdict"] != "not_real":
             continue
         pin = nl.diagnostic_input_sha256(it)
+        if (it["work"], it["rule"], pin) in real:
+            conflicts += 1
+            continue
         if (it["work"], it["rule"], it["ref"], pin) in seen:
             already += 1
             continue
@@ -155,7 +162,7 @@ def record(run, answers, ledger) -> dict[str, Any]:
             reason=_clip(a["reason"], nl.REASON_MAX), match={"rule": it["rule"], "ref": it["ref"], "input_sha256": pin},
             work=it["work"], source="judge_feedback",
             evidence=_clip(f"{it['id']}/{it['stratum']}: {a.get('evidence') or ''}", nl.EVIDENCE_MAX))["id"])
-    return {"answers": len(ans), "appended": len(ids), "already_recorded": already, "entry_ids": ids}
+    return {"answers": len(ans), "appended": len(ids), "already_recorded": already, "conflicts": conflicts, "entry_ids": ids}
 
 
 def main(argv: list[str] | None = None) -> int:
