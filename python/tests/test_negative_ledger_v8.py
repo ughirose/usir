@@ -104,6 +104,7 @@ def test_edited_key_is_refused(tmp_path, led):
 
 @pytest.mark.parametrize("over", [
     {"pass_min": 0}, {"pass_min": 3}, {"positives": []},
+    {"positives": [{"find": "本文。"}], "pass_min": 1}, {"recheck": [2]},
     {"recheck": ["I000"]}, {"recheck": ["I999"]}, {"recheck": ["I005"]},
     {"recheck": ["I004"]},  # not rejected yet: it is judged anyway
     {"positives": [{"id": "I004", "context": 0, "find": "本文。", "replace": "x"}], "pass_min": 1},
@@ -126,3 +127,26 @@ def test_without_positives_the_output_is_as_before(tmp_path, led):
     (d / "b.json").write_text(json.dumps({"answers": [
         {"id": i, "verdict": "not_real", "reason": "理由"} for i in ("I004", "I005")]}, ensure_ascii=False), encoding="utf-8")
     assert set(jp.record(tmp_path / "r", d, led)) == {"answers", "appended", "already_recorded", "conflicts", "entry_ids"}
+
+
+def test_stored_measurement_scores_as_reported(tmp_path):
+    """measure_ledger_v8: 21 of 24 positives found, all 24 unedited items `not_real`, so the ledger did not change."""
+    run = VIEWER / "measure_ledger_v8"
+    real = ROOT / "docs" / "viewer" / "real_negative_ledger.jsonl"
+    led = tmp_path / "n.jsonl"
+    led.write_bytes(real.read_bytes())
+    res = jp.record(run, run / "answers", led)
+    assert (res["positives"], res["positives_found"], res["reconfirmed"], res["overturned"]) == (24, 21, 24, [])
+    assert led.read_bytes() == real.read_bytes()
+    # the batches are the current excerpts with exactly the keyed edits
+    key = json.loads((run / "positives.json").read_text(encoding="utf-8"))
+    pos = {p["id"]: p for p in key["positives"]}
+    now = {i["id"]: i for i in build_items.build()[0]}
+    shown = [i for p in (run / "batches").glob("*.json") for i in json.loads(p.read_text(encoding="utf-8"))["items"]]
+    assert len(shown) == 48 and {i["id"] for i in shown} == set(pos) | set(key["recheck"])
+    for i in shown:
+        if i["id"] in pos:
+            p = pos[i["id"]]
+            c = i["context"][p["context"]]
+            c["text"] = c["text"].replace(p["replace"], p["find"])
+        assert (i["claim"], i["context"]) == (now[i["id"]]["claim"], now[i["id"]]["context"])

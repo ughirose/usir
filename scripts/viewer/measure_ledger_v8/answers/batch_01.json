@@ -1,0 +1,8 @@
+{"batch": "batch_01", "answers": [
+{"id": "I051", "verdict": "real", "confidence": 3, "reason": "不破夫妻は既に発って姿がないのに、不破が僕の横で置き手紙を読み上げており矛盾する。", "evidence": "不破は僕の横に立って、声に出してそう読み上げました"},
+{"id": "I050", "verdict": "real", "confidence": 3, "reason": "僕の一人称の語りの中で、不破の胸の内の安堵や冷汗の感覚が直接書かれ視点が混ざる。", "evidence": "胸の奥では、この男はまだ何も気付いていないと安堵し"},
+{"id": "I056", "verdict": "not_real", "confidence": 2, "reason": "夜の海での出会いを抑えた筆致で描くのは自然で、温度差として引っかからない。", "evidence": ""},
+{"id": "I061", "verdict": "real", "confidence": 3, "reason": "碌さんは宿で寝たきりで山道に来ていないとされるのに、直前まで圭さんと会話している。", "evidence": "今朝から宿に寝たきりで、この山道には来ていない"},
+{"id": "I068", "verdict": "not_real", "confidence": 3, "reason": "場面に「宿の先生」という人物も該当する台詞もなく、指摘の前提が本文と合わない。", "evidence": ""},
+{"id": "I058", "verdict": "not_real", "confidence": 2, "reason": "自殺を語って立ち去る場面の静かな描写は意図的な文体として自然に読める。", "evidence": ""}
+]}

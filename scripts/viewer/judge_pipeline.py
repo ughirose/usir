@@ -67,7 +67,9 @@ def _load_key(path: Path) -> dict[str, Any]:
     """Read and check the positive-control key (the parts that do not need the items)."""
     key = json.loads(path.read_text(encoding="utf-8"))
     pos, recheck = key.get("positives"), key.get("recheck", [])
-    if not isinstance(pos, list) or not pos or not isinstance(recheck, list):
+    if (not isinstance(pos, list) or not pos or not isinstance(recheck, list)
+            or not all(isinstance(p, dict) and isinstance(p.get("id"), str) for p in pos)
+            or not all(isinstance(i, str) for i in recheck)):
         raise PipelineError("陽性対照の鍵の形式が不正です")
     ids = [p["id"] for p in pos] + recheck
     if len(set(ids)) != len(ids):

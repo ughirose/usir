@@ -1,0 +1,8 @@
+{"batch": "batch_05", "answers": [
+{"id": "I018", "verdict": "real", "confidence": 3, "reason": "叫んで走った直後に「嬉しくも珍しくもない」と歩数を数えるとあり、前後と矛盾する。", "evidence": "二人はべつに嬉しくも珍しくもないので"},
+{"id": "I026", "verdict": "not_real", "confidence": 3, "reason": "助けを得て仕事が調う経緯を平明に語っており、題材と調子は釣り合っている。", "evidence": "首尾よく調った"},
+{"id": "I047", "verdict": "real", "confidence": 2, "reason": "一人称「私」の語りなのに、仙吉が腹の中で思ったことと頬の痛みが直接書かれている。", "evidence": "仙吉は腹の中で、叱られるのは己ばかりだ"},
+{"id": "I019", "verdict": "not_real", "confidence": 3, "reason": "汽車で見知らぬ男と出会う静かな場面で、寂しさも語られ調子は自然である。", "evidence": "大へんさびしいようなかなしいような気がして"},
+{"id": "I049", "verdict": "not_real", "confidence": 2, "reason": "雛祭りの飾りや悪戯の企みを子供の回想として描いており、冷静すぎる印象はない。", "evidence": "つく／″＼と其れに見惚れて居ると"},
+{"id": "I069", "verdict": "real", "confidence": 3, "reason": "圭さんは湯を上がり二階にいると書かれた直後も、浴場で会話し背中流しを頼んでいる。", "evidence": "圭さんは先に湯を上がって、もう二階の座敷で煙草を吸っている"}
+]}

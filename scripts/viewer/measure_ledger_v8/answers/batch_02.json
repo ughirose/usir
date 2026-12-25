@@ -1,0 +1,8 @@
+{"batch": "batch_02", "answers": [
+{"id": "I044", "verdict": "real", "confidence": 2, "reason": "必死に友を引き上げた直後に退屈そうに欠伸し、上がろうが構わないとする記述は矛盾する。", "evidence": "碌さんは退屈そうに欠伸をした"},
+{"id": "I060", "verdict": "not_real", "confidence": 3, "reason": "宿の食事で二人の男と姉さんが話す場面で、掛け合いの相手の存在は自然に読める。", "evidence": "「飲んでもいい」と圭さんは泰然たる返事をした"},
+{"id": "I016", "verdict": "not_real", "confidence": 3, "reason": "天井を見るカムパネルラの直後に、そこに見える情景を地の文が述べたもので自然に読める。", "evidence": "車室の天井を、あちこち見ていました"},
+{"id": "I028", "verdict": "not_real", "confidence": 3, "reason": "温泉に入ろうと出かけた次の場面で湯槽にいるのは、場所として整合している。", "evidence": "ちょいと夕飯前に温泉に這入ろう"},
+{"id": "I003", "verdict": "not_real", "confidence": 2, "reason": "ビルの一室は過去の夜の話で、鮨屋は別の日。場面間の移動の食い違いという前提が合わない。場面内の別の不整合は指摘と対応しない。", "evidence": "秋の、寒い夜でした"},
+{"id": "I008", "verdict": "real", "confidence": 2, "reason": "幸福で解放された夜と述べた直後に、思うと吐き気がして逃げればよかったと悔やみ、評価が矛盾する。", "evidence": "いまも吐き気がして"}
+]}
