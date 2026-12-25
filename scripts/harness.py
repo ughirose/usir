@@ -29,8 +29,8 @@ def run_typescript_tests():
     print("\n--- [GATE 1 & 3] Running TypeScript Vitest Suite ---")
     node_modules = os.path.join(REPO_ROOT, "node_modules")
     if not os.path.exists(node_modules):
-        print("[HARNESS] Notice: node_modules not yet installed. Skipping Vitest.")
-        return True
+        print("[HARNESS] Error: node_modules not found. Run 'pnpm install' and 'pnpm run build' before running Vitest.")
+        return False
     return run_command("pnpm test", cwd=REPO_ROOT, check=False)
 
 
