@@ -247,3 +247,7 @@
 - 再発: 8080 配信元が main より 20 コミット遅れ（10:40 時点）。
 - 未検証: worldcraft と nishiki のテスト、E2E、8080 の画面操作。
 - 残り: DEV-3（期限 12/31）、relay `T-20261225-001`（期限 12/27 11:31）、DEV-93、DEV-103、孤立フォルダ。レポート docs/reports/2026-12-25_health_audit_v6.md
+
+## 2026-12-25 NordVPN起因切断対策 最終確認 v3（DEV-144 / DEV-112）
+- 別 worktree（`feat/nordvpn-remote-v3`、Actions 不使用 `[skip ci]`）で回帰テスト 17 passed（4.15s）と実機監査を再確認。`settings.db-wal` は `2026-12-24 19:27:56` のまま不変で現行 `STATUS: FAIL`（1,490B <= 4,096B、GUI 案A 切替待ち）。
+- 死角として `verify_nordvpn_remote.py` L273-277 の案A 切替後 `--strict` 誤爆（2世代残存 WARN）と L83 の WAL `-shm` 欠損リスクを記録。残り: ユーザーによる NordVPN GUI の案A 切替と VPN 接続下 5〜10 分の連続稼働確認（`DEV-112` オープン維持）。レポート docs/reports/2026-12-25_nordvpn_remote_v3.md
