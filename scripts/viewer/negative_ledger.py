@@ -115,6 +115,17 @@ def diagnostic_input_sha256(item: dict[str, Any]) -> str:
     return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()
 
 
+def move_excerpt_sha256(row: dict[str, Any]) -> str:
+    """Hash of the sentence a move candidate was taken from (line endings normalized)."""
+    return hashlib.sha256(str(row.get("excerpt") or "").replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
+def _clean_sha256(val: Any, label: str) -> str:
+    if not isinstance(val, str) or not re.fullmatch(r"[0-9a-f]{64}", val):
+        raise LedgerValidationError(f"{label} は 64 桁の 16 進数にしてください（{val!r}）")
+    return val
+
+
 def _clean_text(val: Any, label: str, max_len: int, required: bool = False) -> str:
     if val is None:
         s = ""
@@ -178,6 +189,8 @@ def _normalize_match(kind: str, target_type: str, raw: Any) -> dict[str, Any]:
                 out["scene"] = sc
             if raw.get("subject"):
                 out["subject"] = _clean_text(raw["subject"], "match.subject", TERM_MAX)
+            if raw.get("excerpt_sha256"):
+                out["excerpt_sha256"] = _clean_sha256(raw["excerpt_sha256"], "match.excerpt_sha256")
         elif target_type == "diagnostic":
             rule = _clean_text(raw.get("rule"), "match.rule", TERM_MAX, required=True)
             out["rule"] = rule
@@ -191,10 +204,7 @@ def _normalize_match(kind: str, target_type: str, raw: Any) -> dict[str, Any]:
             if raw.get("span_text"):
                 out["span_text"] = _clean_text(raw["span_text"], "match.span_text", EVIDENCE_MAX)
             if raw.get("input_sha256"):
-                pin = raw["input_sha256"]
-                if not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{64}", pin):
-                    raise LedgerValidationError(f"match.input_sha256 は 64 桁の 16 進数にしてください（{pin!r}）")
-                out["input_sha256"] = pin
+                out["input_sha256"] = _clean_sha256(raw["input_sha256"], "match.input_sha256")
         elif target_type == "rewrite":
             pat = _clean_text(raw.get("after_pattern") or raw.get("term"), "match.after_pattern", EVIDENCE_MAX, required=True)
             out["after_pattern"] = _validate_regex(pat, "match.after_pattern")
@@ -445,13 +455,18 @@ class ExclusionRules:
         kind: str | None = None,
         scene: int | None = None,
         subject: str | None = None,
+        excerpt_sha256: str | None = None,
     ) -> dict[str, Any] | None:
         for r in self.excluded_moves:
             if r["place"] != place:
                 continue
             if r.get("kind") is not None and r["kind"] != kind:
                 continue
-            if r.get("scene") is not None and r["scene"] != scene:
+            pin = r.get("excerpt_sha256")
+            # A pinned record matches by content; `scene` is a running number and moves when the scenes are re-split.
+            if pin is not None and pin != excerpt_sha256:
+                continue
+            if pin is None and r.get("scene") is not None and r["scene"] != scene:
                 continue
             if r.get("subject") is not None and r["subject"] != subject:
                 continue
@@ -500,6 +515,7 @@ class ExclusionRules:
                     kind=row.get("kind"),
                     scene=scene_num,
                     subject=row.get("subject"),
+                    excerpt_sha256=move_excerpt_sha256(row),
                 )
                 if hit is not None:
                     excluded.append({
@@ -717,6 +733,7 @@ def compile_exclusions(
                         "kind": m.get("kind"),
                         "scene": m.get("scene"),
                         "subject": m.get("subject"),
+                        "excerpt_sha256": m.get("excerpt_sha256"),
                     })
             elif tt == "diagnostic":
                 if isinstance(m.get("rule"), str) and m["rule"]:

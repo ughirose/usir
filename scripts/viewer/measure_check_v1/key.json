@@ -1,0 +1,229 @@
+{
+ "seed": 20261225,
+ "pass_min": 5,
+ "pool": 56,
+ "items": [
+  {
+   "id": "J11",
+   "batch": "batch_00",
+   "group": "rejected",
+   "source": "I062"
+  },
+  {
+   "id": "J28",
+   "batch": "batch_00",
+   "group": "rejected",
+   "source": "I072"
+  },
+  {
+   "id": "J15",
+   "batch": "batch_00",
+   "group": "positive",
+   "source": "P00",
+   "from": "I003"
+  },
+  {
+   "id": "J18",
+   "batch": "batch_00",
+   "group": "control",
+   "source": "I095"
+  },
+  {
+   "id": "J31",
+   "batch": "batch_00",
+   "group": "rejected",
+   "source": "I036"
+  },
+  {
+   "id": "J17",
+   "batch": "batch_00",
+   "group": "control",
+   "source": "I094"
+  },
+  {
+   "id": "J16",
+   "batch": "batch_01",
+   "group": "control",
+   "source": "I097"
+  },
+  {
+   "id": "J09",
+   "batch": "batch_01",
+   "group": "positive",
+   "source": "P03",
+   "from": "I028"
+  },
+  {
+   "id": "J05",
+   "batch": "batch_01",
+   "group": "control",
+   "source": "I100"
+  },
+  {
+   "id": "J00",
+   "batch": "batch_01",
+   "group": "rejected",
+   "source": "I087"
+  },
+  {
+   "id": "J33",
+   "batch": "batch_01",
+   "group": "rejected",
+   "source": "I042"
+  },
+  {
+   "id": "J02",
+   "batch": "batch_01",
+   "group": "rejected",
+   "source": "I065"
+  },
+  {
+   "id": "J01",
+   "batch": "batch_02",
+   "group": "rejected",
+   "source": "I068"
+  },
+  {
+   "id": "J22",
+   "batch": "batch_02",
+   "group": "rejected",
+   "source": "I031"
+  },
+  {
+   "id": "J10",
+   "batch": "batch_02",
+   "group": "control",
+   "source": "I101"
+  },
+  {
+   "id": "J32",
+   "batch": "batch_02",
+   "group": "positive",
+   "source": "P02",
+   "from": "I020"
+  },
+  {
+   "id": "J34",
+   "batch": "batch_02",
+   "group": "rejected",
+   "source": "I084"
+  },
+  {
+   "id": "J07",
+   "batch": "batch_02",
+   "group": "control",
+   "source": "I099"
+  },
+  {
+   "id": "J29",
+   "batch": "batch_03",
+   "group": "positive",
+   "source": "P05",
+   "from": "I030"
+  },
+  {
+   "id": "J03",
+   "batch": "batch_03",
+   "group": "rejected",
+   "source": "I061"
+  },
+  {
+   "id": "J21",
+   "batch": "batch_03",
+   "group": "rejected",
+   "source": "I073"
+  },
+  {
+   "id": "J35",
+   "batch": "batch_03",
+   "group": "rejected",
+   "source": "I075"
+  },
+  {
+   "id": "J14",
+   "batch": "batch_03",
+   "group": "control",
+   "source": "I089"
+  },
+  {
+   "id": "J04",
+   "batch": "batch_03",
+   "group": "control",
+   "source": "I093"
+  },
+  {
+   "id": "J24",
+   "batch": "batch_04",
+   "group": "rejected",
+   "source": "I044"
+  },
+  {
+   "id": "J27",
+   "batch": "batch_04",
+   "group": "rejected",
+   "source": "I082"
+  },
+  {
+   "id": "J20",
+   "batch": "batch_04",
+   "group": "control",
+   "source": "I102"
+  },
+  {
+   "id": "J12",
+   "batch": "batch_04",
+   "group": "rejected",
+   "source": "I063"
+  },
+  {
+   "id": "J08",
+   "batch": "batch_04",
+   "group": "positive",
+   "source": "P04",
+   "from": "I029"
+  },
+  {
+   "id": "J23",
+   "batch": "batch_04",
+   "group": "control",
+   "source": "I092"
+  },
+  {
+   "id": "J06",
+   "batch": "batch_05",
+   "group": "rejected",
+   "source": "I037"
+  },
+  {
+   "id": "J26",
+   "batch": "batch_05",
+   "group": "rejected",
+   "source": "I071"
+  },
+  {
+   "id": "J13",
+   "batch": "batch_05",
+   "group": "rejected",
+   "source": "I077"
+  },
+  {
+   "id": "J30",
+   "batch": "batch_05",
+   "group": "rejected",
+   "source": "I060"
+  },
+  {
+   "id": "J19",
+   "batch": "batch_05",
+   "group": "rejected",
+   "source": "I088"
+  },
+  {
+   "id": "J25",
+   "batch": "batch_05",
+   "group": "positive",
+   "source": "P01",
+   "from": "I010"
+  }
+ ]
+}
