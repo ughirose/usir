@@ -1,0 +1,8 @@
+{"batch": "batch_05", "answers": [
+ {"id": "J06", "verdict": "not_real", "confidence": 3, "reason": "軽口を交えた会話が中心で、慷慨も地の文で示される。語りの温度差は気にならない。", "evidence": "圭さんはそろそろ慷慨し始める"},
+ {"id": "J26", "verdict": "not_real", "confidence": 3, "reason": "碌さんと身の上を語る相手の対話が一貫しており、話し手がその場に居ることは明らか。", "evidence": "と碌さん驚ろいた"},
+ {"id": "J13", "verdict": "not_real", "confidence": 3, "reason": "碌さんと相手が同じ部屋で会話しており、相手の存在は文脈から分かる。", "evidence": "じゃ君が亭主に、僕が御者だぜ"},
+ {"id": "J30", "verdict": "not_real", "confidence": 3, "reason": "圭さんと食事中の相手との掛け合いで、相手が碌さんであることに無理はない。", "evidence": "と圭さんは泰然たる返事をした"},
+ {"id": "J19", "verdict": "not_real", "confidence": 3, "reason": "谷底から呼びかける人物と碌さんの会話で、相手の居場所は本文で示されている。", "evidence": "そこだ。そこへ、ちょっと、首を出して見てくれ"},
+ {"id": "J25", "verdict": "real", "confidence": 3, "reason": "場面1冒頭で別の町の旅籠で食事中とされるが、直後は同じ店で姥と話しており矛盾する。", "evidence": "前の場所とは別の町の旅籠で、膳に向かって飯を食っていた"}
+]}

@@ -1,0 +1,8 @@
+{"batch": "batch_02", "answers": [
+{"id": "J01", "verdict": "not_real", "confidence": 3, "reason": "抜粋に『宿の先生』は現れず、台詞は碌さんら二人と宿の者の会話として読める。指摘の前提が合わない。", "evidence": "「御早う……御呼びになりましたか」"},
+{"id": "J22", "verdict": "not_real", "confidence": 3, "reason": "青い草の海は場面22の青草の原と同じ場所の描写で、移動の食い違いは無い。", "evidence": "幾重となく起伏する青い草の海"},
+{"id": "J10", "verdict": "not_real", "confidence": 2, "reason": "安江・音枝・進君のやり取りと金銭の経緯は通じており、場所や人物の食い違いは見当たらない。", "evidence": ""},
+{"id": "J32", "verdict": "not_real", "confidence": 2, "reason": "潮を汲む場所にいるのは安寿で、指摘の前提が誤り。冒頭の『当人』の文は唐突だが指摘とは別。", "evidence": "浜辺に往く姉の安寿は、川の岸を北へ行った"},
+{"id": "J34", "verdict": "not_real", "confidence": 2, "reason": "碌さんの名は抜粋に無いが、圭さんと二人連れの会話で相手がいることは明らかで引っかからない。", "evidence": "「飲んでもいい」と圭さんは泰然たる返事をした"},
+{"id": "J07", "verdict": "not_real", "confidence": 2, "reason": "湯から上がって外で山を見る流れは自然で、人物や場所の食い違いは見当たらない。", "evidence": "風呂場を出ると"}
+]}

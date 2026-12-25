@@ -1,0 +1,8 @@
+{"batch": "batch_00", "answers": [
+ {"id": "J11", "verdict": "not_real", "confidence": 2, "reason": "碌さんと相手の二人の掛け合いが続き、話者が場に居ることは自然に読める。", "evidence": "と碌さんは大恐悦である"},
+ {"id": "J28", "verdict": "not_real", "confidence": 3, "reason": "谷底から呼ぶ相手と碌さんの会話で、相手がその場に居ることは明らか。名前が出ないだけである。", "evidence": "僕の身体は十七貫六百目あるんだから"},
+ {"id": "J15", "verdict": "not_real", "confidence": 2, "reason": "洋室の件は過去の挿話で鮨屋との移動は矛盾しない。ただし冒頭の山頂の一文は指摘と別に場面と合わない。", "evidence": "遠い山の頂の岩に腰をかけて"},
+ {"id": "J18", "verdict": "not_real", "confidence": 2, "reason": "信一が仙吉を縛っていたぶり、私が傍で見る流れで、場所・人物・視点に食い違いは無い。", "evidence": "信一と一緒に徒らをする気にはなれなかった"},
+ {"id": "J31", "verdict": "not_real", "confidence": 3, "reason": "台所で返事をした男が呼ばれて部屋へ来て会話しており、移動として自然である。", "evidence": "御早う……御呼びになりましたか"},
+ {"id": "J17", "verdict": "not_real", "confidence": 2, "reason": "圭さんが進んで姿を消し、足の下から声がして碌さんが向かう流れは一貫している。", "evidence": "ここへ落ちたんだああ"}
+]}
