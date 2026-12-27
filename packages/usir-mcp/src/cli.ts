@@ -19,6 +19,7 @@ import {
   splitSentences,
   type UsirPhase,
 } from '@nishiki/usir-core';
+import { parseCliArgs } from './cliArgs.js';
 
 function printHelp() {
   console.log(`
@@ -67,30 +68,22 @@ async function main() {
   }
 
   const subcommand = args[0];
-  const isJson = args.includes('--json');
 
   if (subcommand === 'mcp-stdio') {
     await startMcpStdio();
     return;
   }
 
-  const targetIdx = args.indexOf('--target');
-  const targetPhase =
-    targetIdx !== -1 && args[targetIdx + 1]
-      ? (args[targetIdx + 1] as UsirPhase)
-      : 'III_Void';
+  const parsed = parseCliArgs(args.slice(1));
+  if (!parsed.ok) {
+    console.error(`[usir-audit] ${parsed.message}`);
+    process.exit(1);
+  }
+  const targetPhase: UsirPhase = parsed.targetPhase;
+  const outputFile = parsed.outputFile;
+  const isJson = parsed.isJson;
 
-  const outIdx = args.indexOf('-o') !== -1 ? args.indexOf('-o') : args.indexOf('--output');
-  const outputFile = outIdx !== -1 && args[outIdx + 1] ? args[outIdx + 1] : undefined;
-
-  const nonFlagArgs = args.slice(1).filter((a, idx, arr) => {
-    if (a.startsWith('-')) return false;
-    const prev = arr[idx - 1];
-    if (prev === '--target' || prev === '-o' || prev === '--output') return false;
-    return true;
-  });
-
-  const rawInput = nonFlagArgs[0] ?? '-';
+  const rawInput = parsed.positionals[0] ?? '-';
   const text = resolveText(rawInput);
 
   switch (subcommand) {
