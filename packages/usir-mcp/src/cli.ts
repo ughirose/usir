@@ -77,7 +77,7 @@ async function main() {
     process.exit(0);
   }
 
-  const subcommand = args[0];
+  const subcommand = args[0] ?? '';
 
   if (!VALID_SUBCOMMANDS.includes(subcommand)) {
     console.error(`Unknown subcommand: ${subcommand}`);
