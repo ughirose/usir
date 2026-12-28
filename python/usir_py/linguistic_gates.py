@@ -53,6 +53,11 @@ def compute_concreteness(
 
     if sensory_vec is not None and len(sensory_vec) > 0:
         vec = np.asarray(sensory_vec, dtype=float)
+        vec = vec[np.isfinite(vec)]
+    else:
+        vec = np.zeros(0)
+
+    if vec.size > 0:
         norm_inf = float(np.max(np.abs(vec)))
         norm_l1 = float(np.sum(np.abs(vec)))
     else:
@@ -114,7 +119,10 @@ def apply_open01_polysemy_damping(
     inner_product = 0.0
     if u_sensory_vec is not None and len(u_sensory_vec) > 0:
         u_vec = np.asarray(u_sensory_vec, dtype=float)
-        inner_product = float(np.dot(u_vec, v_pri) / (np.linalg.norm(u_vec) * np.linalg.norm(v_pri) + 1e-9))
+        n = min(len(u_vec), len(v_pri))
+        u_c = np.nan_to_num(u_vec[:n], nan=0.0, posinf=0.0, neginf=0.0)
+        v_c = np.nan_to_num(v_pri[:n], nan=0.0, posinf=0.0, neginf=0.0)
+        inner_product = float(np.dot(u_c, v_c) / (np.linalg.norm(u_c) * np.linalg.norm(v_c) + 1e-9))
 
     if c_u < 0.45 and inner_product > 0.25:
         return PolysemyGateResult(

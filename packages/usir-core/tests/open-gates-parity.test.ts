@@ -46,6 +46,28 @@ describe('OPEN-01 parity', () => {
   });
 });
 
+describe('OPEN-01 非有限値・長さ不一致の回帰', () => {
+  it('uSensoryVec が vPrimaryVec より長くても NaN を返さず case2 になる', () => {
+    const v = [0.9, 0.1, 0.0];
+    const u = [0.9, 0.1, 0.0, 0.5, 0.5];
+    const r = applyOpen01PolysemyDamping(0.2, v, null, u, false);
+    expect(r.case).toBe('case2_synesthetic_metaphor');
+    expect(r.effectiveSensory.every(Number.isFinite)).toBe(true);
+  });
+  it('uSensoryVec が短い場合や NaN を含む場合も有限な分類になる', () => {
+    const v = [0.9, 0.1, 0.0, 0.0];
+    const r1 = applyOpen01PolysemyDamping(0.2, v, null, [0.9, 0.1], false);
+    expect(r1.case).toBe('case2_synesthetic_metaphor');
+    const r2 = applyOpen01PolysemyDamping(0.2, v, null, [NaN, Infinity, 0.0, 0.0], false);
+    expect(r2.case).toBe('case3_abstract_transfer');
+  });
+  it('computeConcreteness は非有限値を無視する', () => {
+    expect(computeConcreteness('石', '', [NaN, 0.5, Infinity])).toBeCloseTo(0.35 + 0.65 * 0.5, 12);
+    expect(Number.isFinite(computeConcreteness('概念', '', [NaN, -Infinity]))).toBe(true);
+    expect(computeConcreteness('概念', '', [NaN])).toBe(0.1);
+  });
+});
+
 describe('OPEN-02 parity', () => {
   it('evaluateModalityAlpha and computeDualSensoryTensor', () => {
     for (const c of fx.modality) {

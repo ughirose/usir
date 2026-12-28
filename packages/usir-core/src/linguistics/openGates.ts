@@ -39,7 +39,9 @@ export function computeConcreteness(
   let normL1 = 0;
   if (sensoryVec && sensoryVec.length > 0) {
     for (let i = 0; i < sensoryVec.length; i++) {
-      const a = Math.abs(sensoryVec[i]!);
+      const raw = sensoryVec[i]!;
+      if (!Number.isFinite(raw)) continue;
+      const a = Math.abs(raw);
       if (a > normInf) normInf = a;
       normL1 += a;
     }
@@ -89,9 +91,14 @@ export function applyOpen01PolysemyDamping(
   let inner = 0;
   if (uSensoryVec && uSensoryVec.length > 0) {
     const u = Array.from(uSensoryVec);
+    // 共通長のみで計算し、非有限値は 0 として扱う（長さ不一致・NaN で inner が NaN にならないようにする）
+    const n = Math.min(u.length, vPri.length);
     let dot = 0, nu = 0, nv = 0;
-    for (let i = 0; i < u.length; i++) { dot += u[i]! * vPri[i]!; nu += u[i]! * u[i]!; }
-    for (let i = 0; i < vPri.length; i++) nv += vPri[i]! * vPri[i]!;
+    for (let i = 0; i < n; i++) {
+      const a = Number.isFinite(u[i]!) ? u[i]! : 0;
+      const b = Number.isFinite(vPri[i]!) ? vPri[i]! : 0;
+      dot += a * b; nu += a * a; nv += b * b;
+    }
     inner = dot / (Math.sqrt(nu) * Math.sqrt(nv) + 1e-9);
   }
 
