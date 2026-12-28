@@ -1,8 +1,21 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as path from 'path';
+import { createRequire } from 'module';
 import { spawn, spawnSync } from 'child_process';
 
-const cliPath = path.resolve(__dirname, '../dist/cli.js');
+const pkgDir = path.resolve(__dirname, '..');
+const cliPath = path.resolve(pkgDir, 'dist/cli.js');
+
+// dist は無視ファイルで、src の変更後に古いままのことがある。
+// 現在の src を検証するため、テスト前に usir-mcp を再ビルドする。
+beforeAll(() => {
+  const tscBin = createRequire(path.join(pkgDir, 'package.json')).resolve('typescript/bin/tsc');
+  const build = spawnSync(process.execPath, [tscBin, '-p', pkgDir], {
+    cwd: pkgDir,
+    encoding: 'utf-8',
+  });
+  expect(build.status, build.stdout + build.stderr).toBe(0);
+}, 120000);
 
 describe('usir-audit サブコマンド検証の順序', () => {
   it('未知のサブコマンドは、標準入力を閉じなくても待たずに終了コード 1 で終わる', async () => {
