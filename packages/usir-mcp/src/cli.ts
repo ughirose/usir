@@ -50,6 +50,16 @@ Options:
 `);
 }
 
+const VALID_SUBCOMMANDS = [
+  'inspect',
+  'diagnose',
+  'steer',
+  'prompt',
+  'extract-genome',
+  'trajectory',
+  'mcp-stdio',
+];
+
 function resolveText(arg: string): string {
   if (arg === '-' || !arg) {
     return fs.readFileSync(0, 'utf-8');
@@ -68,6 +78,12 @@ async function main() {
   }
 
   const subcommand = args[0];
+
+  if (!VALID_SUBCOMMANDS.includes(subcommand)) {
+    console.error(`Unknown subcommand: ${subcommand}`);
+    printHelp();
+    process.exit(1);
+  }
 
   if (subcommand === 'mcp-stdio') {
     await startMcpStdio();
