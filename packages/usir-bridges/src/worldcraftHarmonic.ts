@@ -75,6 +75,9 @@ export class WorldCraftHarmonicBridge {
     sourceParticles: string[];
     weights: number[];
   } {
+    if (!Number.isFinite(tension)) {
+      throw new RangeError(`tension must be a finite number, got ${tension}`);
+    }
     const clampedTension = Math.max(0.0, Math.min(1.0, tension));
     const crystal = CANONICAL_PARTICLES['PORCELAIN_CRYSTAL']!;
     const amber = CANONICAL_PARTICLES['AMBER_CRITICAL']!;
@@ -137,6 +140,9 @@ export class WorldCraftHarmonicBridge {
     stage: JoHaKyuStage = 'ha',
     targetTension?: number
   ): SceneHarmonicPoint {
+    if (targetTension !== undefined && !Number.isFinite(targetTension)) {
+      throw new RangeError(`targetTension must be a finite number, got ${targetTension}`);
+    }
     const extraction = extractUsir24d(text);
     const empiricalTension = this.calculateEmpiricalTension(extraction);
     const phase = determinePhaseFromState(extraction);

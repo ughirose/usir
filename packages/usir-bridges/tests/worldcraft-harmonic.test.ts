@@ -616,3 +616,32 @@ describe('WorldCraftHarmonicBridge', () => {
     });
   });
 });
+
+describe('WorldCraftHarmonicBridge non-finite input validation', () => {
+  const bridge = new WorldCraftHarmonicBridge();
+  const nonFinite = [NaN, Infinity, -Infinity];
+
+  it.each(nonFinite)('mapTensionToParticle throws RangeError for tension=%s', (value) => {
+    for (const stage of ['jo', 'ha', 'kyu'] as const) {
+      expect(() => bridge.mapTensionToParticle(value, stage)).toThrow(RangeError);
+    }
+  });
+
+  it.each(nonFinite)('analyzeScene throws RangeError for targetTension=%s', (value) => {
+    expect(() => bridge.analyzeScene('s', JO_TEXT, 'jo', value)).toThrow(RangeError);
+  });
+
+  it('evaluateSequence propagates RangeError for non-finite targetTension', () => {
+    expect(() =>
+      bridge.evaluateSequence([{ id: 's', text: JO_TEXT, stage: 'jo', targetTension: NaN }])
+    ).toThrow(RangeError);
+  });
+
+  it('still clamps finite out-of-range values and accepts undefined targetTension', () => {
+    const mapped = bridge.mapTensionToParticle(5, 'ha');
+    expect(mapped.name).toBe('PoE_Harmonic_HA_T1.00');
+    expect(mapped.weights.every((w) => Number.isFinite(w))).toBe(true);
+    expect(bridge.analyzeScene('s', JO_TEXT, 'jo').targetTension).toBe(0.25);
+    expect(bridge.analyzeScene('s', JO_TEXT, 'jo', 0.4).targetTension).toBe(0.4);
+  });
+});
