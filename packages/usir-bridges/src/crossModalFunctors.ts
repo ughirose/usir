@@ -63,8 +63,19 @@ export interface VisualGenerativeParams {
  */
 function extractVisualSummary(image: ImageData2D): VisualFeatures2D {
   const { width, height, data } = image;
-  const numPixels = width * height;
-  if (numPixels === 0) {
+  const validDimensions =
+    Number.isSafeInteger(width) &&
+    Number.isSafeInteger(height) &&
+    width > 0 &&
+    height > 0;
+  const numPixels = validDimensions ? width * height : 0;
+  if (
+    !validDimensions ||
+    !Number.isSafeInteger(numPixels) ||
+    numPixels <= 0 ||
+    !data ||
+    data.length < numPixels
+  ) {
     return {
       gaborFrequencies: [0.25, 0.25, 0.25, 0.25],
       colorEntropy: 0.5,
@@ -78,16 +89,21 @@ function extractVisualSummary(image: ImageData2D): VisualFeatures2D {
   const channels = data.length >= numPixels * 3 ? (data.length >= numPixels * 4 ? 4 : 3) : 1;
   const gray = new Float32Array(numPixels);
 
+  const normalizePixel = (v: number | undefined): number => {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return 0.0;
+    return Math.max(0.0, Math.min(1.0, v / 255.0));
+  };
+
   if (channels === 1) {
     for (let i = 0; i < numPixels; i++) {
-      gray[i] = (data[i] as number) / 255.0;
+      gray[i] = normalizePixel(data[i]);
     }
   } else {
     for (let i = 0; i < numPixels; i++) {
       const offset = i * channels;
-      const r = (data[offset] as number) / 255.0;
-      const g = (data[offset + 1] as number) / 255.0;
-      const b = (data[offset + 2] as number) / 255.0;
+      const r = normalizePixel(data[offset]);
+      const g = normalizePixel(data[offset + 1]);
+      const b = normalizePixel(data[offset + 2]);
       gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
     }
   }
@@ -96,7 +112,9 @@ function extractVisualSummary(image: ImageData2D): VisualFeatures2D {
   const numBins = 16;
   const hist = new Float32Array(numBins);
   for (let i = 0; i < numPixels; i++) {
-    const bin = Math.min(numBins - 1, Math.floor(gray[i]! * numBins));
+    const raw = gray[i]!;
+    const val = Number.isFinite(raw) ? Math.max(0.0, Math.min(1.0, raw)) : 0.0;
+    const bin = Math.max(0, Math.min(numBins - 1, Math.floor(val * numBins)));
     hist[bin] = (hist[bin] || 0) + 1.0;
   }
   let colorEntropy = 0.0;
@@ -255,6 +273,16 @@ function extractVisualSummary(image: ImageData2D): VisualFeatures2D {
 export function extractVisualFeaturesFromImage(image: ImageData2D): VisualFeatures2D {
   const summary = extractVisualSummary(image);
   const { width, height, data } = image;
+  if (
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    !data ||
+    data.length < width * height
+  ) {
+    return summary;
+  }
   const g = Math.min(3, Math.floor(Math.min(width, height) / 16));
   if (g < 2) return summary;
 

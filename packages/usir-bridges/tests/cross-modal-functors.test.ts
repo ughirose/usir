@@ -249,6 +249,60 @@ describe('Phase E WS-E1: Cross-Modal Visual & Music Functors', () => {
       expect(feats.gaborFrequencies.reduce((a, b) => a + b, 0)).toBeCloseTo(1.0, 4);
     });
 
+    it('falls back safely on non-positive, non-finite, non-integer dimensions or insufficient buffers', () => {
+      const expectedFallback = {
+        gaborFrequencies: [0.25, 0.25, 0.25, 0.25],
+        colorEntropy: 0.5,
+        chiaroscuroGradient: 0.3,
+        quadtreeDepthEntropy: 0.5,
+        saliencyScanpath: [{ x: 0.5, y: 0.5, intensity: 0.5 }],
+        compositionMarginRatio: 0.3,
+      };
+
+      const invalidCases: ImageData2D[] = [
+        { width: -4, height: -4, data: new Uint8Array(16) },
+        { width: 0, height: 8, data: [] },
+        { width: Number.NaN, height: 8, data: new Uint8Array(64) },
+        { width: 8, height: Number.POSITIVE_INFINITY, data: new Uint8Array(64) },
+        { width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY, data: new Uint8Array(64) },
+        { width: 4.5, height: 4, data: new Uint8Array(32) },
+        { width: 8, height: 8, data: [] },
+        { width: 8, height: 8, data: new Uint8Array(63) },
+      ];
+
+      for (const img of invalidCases) {
+        const feats = extractVisualFeaturesFromImage(img);
+        expect(feats).toEqual(expectedFallback);
+        const z = visualFunctorForward(feats);
+        expect(z).toHaveLength(24);
+        expect(z.every(Number.isFinite)).toBe(true);
+      }
+    });
+
+    it('clamps out-of-range pixel values and treats NaN/non-finite pixels as 0 without distorting colorEntropy', () => {
+      // Half pixels at 255 (bin 15) and half as NaN / negative (clamped to 0, bin 0) -> 2 equally populated bins -> entropy = 1 / 4 = 0.25
+      const data = [
+        255, 255, 255, 255,
+        255, 255, 255, 255,
+        Number.NaN, -50, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY,
+        -1, Number.NaN, -255, Number.NaN,
+      ];
+      const feats = extractVisualFeaturesFromImage({ width: 4, height: 4, data });
+      expect(feats.colorEntropy).toBeCloseTo(0.25, 6);
+      expect(Number.isFinite(feats.chiaroscuroGradient)).toBe(true);
+      expect(Number.isFinite(feats.quadtreeDepthEntropy)).toBe(true);
+      expect(feats.gaborFrequencies.every(Number.isFinite)).toBe(true);
+
+      // Values above 255 clamp to 1.0 (bin 15), producing 0 entropy for uniform >255 image
+      const overBright = extractVisualFeaturesFromImage({
+        width: 4,
+        height: 4,
+        data: new Array<number>(16).fill(400),
+      });
+      expect(overBright.colorEntropy).toBeCloseTo(0.0, 6);
+      expect(overBright.gaborFrequencies).toEqual([0.25, 0.25, 0.25, 0.25]);
+    });
+
     it('accepts Float32Array in visual and music inverse functors', () => {
       const zF32 = new Float32Array(24).fill(0.3);
       const vParams = visualFunctorInverse(zF32);
