@@ -35,9 +35,33 @@ export interface PhaseCentroidsAndCov {
 }
 
 export function invertMatrixGaussJordan(A: number[][]): number[][] {
+  if (!Array.isArray(A) || A.length === 0) {
+    throw new Error('invertMatrixGaussJordan: input matrix must not be empty');
+  }
   const n = A.length;
+  for (let i = 0; i < n; i++) {
+    const row = A[i];
+    if (!Array.isArray(row) || row.length !== n) {
+      throw new Error(
+        `invertMatrixGaussJordan: matrix must be square (expected ${n} cols at row ${i})`
+      );
+    }
+    for (let j = 0; j < n; j++) {
+      if (!Number.isFinite(row[j])) {
+        throw new Error(
+          `invertMatrixGaussJordan: non-finite value at (${i}, ${j})`
+        );
+      }
+    }
+  }
+
   if (n === 1) {
-    return [[1.0 / A[0]![0]!]];
+    const a00 = A[0]![0]!;
+    if (Math.abs(a00) < 1e-12) {
+      const reg = a00 >= 0 ? a00 + 1e-4 : a00 - 1e-4;
+      return [[1.0 / reg]];
+    }
+    return [[1.0 / a00]];
   }
 
   const M: number[][] = A.map((row, i) => {
@@ -70,7 +94,9 @@ export function invertMatrixGaussJordan(A: number[][]): number[][] {
       // Degenerate fallback: regularized diagonal inverse
       const I_fallback = new Array(n).fill(0).map((_, r) => {
         const row = new Array(n).fill(0.0);
-        row[r] = 1.0 / (A[r]![r]! + 1e-4);
+        const diag = A[r]![r]!;
+        const reg = diag >= 0 ? diag + 1e-4 : diag - 1e-4;
+        row[r] = 1.0 / reg;
         return row;
       });
       return I_fallback;
@@ -98,8 +124,37 @@ export function invertMatrixGaussJordan(A: number[][]): number[][] {
 export function fitPhaseClassifier(
   data: { phase: string; features: number[] }[]
 ): PhaseCentroidsAndCov {
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error('fitPhaseClassifier: data must not be empty');
+  }
   const N = data.length;
-  const D = data[0]!.features.length;
+  const first = data[0]!;
+  if (!first || !Array.isArray(first.features) || first.features.length === 0) {
+    throw new Error('fitPhaseClassifier: feature vector must not be empty');
+  }
+  const D = first.features.length;
+
+  for (let i = 0; i < N; i++) {
+    const item = data[i];
+    if (!item || typeof item.phase !== 'string' || item.phase.length === 0) {
+      throw new Error(`fitPhaseClassifier: invalid phase at index ${i}`);
+    }
+    if (!Array.isArray(item.features) || item.features.length !== D) {
+      throw new Error(
+        `fitPhaseClassifier: feature dimension mismatch at index ${i} (expected ${D}, got ${
+          Array.isArray(item.features) ? item.features.length : 'non-array'
+        })`
+      );
+    }
+    for (let d = 0; d < D; d++) {
+      if (!Number.isFinite(item.features[d])) {
+        throw new Error(
+          `fitPhaseClassifier: non-finite feature value at (${i}, ${d})`
+        );
+      }
+    }
+  }
+
   const classes = Array.from(new Set(data.map((d) => d.phase as UsirPhase))).sort();
 
   // mu_tr and sd_tr with ddof=0 matching numpy.std
@@ -172,25 +227,70 @@ export function predictPhase(
   classifier: PhaseCentroidsAndCov
 ): { phase: UsirPhase; distance: number } {
   const { classes, mu_tr, sd_tr, inv_cov, centroids } = classifier;
-  const D = x.length;
+  if (!Array.isArray(classes) || classes.length === 0) {
+    throw new Error('predictPhase: classifier must contain at least one class');
+  }
+  const D = mu_tr.length;
+  if (D === 0) {
+    throw new Error('predictPhase: classifier feature dimension must be > 0');
+  }
+  if (!Array.isArray(x) || x.length !== D) {
+    throw new Error(
+      `predictPhase: expected feature vector of length ${D}, got ${
+        Array.isArray(x) ? x.length : 'non-array'
+      }`
+    );
+  }
+  if (sd_tr.length !== D || inv_cov.length !== D) {
+    throw new Error('predictPhase: classifier dimensions are inconsistent');
+  }
+  for (let d = 0; d < D; d++) {
+    if (!Number.isFinite(x[d])) {
+      throw new Error(`predictPhase: non-finite input feature at index ${d}`);
+    }
+    if (
+      !Number.isFinite(mu_tr[d]) ||
+      !Number.isFinite(sd_tr[d]) ||
+      sd_tr[d] === 0
+    ) {
+      throw new Error(
+        `predictPhase: invalid normalization parameter at index ${d}`
+      );
+    }
+  }
+
   const x_norm = x.map((v, d) => (v - mu_tr[d]!) / sd_tr[d]!);
 
   let bestPhase: UsirPhase = classes[0]!;
-  let bestDist = 1e18;
+  let bestDist = Infinity;
 
   for (const c of classes) {
-    const centroid = centroids.get(c)!;
+    const centroid = centroids.get(c);
+    if (!centroid || centroid.length !== D) {
+      throw new Error(
+        `predictPhase: missing or mismatched centroid for class ${c}`
+      );
+    }
     const diff = x_norm.map((v, d) => v - centroid[d]!);
 
     // diff^T * inv_cov * diff
     let dist = 0.0;
     for (let r = 0; r < D; r++) {
       let rowDot = 0.0;
-      const row = inv_cov[r]!;
+      const row = inv_cov[r];
+      if (!row || row.length !== D) {
+        throw new Error(`predictPhase: invalid inv_cov row at index ${r}`);
+      }
       for (let j = 0; j < D; j++) {
         rowDot += row[j]! * diff[j]!;
       }
       dist += diff[r]! * rowDot;
+    }
+
+    if (!Number.isFinite(dist)) {
+      throw new Error(
+        `predictPhase: computed distance is non-finite for class ${c}`
+      );
     }
 
     if (dist < bestDist) {
