@@ -139,6 +139,21 @@ def test_invalid_ops_change_nothing(ledger, op, needle):
     assert json.dumps(doc.data, ensure_ascii=False, sort_keys=True) == before
 
 
+@pytest.mark.parametrize("op,needle", [
+    ({"kind": "scene", "op": "delete", "id": float("inf")}, "整数"),
+    ({"kind": "scene", "op": "upsert", "id": True, "fields": {"present": []}}, "整数"),
+    ({"kind": "character", "op": "upsert", "fields": {"id": "x1", "name": "a", "aliases": 5}}, "aliases"),
+    ({"kind": "character", "op": "upsert", "fields": "str"}, "fields はオブジェクト"),
+])
+def test_wrong_typed_values_become_errors(ledger, op, needle):
+    doc = le.load_ledger_doc(ledger)
+    before = json.dumps(doc.data, ensure_ascii=False, sort_keys=True)
+    res = le.apply_ops(doc, [op], 40)
+    assert res["ok"] is False
+    assert any(needle in e for e in res["errors"]), res["errors"]
+    assert json.dumps(doc.data, ensure_ascii=False, sort_keys=True) == before
+
+
 def test_delete_referenced_item_reports_caution(ledger):
     doc = le.load_ledger_doc(ledger)
     res = le.apply_ops(doc, [{"op": "delete", "kind": "foreshadowing", "host": "keisan", "id": "fs-keisan-tofuya"}], 40)

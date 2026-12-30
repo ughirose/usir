@@ -268,11 +268,16 @@ def _find(lst, item_id):
     return -1
 
 
-def _terms(val) -> list[str]:
+def _terms(val, errs=None, label="") -> list[str]:
+    """Split a term list. Values other than str / list / tuple are an error when `errs` is given, else treated as empty."""
     if val is None:
         return []
     if isinstance(val, str):
         val = re.split(r"[,、，\n]", val)
+    elif not isinstance(val, (list, tuple)):
+        if errs is not None:
+            errs.append(f"{label} は文字列か配列にしてください（{val!r}）")
+        return []
     out = []
     for t in val:
         if isinstance(t, str) and t.strip() and t.strip() not in out:
@@ -280,12 +285,27 @@ def _terms(val) -> list[str]:
     return out
 
 
+_SCENE_MAX = 10**9
+
+
+def _fields_of(op, errs, where):
+    """op['fields'] as a dict ({} when absent / empty). Returns None (and records an error) for other types."""
+    fields = op.get("fields") or {}
+    if not isinstance(fields, dict):
+        errs.append(f"{where}: fields はオブジェクトにしてください")
+        return None
+    return fields
+
+
 def _scene(val, n_scenes, label, errs):
     if val is None or val == "":
         return None
+    if isinstance(val, bool):
+        errs.append(f"{label} は整数で入力してください（{val!r}）")
+        return None
     try:
         n = int(val)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         errs.append(f"{label} は整数で入力してください（{val!r}）")
         return None
     if isinstance(val, float) and val != n:
@@ -293,6 +313,9 @@ def _scene(val, n_scenes, label, errs):
         return None
     if n < 1 or (n_scenes and n > n_scenes):
         errs.append(f"{label} は 1〜{n_scenes} の範囲で入力してください（{n}）")
+        return None
+    if n > _SCENE_MAX:
+        errs.append(f"{label} は {_SCENE_MAX} 以下の整数で入力してください")
         return None
     return n
 
@@ -332,7 +355,7 @@ def _apply_status(target, fields, errs, where, default_absent_ok=False):
 
 def _apply_fs_core(target, fields, n_scenes, errs, where):
     if "keywords" in fields:
-        _set_or_drop(target, "keywords", _terms(fields["keywords"]))
+        _set_or_drop(target, "keywords", _terms(fields["keywords"], errs, f"{where}: keywords"))
     if "state" in fields:
         if fields["state"] not in VALID_STATES:
             errs.append(f"{where}: state は {'/'.join(VALID_STATES)} のいずれかです（{fields['state']!r}）")
@@ -393,7 +416,9 @@ def _op_character(d, op, n_scenes, errs, warns):
         if touched:
             warns.append(f"{c.get('id')} を設定項目 {len(touched)} 件の relatedCharacterIds から外しました（{', '.join(touched)}）")
         return
-    fields = op.get("fields") or {}
+    fields = _fields_of(op, errs, f"人物 {op['id']}" if op.get("id") else "新しい人物")
+    if fields is None:
+        return
     if op.get("id"):
         i = _find(chars, op["id"])
         if i < 0:
@@ -409,9 +434,9 @@ def _op_character(d, op, n_scenes, errs, warns):
     was_confirmed = bool(op.get("id")) and _is_confirmed(target, False)
     _apply_text_fields(target, fields, ("name", "role", "summary"), errs, where, required=("name",))
     if "aliases" in fields:
-        _set_or_drop(target, "aliases", _terms(fields["aliases"]))
+        _set_or_drop(target, "aliases", _terms(fields["aliases"], errs, f"{where}: aliases"))
     if "pronouns" in fields:
-        prs = _terms(fields["pronouns"])
+        prs = _terms(fields["pronouns"], errs, f"{where}: pronouns")
         for w in prs:
             if len(w) > PRONOUN_MAX or CTRL_RE.search(w):
                 errs.append(f"{where}: 地の文で指す語は制御文字なしの {PRONOUN_MAX} 字以内にしてください（{w!r}）")
@@ -447,7 +472,9 @@ def _op_entry(d, op, n_scenes, errs, warns):
             warns.append(f"{op['id']} は dependsOn から参照されています（参照元: {', '.join(refs)}）")
         del entries[i]
         return
-    fields = op.get("fields") or {}
+    fields = _fields_of(op, errs, f"設定項目 {op['id']}" if op.get("id") else "新しい設定項目")
+    if fields is None:
+        return
     if op.get("id"):
         i = _find(entries, op["id"])
         if i < 0:
@@ -467,7 +494,7 @@ def _op_entry(d, op, n_scenes, errs, warns):
             target["category"] = fields["category"]
     for k in ("aliases", "relatedCharacterIds"):
         if k in fields:
-            _set_or_drop(target, k, _terms(fields[k]))
+            _set_or_drop(target, k, _terms(fields[k], errs, f"{where}: {k}"))
     if "relatedCharacterIds" in fields:
         known = {str(c.get("id")) for c in d["characters"] if isinstance(c, dict)}
         for rid in target.get("relatedCharacterIds") or []:
@@ -518,7 +545,9 @@ def _op_foreshadowing(d, op, n_scenes, errs, warns):
         if not lst:
             host.pop("foreshadowings", None)
         return
-    fields = op.get("fields") or {}
+    fields = _fields_of(op, errs, f"伏線 {op['id']}" if op.get("id") else "新しい伏線")
+    if fields is None:
+        return
     if op.get("id"):
         i = _find(lst, op["id"])
         if i < 0:
@@ -615,8 +644,10 @@ def _op_scene(d, op, n_scenes, errs, warns):
         if not lst:
             d.pop("sceneAnnotations", None)
         return
-    fields = op.get("fields") or {}
-    if not isinstance(fields, dict) or not ({"present", "moves"} & set(fields)):
+    fields = _fields_of(op, errs, where)
+    if fields is None:
+        return
+    if not ({"present", "moves"} & set(fields)):
         errs.append(f"{where}: present（登場人物）か moves（移動）を指定してください")
         return
     ok_ids = _confirmed_char_ids(d)
