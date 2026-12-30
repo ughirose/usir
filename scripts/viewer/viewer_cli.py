@@ -662,12 +662,25 @@ def cmd_suggest(a) -> int:
 
 
 def cmd_serve(a) -> int:
+    if not isinstance(a.port, int) or isinstance(a.port, bool) or not 0 <= a.port <= 65535:
+        print(f"起動できません: --port は 0〜65535 の整数で指定してください（指定値: {a.port}）。",
+              file=sys.stderr, flush=True)
+        return 2
     try:
         srv = make_server(a.work, a.ledger, a.data_root, a.port, a.stale_scenes, a.show_pov_candidates,
                           negative_ledger_path=getattr(a, "negative_ledger", None),
                           state_ledger_path=getattr(a, "state_ledger", None))
     except FileNotFoundError as e:
         print(f"起動できません: {e}", file=sys.stderr, flush=True)
+        return 2
+    except (ValueError, KeyError, TypeError) as e:
+        print(f"起動できません: 作品データ diagnose.json を読めません（{type(e).__name__}: {e}）。"
+              "「scenes」を持つ JSON にしてください。", file=sys.stderr, flush=True)
+        return 2
+    except OSError as e:
+        print(f"起動できません: サーバーを開始できません（{e}）。"
+              "ポートが他のプロセスで使用中でないか、ファイルを読み書きできるか確認してください。",
+              file=sys.stderr, flush=True)
         return 2
     try:
         srv.render()  # fail fast before opening the browser
