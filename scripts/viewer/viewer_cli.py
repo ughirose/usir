@@ -291,12 +291,35 @@ def append_state_log(server: ViewerServer, req) -> tuple[int, dict]:
     return 200, {"ok": True, "entry": entry, "errors": []}
 
 
+def _rejection_type_errors(ops) -> list[str]:
+    """status=rejected の upsert op で、rejectionReason / reasonCode が文字列、aliases が文字列の配列であることを確かめる。"""
+    errors: list[str] = []
+    for i, op in enumerate(ops or []):
+        if not isinstance(op, dict) or op.get("op") != "upsert":
+            continue
+        fields = op.get("fields")
+        if not isinstance(fields, dict) or fields.get("status") != "rejected":
+            continue
+        for name in ("rejectionReason", "reasonCode"):
+            for where, src in (("op", op), ("fields", fields)):
+                v = src.get(name)
+                if v is not None and not isinstance(v, str):
+                    errors.append(f"ops[{i}]: {where}.{name} は文字列にしてください（{type(v).__name__} は受け付けません）")
+        aliases = fields.get("aliases")
+        if aliases is not None and not (isinstance(aliases, list) and all(isinstance(a, str) for a in aliases)):
+            errors.append(f"ops[{i}]: fields.aliases は文字列の配列にしてください")
+    return errors
+
+
 def apply_and_save(server: ViewerServer, ops, *, reason: str = "", caused_by: list[str] | None = None) -> tuple[int, dict]:
     doc = ledger_edit.load_ledger_doc(server.ledger)
     before_data = copy.deepcopy(doc.data)
     res = ledger_edit.apply_ops(doc, ops, server.n_scenes)
     if not res["ok"]:
         return 400, {"ok": False, "errors": res["errors"], "cautions": res["warnings"]}
+    type_errors = _rejection_type_errors(ops)
+    if type_errors:  # 保存前に拒否する（台帳ファイルは書き換えない）
+        return 400, {"ok": False, "errors": type_errors, "cautions": res["warnings"]}
     bak = ledger_edit.save_ledger_doc(server.ledger, doc)
     try:
         server.render()  # the saved ledger must still produce a page
